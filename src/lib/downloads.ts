@@ -318,7 +318,7 @@ export function resolveTargets(releases: ReleaseInfo[] | null): ResolvedTarget[]
         url: null,
         version: null,
         releaseTag: null,
-        releaseUrl: `${PRODUCT_RELEASE.releaseUrl}`,
+        releaseUrl: RELEASES_URL,
         publishedAt: null,
       };
     });

@@ -311,7 +311,8 @@ async function body(request: Request): Promise<string> {
       version: PRODUCT_RELEASE.version,
       tag: PRODUCT_RELEASE.tag,
       status: productStatus,
-      releaseUrl: product?.url ?? PRODUCT_RELEASE.releaseUrl,
+      // 릴리스가 아직 없으면 태그 페이지(404) 대신 릴리스 목록으로 보낸다.
+      releaseUrl: product?.url ?? RELEASES_URL,
       androidVersionCode: PRODUCT_RELEASE.androidVersionCode,
       expectedAssets: TARGET_ORDER.flatMap((platform) =>
         EDITIONS.map((edition) => expectedAssetName(platform, edition.id)),
