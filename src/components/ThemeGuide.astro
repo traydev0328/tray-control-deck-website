@@ -1,0 +1,468 @@
+---
+/**
+ * 테마 제작 가이드 — `/themes` 갤러리 아래에 붙는다.
+ *
+ * 실제 형식(themes/README.md · themes/schema/theme.schema.json)을 그대로 설명한다.
+ * - 테마 하나 = JSON 하나 (themeId, name, tokens, motion, fx, tile)
+ * - 배포 파일 = `.traytheme` (ZIP): pack.json + themes/<id>.json (+ assets/<sha256>.<ext>)
+ * 없는 기능을 약속하지 않는다.
+ */
+import Icon from './Icon.astro';
+import Inline from './Inline.astro';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+
+const copy = ko
+  ? {
+      eyebrow: '테마 만들기',
+      title: 'JSON 하나,\nZIP 하나.',
+      lead: '코드는 필요 없습니다. Studio에서 색과 효과를 고르고 `.traytheme`로 내보내면, 그 파일 하나가 테마가 됩니다.',
+      steps: [
+        {
+          n: '01',
+          tag: 'Studio · 테마 스튜디오',
+          title: '내장 테마에서 시작',
+          body: '36종 중 하나를 골라 복제하거나 랜덤 생성으로 출발합니다. JSON을 직접 편집해도 되고, 모르는 필드는 지워지지 않고 그대로 보존됩니다.',
+        },
+        {
+          n: '02',
+          tag: '색 · 효과 · 질감',
+          title: '미리보며 다듬기',
+          body: '색 11개, 배경 효과 24종과 강도·속도, 타일 재질 9종·모양 5종, 터치 효과 8종, 페이지 전환 8종, 글꼴 6종. 미리보기는 태블릿과 같은 엔진(themefx)으로 그립니다.',
+        },
+        {
+          n: '03',
+          tag: '.traytheme 내보내기',
+          title: 'ZIP 한 파일로',
+          body: '이름·설명·태그·라이선스를 적고 내보내면 `.traytheme` 한 파일이 생깁니다. 안에는 테마 JSON과 배경 이미지·영상이 함께 들어갑니다.',
+        },
+        {
+          n: '04',
+          tag: '업로드 · 공유',
+          title: '검증을 통과하면 갤러리로',
+          body: '아래 “테마 올리기”로 올리면 형식·색·크기를 검사한 뒤 이 갤러리에 게시됩니다. 누구나 `.traytheme`로 내려받아 Studio에 바로 적용할 수 있습니다.',
+        },
+      ],
+      treeTitle: '`.traytheme` 안쪽 구조',
+      treeNote: 'ZIP 확장자만 바꾼 파일입니다. 최상위에 pack.json과 themes/ 폴더가 바로 와야 합니다(폴더 하나로 더 감싸지 마세요).',
+      tree: `my-theme.traytheme       ← ZIP (확장자만 .traytheme)
+├─ pack.json                { "format": "traytheme", "formatVersion": 1,
+│                             "name": "…", "author": "…", "license": "CC-BY-4.0" }
+├─ themes/
+│  └─ my-theme.json         테마 정의 (1~64개). themeId = 파일 이름
+├─ assets/
+│  └─ 9f2c…c1a7.png         배경 이미지·GIF·영상. 파일 이름 = 내용의 SHA-256
+├─ preview.png              (선택) 카드 미리보기
+├─ LICENSE.txt              (선택)
+└─ README.md                (선택)`,
+      fieldsTitle: '테마 JSON의 필수 필드',
+      fields: [
+        ['themeId', '영문·숫자·`. _ -` 1~64자, 고유해야 합니다', '필수'],
+        ['name', '1~60자. 갤러리 카드에 표시됩니다', '필수'],
+        ['formatVersion', '테마 형식 2', '권장'],
+        ['author · description · tags[]', '만든 사람, 설명(500자), 태그(24자 × 20개)', '선택'],
+        ['tokens', 'background · surface · text · accent … 색 11개 + radius · spacing · glow · font', '핵심'],
+        ['motion', 'pageTransition · press · idle · durationMs · pressScale · stagger', '선택'],
+        ['fx', 'background(24종) · intensity · speed · colors[] · overlay · interactive', '선택'],
+        ['tile', 'surface(9종) · shape(5종) · iconStyle · border · blur', '선택'],
+      ],
+      tipsTitle: '압축할 때 주의할 점',
+      tips: [
+        '`pack.json`과 `themes/`가 ZIP의 **최상위**에 있어야 합니다. `my-theme/` 폴더로 한 번 더 감싸면 가져오기가 실패합니다.',
+        '`assets/` 안의 파일 이름은 내용의 SHA-256이어야 합니다 — 가져올 때 해시를 검증합니다.',
+        '경로 순회(`../`), 심볼릭 링크, 실행 파일이 들어 있으면 **아무것도 저장하지 않고 거부**합니다.',
+        '파일 하나만 빠르게 고치려면 JSON 한 개를 그대로 올려도 됩니다. 여러 테마와 배경을 묶을 때 ZIP을 씁니다.',
+      ],
+      cta: '테마 올리기',
+      schema: 'JSON Schema 내려받기',
+      docs: '문서에서 더 보기',
+      note: '이 설명은 실제 테마 형식(v2)과 `.traytheme` 가져오기 규칙을 그대로 옮긴 것입니다. 필드 이름은 바뀌지 않으며, 모르는 필드는 보존됩니다.',
+      langLabel: '이 페이지의 테마는 실제 엔진으로 미리보기됩니다.',
+    }
+  : {
+      eyebrow: 'Make a theme',
+      title: 'One JSON,\none ZIP.',
+      lead: 'No code needed. Pick colours and effects in Studio, export a `.traytheme`, and that single file is your theme.',
+      steps: [
+        {
+          n: '01',
+          tag: 'Studio · theme studio',
+          title: 'Start from a built-in',
+          body: 'Duplicate one of the 36 built-ins or hit random. You can also edit the JSON directly — unknown fields are preserved, not dropped.',
+        },
+        {
+          n: '02',
+          tag: 'Colour · effect · texture',
+          title: 'Tune with a live preview',
+          body: 'Eleven colours, 24 backgrounds with intensity and speed, 9 tile surfaces and 5 shapes, 8 press effects, 8 page transitions and 6 fonts. The preview runs the same engine (themefx) as the tablet.',
+        },
+        {
+          n: '03',
+          tag: 'Export .traytheme',
+          title: 'One ZIP file',
+          body: 'Add a name, description, tags and licence, then export: a single `.traytheme` containing the theme JSON and any background images or videos.',
+        },
+        {
+          n: '04',
+          tag: 'Upload · share',
+          title: 'Verified, then published',
+          body: 'Upload it with “Upload a theme” below. The format, colours and size are checked, then it joins this gallery — anyone can download the `.traytheme` and apply it in Studio.',
+        },
+      ],
+      treeTitle: 'Inside a `.traytheme`',
+      treeNote: 'It is a ZIP with a different extension. `pack.json` and the `themes/` folder must sit at the top level — do not wrap them in another folder.',
+      tree: `my-theme.traytheme       ← ZIP (.traytheme extension)
+├─ pack.json                { "format": "traytheme", "formatVersion": 1,
+│                             "name": "…", "author": "…", "license": "CC-BY-4.0" }
+├─ themes/
+│  └─ my-theme.json         theme definition (1–64). themeId = file name
+├─ assets/
+│  └─ 9f2c…c1a7.png         background image, GIF or video. Name = SHA-256 of contents
+├─ preview.png              (optional) card image
+├─ LICENSE.txt              (optional)
+└─ README.md                (optional)`,
+      fieldsTitle: 'Required fields in the theme JSON',
+      fields: [
+        ['themeId', 'letters, digits and `. _ -`, 1–64 characters, unique', 'required'],
+        ['name', '1–60 characters, shown on the gallery card', 'required'],
+        ['formatVersion', 'theme format 2', 'recommended'],
+        ['author · description · tags[]', 'maker, 500-character description, 20 tags of 24 characters', 'optional'],
+        ['tokens', 'background · surface · text · accent … 11 colours plus radius · spacing · glow · font', 'core'],
+        ['motion', 'pageTransition · press · idle · durationMs · pressScale · stagger', 'optional'],
+        ['fx', 'background (24) · intensity · speed · colors[] · overlay · interactive', 'optional'],
+        ['tile', 'surface (9) · shape (5) · iconStyle · border · blur', 'optional'],
+      ],
+      tipsTitle: 'When you zip it',
+      tips: [
+        '`pack.json` and `themes/` must be at the **top level** of the ZIP. Wrapping them in a `my-theme/` folder makes the import fail.',
+        'Files inside `assets/` must be named after their SHA-256 — the hash is verified on import.',
+        'Path traversal (`../`), symbolic links or executables make the import **reject the whole pack** and store nothing.',
+        'To tweak a single theme you can upload one JSON file; use the ZIP when you want several themes and backgrounds together.',
+      ],
+      cta: 'Upload a theme',
+      schema: 'Download the JSON Schema',
+      docs: 'Read the docs',
+      note: 'This follows the real theme format (v2) and `.traytheme` import rules. Field names do not change, and unknown fields are preserved.',
+      langLabel: 'Every theme on this page is previewed by the real engine.',
+    };
+---
+
+<section class="make" id="make" aria-labelledby="make-title">
+  <div class="container">
+    <div class="make__head">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2 id="make-title">{copy.title.split('\n').map((line) => <span>{line}</span>)}</h2>
+      <p class="lead"><Inline text={copy.lead} /></p>
+    </div>
+
+    <ol class="make__steps">
+      {copy.steps.map((step) => (
+        <li class="make__step">
+          <span class="make__n" aria-hidden="true">{step.n}</span>
+          <div>
+            <p class="make__tag">{step.tag}</p>
+            <h3>{step.title}</h3>
+            <p><Inline text={step.body} /></p>
+          </div>
+        </li>
+      ))}
+    </ol>
+
+    <div class="make__grid">
+      <div class="make__tree">
+        <h3><Inline text={copy.treeTitle} /></h3>
+        <pre tabindex="0"><code>{copy.tree}</code></pre>
+        <p class="make__hint"><Inline text={copy.treeNote} /></p>
+      </div>
+
+      <div class="make__fields">
+        <h3>{copy.fieldsTitle}</h3>
+        <dl>
+          {copy.fields.map((field) => (
+            <div class="make__field">
+              <dt><code>{field[0]}</code><em data-kind={field[2]}>{field[2]}</em></dt>
+              <dd><Inline text={field[1]} /></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+
+    <div class="make__tips">
+      <h3>{copy.tipsTitle}</h3>
+      <ul>
+        {copy.tips.map((tip) => (
+          <li><Inline text={tip} /></li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="make__actions">
+      <button class="btn btn--primary btn--sm" type="button" data-open-upload>
+        <Icon name="bolt" class="btn__icon" />
+        {copy.cta}
+      </button>
+      <a class="btn btn--ghost btn--sm" href="/theme-runtime/theme.schema.json" download>
+        <Icon name="download" class="btn__icon" />
+        {copy.schema}
+      </a>
+      <a class="make__link" href={lang === 'ko' ? '/docs#themes' : '/en/docs#themes'}>{copy.docs}</a>
+    </div>
+
+    <p class="make__note"><Icon name="info" /> <Inline text={copy.note} /></p>
+  </div>
+</section>
+
+<style>
+  .make {
+    margin-top: clamp(72px, 9vw, 128px);
+    padding-top: clamp(56px, 7vw, 96px);
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .make__head h2 span {
+    display: block;
+  }
+
+  .make__head h2 {
+    margin-top: 14px;
+  }
+
+  .make__head .lead {
+    margin-top: 22px;
+    max-width: 60ch;
+  }
+
+  .make__steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: clamp(36px, 4.6vw, 56px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--line-soft);
+  }
+
+  .make__step {
+    padding: 24px 22px 26px;
+    background: var(--bg);
+    transition: background var(--dur-1) var(--ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .make__step:hover {
+      background: var(--bg-elev);
+    }
+  }
+
+  .make__n {
+    display: inline-block;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+  }
+
+  .make__tag {
+    margin-top: 16px;
+    color: var(--text-3);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+  }
+
+  .make__step h3 {
+    margin-top: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .make__step div > p:last-child {
+    margin-top: 10px;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .make__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 48px);
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+
+  .make__grid h3 {
+    color: var(--text-3);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .make__tree pre {
+    margin-top: 14px;
+    padding: 20px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--bg-elev);
+    overflow-x: auto;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.85;
+    tab-size: 2;
+  }
+
+  .make__hint {
+    margin-top: 12px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .make__fields dl {
+    margin-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .make__field {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .make__field dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .make__field code {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+
+  .make__field em {
+    padding: 1px 7px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    font-size: 0.58rem;
+    font-style: normal;
+    letter-spacing: 0.04em;
+  }
+
+  .make__field em[data-kind='필수'],
+  .make__field em[data-kind='required'],
+  .make__field em[data-kind='핵심'],
+  .make__field em[data-kind='core'] {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  }
+
+  .make__field dd {
+    margin-top: 4px;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.65;
+  }
+
+  .make__tips {
+    margin-top: clamp(36px, 4.4vw, 56px);
+    padding: 22px 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+
+  .make__tips h3 {
+    color: var(--text-2);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .make__tips ul {
+    margin-top: 12px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .make__tips li {
+    position: relative;
+    padding-left: 16px;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .make__tips li::before {
+    content: '';
+    position: absolute;
+    top: 0.62em;
+    left: 0;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.7;
+  }
+
+  .make__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-top: clamp(28px, 3.4vw, 40px);
+  }
+
+  .make__link {
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .make__link:hover {
+    color: var(--text);
+  }
+
+  .make__note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 18px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .make__note :global(svg) {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 3px;
+  }
+
+  @media (max-width: 980px) {
+    .make__steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .make__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .make__steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

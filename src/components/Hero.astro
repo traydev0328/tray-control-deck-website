@@ -1,32 +1,37 @@
 ---
 import Icon from './Icon.astro';
+import LiveBuild from './LiveBuild.astro';
 import { pathFor, type Lang } from '../lib/i18n';
 import { formatDate } from '../lib/site';
-import { CURRENT_RELEASE, pinnedRelease, resolveTargets } from '../lib/downloads';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE } from '../../functions/_lib/release';
+import { availableRelease, productReleaseIn, releaseAssetCount } from '../lib/downloads';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
   lang: Lang;
-  latestRelease?: ReleaseInfo | null;
+  releases?: ReleaseInfo[] | null;
 }
 
-const { lang, latestRelease = null } = Astro.props;
+const { lang, releases = null } = Astro.props;
 const ko = lang === 'ko';
 
 // 배포 상태는 릴리스 데이터에서 만든다. GitHub 조회가 실패하면 확인된 v1.3.0 스냅샷을 쓴다.
-const release = latestRelease ?? pinnedRelease();
-const readyCount = resolveTargets([release]).filter((entry) => entry.state === 'ready').length;
-const status = release
-  ? readyCount === 3
+const product = productReleaseIn(releases);
+const available = availableRelease(releases);
+const productReady = product ? releaseAssetCount(product) : 0;
+
+// v1.5.0 설치 파일이 아직 없으면 "준비 중"과 함께 지금 받을 수 있는 버전을 밝힌다.
+const status = product && productReady > 0
+  ? productReady === 6
     ? ko
-      ? `v${release.version} 배포됨 · 설치 파일 3종`
-      : `v${release.version} released · three installers`
+      ? `v${PRODUCT_RELEASE.version} 배포됨 · 설치 파일 6종`
+      : `v${PRODUCT_RELEASE.version} released · six installers`
     : ko
-      ? `v${release.version} 릴리스 · 설치 파일 ${readyCount}/3 업로드됨`
-      : `v${release.version} release · ${readyCount}/3 installers uploaded`
+      ? `v${PRODUCT_RELEASE.version} 릴리스 · 설치 파일 ${productReady}/6 업로드됨`
+      : `v${PRODUCT_RELEASE.version} release · ${productReady}/6 installers uploaded`
   : ko
-    ? `v${CURRENT_RELEASE.version} 준비 중 · 테스트 통과`
-    : `v${CURRENT_RELEASE.version} in preparation · tests pass`;
+    ? `v${PRODUCT_RELEASE.version} 준비 중 · 지금은 v${available?.version ?? PUBLISHED_RELEASE.version} 배포본`
+    : `v${PRODUCT_RELEASE.version} in preparation · v${available?.version ?? PUBLISHED_RELEASE.version} available now`;
 
 const copy = ko
   ? {
@@ -36,7 +41,7 @@ const copy = ko
       lead: 'Windows PC의 모든 버튼과 센서를 Android 태블릿으로. 같은 네트워크에서만, 서버 없이.',
       primary: '다운로드',
       secondary: '문서 보기',
-      meta: ['Windows 11 x64', 'Android 10+', '테마 36종', 'MIT License', '세 가지 설치 파일'],
+      meta: ['Windows 11 x64', 'Android 10+', '4개 언어', '테마 36종', 'MIT License', '설치 파일 6종'],
       caption: '개발 스튜디오 미리보기 — Chromium에서 모의 데이터로 렌더링한 화면이며 실기기 캡처가 아닙니다.',
     }
   : {
@@ -46,21 +51,24 @@ const copy = ko
       lead: 'Every button and sensor of your Windows PC, on an Android tablet. Same network only. No server.',
       primary: 'Download',
       secondary: 'Read the docs',
-      meta: ['Windows 11 x64', 'Android 10+', '36 themes', 'MIT License', 'Three installers'],
+      meta: ['Windows 11 x64', 'Android 10+', '4 languages', '36 themes', 'MIT License', 'Six installers'],
       caption: 'Development Studio preview — rendered in Chromium with mock data, not a real-device capture.',
     };
 ---
 
 <section class="hero">
+  <div class="hero__halo" aria-hidden="true"></div>
+  <div class="hero__grid" aria-hidden="true"></div>
   <div class="aurora" aria-hidden="true">
     <span class="aurora__blob aurora__blob--a"></span>
     <span class="aurora__blob aurora__blob--b"></span>
     <span class="aurora__blob aurora__blob--c"></span>
   </div>
 
-  <div class="container">
+  <div class="container hero__stage">
+    <div class="hero__intro">
     <p class="eyebrow hero__eyebrow">{copy.label}</p>
-    <h1 class="display hero__title">
+    <h1 class="display hero__title" data-lb-target="title">
       <span>{copy.titleA}</span>
       <span class="text-grad">{copy.titleB}</span>
     </h1>
@@ -68,28 +76,56 @@ const copy = ko
     <p class="lead hero__lead">{copy.lead}</p>
 
     <div class="btn-row hero__actions">
-      <a class="btn btn--primary" href={pathFor(lang, '/downloads')}>
+      <a class="btn btn--primary" href={pathFor(lang, '/downloads')} data-lb-target="cta" data-spotlight>
         <Icon name="download" class="btn__icon" />
         {copy.primary}
       </a>
       <a class="btn btn--ghost" href={pathFor(lang, '/docs')}>{copy.secondary}</a>
     </div>
 
-    <ul class="hero__meta" aria-label={ko ? '제품 정보' : 'Product facts'}>
+    <ul class="hero__meta" data-lb-target="meta" aria-label={ko ? '제품 정보' : 'Product facts'}>
       {copy.meta.map((item) => <li>{item}</li>)}
       <li class="hero__meta-status">{status}</li>
     </ul>
 
-    {release && (
+    {available && (
       <p class="hero__release">
-        {ko ? '최신 릴리스' : 'Latest release'} <strong>v{release.version}</strong>
-        <span aria-hidden="true">·</span> {formatDate(release.publishedAt, lang)}
+        {ko ? '지금 내려받기' : 'Available now'} <strong>v{available.version}</strong>
+        <span aria-hidden="true">·</span> {formatDate(available.publishedAt, lang)}
+        {product && productReady === 0 && (
+          <>
+            <span aria-hidden="true">·</span> {ko ? `v${PRODUCT_RELEASE.version} 설치 파일 준비 중` : `v${PRODUCT_RELEASE.version} installers in preparation`}
+          </>
+        )}
       </p>
     )}
+    </div>
+
+    {/* 커서들이 실제로 만지는 미니 조작대 — 오른쪽 여백을 채우고 히어로에 깊이를 준다. */}
+    <div class="hero__deck" data-lb-target="deck" data-tilt="3.2" aria-hidden="true">
+      <div class="hero__deck-top">
+        <span class="hero__deck-live" data-deck-live></span>
+        <b>MAIN</b>
+        <i>PAGE 1 / 6</i>
+      </div>
+      <div class="hero__deck-grid">
+        <span class="hero__tile" data-deck-tile><Icon name="timer" /><em>{ko ? '타이머' : 'Timer'}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="note" /><em>{ko ? '메모' : 'Memo'}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="wxcloud" /><em>{ko ? '날씨' : 'Weather'}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="calendar" /><em>{ko ? '달력' : 'Calendar'}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="record" /><em>OBS</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="music" /><em>{ko ? '미디어' : 'Media'}</em></span>
+      </div>
+      <div class="hero__deck-foot">
+        <span class="hero__deck-swatch" data-deck-swatch></span>
+        <span data-deck-theme>NEON HORIZON</span>
+        <i>60 FPS</i>
+      </div>
+    </div>
   </div>
 
   <div class="container hero__media">
-    <div class="frame-window media-zoom reveal">
+    <div class="frame-window media-zoom reveal" data-lb-target="frame" data-tilt>
       <div class="frame-window__bar" aria-hidden="true">
         <span class="frame-window__dot"></span>
         <span class="frame-window__dot"></span>
@@ -113,14 +149,220 @@ const copy = ko
     </div>
     <p class="frame-caption">{copy.caption}</p>
   </div>
+
+  <LiveBuild lang={lang} />
 </section>
 
 <style>
   .hero {
     position: relative;
     isolation: isolate;
-    padding-block: clamp(64px, 9vw, 128px) 0;
+    padding-block: clamp(70px, 9.5vw, 138px) 0;
     overflow: clip;
+  }
+
+  /* 깊이감 — 상단에서 내려오는 은은한 헤일로 + 아주 옅은 그리드. */
+  .hero__halo {
+    position: absolute;
+    inset: -14% -10% auto;
+    z-index: -2;
+    height: 82%;
+    pointer-events: none;
+    background:
+      radial-gradient(42% 46% at 50% -6%, rgba(143, 176, 255, 0.1), transparent 72%),
+      radial-gradient(30% 34% at 84% 4%, rgba(183, 157, 255, 0.08), transparent 74%),
+      radial-gradient(26% 30% at 10% 12%, rgba(103, 232, 249, 0.06), transparent 72%);
+  }
+
+  .hero__grid {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 92px 92px;
+    -webkit-mask-image: radial-gradient(64% 58% at 50% 26%, #000 0%, transparent 74%);
+    mask-image: radial-gradient(64% 58% at 50% 26%, #000 0%, transparent 74%);
+    opacity: 0.6;
+  }
+
+  html[data-theme='light'] .hero__halo {
+    opacity: 0.55;
+  }
+
+  html[data-theme='light'] .hero__grid {
+    background-image:
+      linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+  }
+
+  /* 기본 오로라는 한 단계 낮춰 검정의 깊이를 지키고, 새 헤일로가 빛을 맡는다. */
+  .hero :global(.aurora__blob) {
+    opacity: 0.58;
+  }
+
+  /* 라이브 빌드가 색을 끌어다 놓으면 글로우가 그 색으로 바뀐다. */
+  .hero.is-lb-tinted .aurora__blob--b {
+    background: color-mix(in srgb, var(--lb-tint, #b79dff) 22%, transparent);
+    transition: background 520ms linear;
+  }
+
+  .hero.is-lb-tinted .aurora__blob--c {
+    background: color-mix(in srgb, var(--lb-tint, #67e8f9) 12%, transparent);
+    transition: background 520ms linear;
+  }
+
+  /* ── 히어로 우측 미니 조작대 ── */
+  .hero__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(264px, 330px);
+    gap: clamp(32px, 4.6vw, 68px);
+    align-items: center;
+  }
+
+  .hero__intro {
+    min-width: 0;
+  }
+
+  .hero__deck {
+    position: relative;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.012) 42%),
+      rgba(8, 9, 12, 0.74);
+    box-shadow:
+      0 44px 96px -62px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(10px);
+    --deck-accent: #67e8f9;
+  }
+
+  .hero__deck-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .hero__deck-top b {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .hero__deck-top i {
+    margin-left: auto;
+    font-style: normal;
+  }
+
+  .hero__deck-live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--deck-accent);
+    box-shadow: 0 0 10px var(--deck-accent);
+    animation: deck-live 2.8s ease-in-out infinite;
+  }
+
+  @keyframes deck-live {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  .hero__deck-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .hero__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    aspect-ratio: 1 / 0.84;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.028);
+    color: var(--text-2);
+    transition:
+      transform 260ms var(--ease),
+      border-color 260ms var(--ease),
+      background 260ms var(--ease),
+      box-shadow 260ms var(--ease);
+  }
+
+  .hero__tile :global(svg) {
+    width: 16px;
+    height: 16px;
+    opacity: 0.85;
+  }
+
+  .hero__tile em {
+    color: var(--text-3);
+    font-size: 0.56rem;
+    font-style: normal;
+    letter-spacing: 0.02em;
+  }
+
+  .hero__tile.is-lit {
+    border-color: color-mix(in srgb, var(--deck-accent) 62%, var(--line));
+    background: color-mix(in srgb, var(--deck-accent) 13%, transparent);
+    box-shadow: 0 0 26px -6px color-mix(in srgb, var(--deck-accent) 58%, transparent);
+    transform: translateY(-1px);
+  }
+
+  .hero__deck-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+  }
+
+  .hero__deck-foot i {
+    margin-left: auto;
+    font-style: normal;
+  }
+
+  .hero__deck-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--deck-accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--deck-accent) 62%, transparent);
+  }
+
+  @media (max-width: 1080px) {
+    .hero__stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero__deck {
+      display: none;
+    }
+  }
+
+  /* 커서가 버튼을 누를 때의 눌림 — 실제 클릭은 아니므로 시각 효과만. */
+  .hero :global(.lb-press) {
+    transform: translateY(1px) scale(0.984);
+    filter: brightness(0.94);
+    transition: transform 140ms var(--ease), filter 140ms var(--ease);
   }
 
   .hero__eyebrow {

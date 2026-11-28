@@ -150,7 +150,11 @@ const copy = ko
           <p class="showcase__body">{row.body}</p>
         </div>
 
-        <figure class:list={['showcase__media', 'media-zoom', { 'showcase__media--device': !row.window }]}>
+        <figure
+          class:list={['showcase__media', 'media-zoom', { 'showcase__media--device': !row.window }]}
+          data-tilt="2.6"
+          data-spotlight
+        >
           <span class="showcase__glow" aria-hidden="true"></span>
           {row.window ? (
             <div class="frame-window">

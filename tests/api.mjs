@@ -10,7 +10,7 @@
  *   3) POST /api/themes — JSON 업로드 → 목록 반영 → 다운로드 왕복
  *   4) POST /api/themes — .traytheme(ZIP) 업로드
  *   5) 거부 경로 — 잘못된 색/ID(400), 중복 ID(409)
- *   6) GET /api/version — v1.3.0 메타데이터·다운로드 URL·updateMode·CORS·ETag
+ *   6) GET /api/version — 스키마 3(6개 대상·에디션·pending 정직 표기)·CORS·ETag
  *
  * 테스트로 만든 커뮤니티 테마 ID 를 출력하므로, 라이브에서는 KV 에서 지운다.
  * (기본값은 정리까지 하지 않는다 — 쓰기 권한이 있는 도구가 따로 있기 때문.)
@@ -237,32 +237,57 @@ const byId = Object.fromEntries(versionTargets.map((entry) => [entry.id, entry])
 check('GET /api/version 200', versionResponse.status === 200, `status ${versionResponse.status}`);
 check('버전 API CORS 허용', versionResponse.headers.get('access-control-allow-origin') === '*', versionResponse.headers.get('access-control-allow-origin') ?? '없음');
 check('버전 API JSON', (versionResponse.headers.get('content-type') ?? '').includes('application/json'), versionResponse.headers.get('content-type') ?? '');
-check('최신 버전 1.3.0', versionBody.version === '1.3.0' && versionBody.tag === 'v1.3.0', `${versionBody.version} / ${versionBody.tag}`);
-check('출시일 2026-11-28', versionBody.releasedAt === '2026-11-28', String(versionBody.releasedAt));
-check('releaseNotesUrl', /\/releases\/tag\/v1\.3\.0$/.test(versionBody.releaseNotesUrl ?? ''), versionBody.releaseNotesUrl ?? '');
-check('대상 3개', versionTargets.length === 3, String(versionTargets.length));
+check('스키마 3', versionBody.schemaVersion === 3, String(versionBody.schemaVersion));
 check(
-  '세 대상 필드',
-  ['windows', 'tablet', 'phone'].every((id) =>
-    ['downloadUrl', 'size', 'sha256', 'updateMode'].every((key) => byId[id] && key in byId[id]),
+  '제품 버전 1.5.0',
+  versionBody.productVersion?.version === '1.5.0' &&
+    ['published', 'partial', 'pending_upload'].includes(versionBody.productVersion?.status),
+  `${versionBody.productVersion?.version} / ${versionBody.productVersion?.status}`,
+);
+check(
+  '내려받을 수 있는 최신 배포본',
+  /^1\.\d+\.\d+$/.test(versionBody.version ?? '') &&
+    versionBody.tag === `v${versionBody.version}` &&
+    ['published', 'partial', 'pending_upload'].includes(versionBody.releaseStatus),
+  `${versionBody.version} / ${versionBody.releaseStatus}`,
+);
+check('출시일 형식', /^\d{4}-\d{2}-\d{2}$/.test(versionBody.releasedAt ?? ''), String(versionBody.releasedAt));
+check('releaseNotesUrl', /\/releases(\/tag\/v[\d.]+)?$/.test(versionBody.releaseNotesUrl ?? ''), versionBody.releaseNotesUrl ?? '');
+check('4개 언어', Array.isArray(versionBody.languages) && versionBody.languages.join(',') === 'ko,en,ja,zh-CN', String(versionBody.languages));
+check('대상 6개 (3 플랫폼 × 2 에디션)', versionTargets.length === 6, versionTargets.map((entry) => entry.id).join(','));
+check(
+  '여섯 대상 필드',
+  ['windows', 'tablet', 'phone', 'windows-en', 'tablet-en', 'phone-en'].every((id) =>
+    ['downloadUrl', 'size', 'sha256', 'updateMode', 'status', 'fileName', 'edition', 'version'].every(
+      (key) => byId[id] && key in byId[id],
+    ),
   ),
   versionTargets.map((entry) => entry.id).join(','),
 );
 check('Windows 덮어쓰기', byId.windows?.updateMode === 'in_place', String(byId.windows?.updateMode));
 check('태블릿 덮어쓰기', byId.tablet?.updateMode === 'in_place', String(byId.tablet?.updateMode));
 check('폰 별도 앱', byId.phone?.updateMode === 'separate_app', String(byId.phone?.updateMode));
+check('English 에디션 같은 앱', byId['tablet-en']?.updateMode === 'in_place', String(byId['tablet-en']?.updateMode));
 check(
-  'Windows 자산 URL·크기·해시',
-  byId.windows?.downloadUrl === 'https://github.com/traydev0328/tray-control-deck/releases/download/v1.3.0/TRAY_Control_Deck_Setup.exe' &&
-    byId.windows?.size === 66040442 &&
-    byId.windows?.sha256 === 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708',
-  `${byId.windows?.size} ${String(byId.windows?.sha256).slice(0, 12)}`,
+  'available 이면 실제 자산 URL·크기·해시',
+  versionTargets
+    .filter((entry) => entry.status === 'available')
+    .every((entry) => /^https:\/\/github\.com\/.+\/releases\/download\/v[\d.]+\/.+$/.test(entry.downloadUrl) && entry.size > 0 && /^[a-f0-9]{64}$/.test(entry.sha256 ?? '')),
+  versionTargets.map((entry) => `${entry.id}:${entry.status}`).join(','),
 );
 check(
-  '태블릿·폰 해시',
-  byId.tablet?.sha256 === 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' &&
+  'pending 이면 직링크·추정 해시 없음',
+  versionTargets
+    .filter((entry) => entry.status === 'pending')
+    .every((entry) => entry.sha256 === null && entry.size === null && /\/releases/.test(entry.downloadUrl)),
+  versionTargets.filter((entry) => entry.status === 'pending').map((entry) => entry.id).join(','),
+);
+check(
+  '한국어 v1.3.0 실측 해시',
+  byId.windows?.sha256 === 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' &&
+    byId.tablet?.sha256 === 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' &&
     byId.phone?.sha256 === '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138',
-  `${String(byId.tablet?.sha256).slice(0, 8)} / ${String(byId.phone?.sha256).slice(0, 8)}`,
+  `${String(byId.windows?.sha256).slice(0, 8)} / ${String(byId.tablet?.sha256).slice(0, 8)}`,
 );
 
 const versionEtag = versionResponse.headers.get('etag');

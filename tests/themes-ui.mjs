@@ -68,7 +68,8 @@ for (const viewport of [
   // 캔버스 상한: 화면에 보이는 카드만, 최대 8(모바일 3)
   await page.locator('[data-grid]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(900);
-  const canvasesTop = await page.locator('.tdfx-canvas').count();
+  // 카드 안의 캔버스만 센다(모달·빌더 미리보기 캔버스는 상한과 무관).
+  const canvasesTop = await page.locator('[data-theme-card] .tdfx-canvas').count();
   const maxLive = viewport.name === 'mobile' ? 3 : 8;
   console.log(`[${viewport.name}] live canvases at top: ${canvasesTop} (cap ${maxLive})`);
   if (canvasesTop === 0) issues.push(`${viewport.name}: no live canvas started`);
@@ -77,7 +78,7 @@ for (const viewport of [
   // 스크롤을 내리면 위쪽 캔버스는 정리되고 아래쪽이 켜진다
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await page.waitForTimeout(900);
-  const canvasesMid = await page.locator('.tdfx-canvas').count();
+  const canvasesMid = await page.locator('[data-theme-card] .tdfx-canvas').count();
   console.log(`[${viewport.name}] live canvases mid-scroll: ${canvasesMid}`);
   if (canvasesMid > maxLive) issues.push(`${viewport.name}: mid-scroll canvases ${canvasesMid} exceed cap ${maxLive}`);
 
@@ -170,7 +171,7 @@ for (const viewport of [
   await page.screenshot({ path: path.join(OUT, `${viewport.name}-store.png`), fullPage: false });
 
   // 업로드 모달 + 빌더 미리보기
-  await page.locator('[data-open-upload]').click();
+  await page.locator('[data-open-upload]').first().click();
   await page.waitForTimeout(500);
   await page.locator('[data-tab="build"]').click();
   await page.waitForTimeout(900);

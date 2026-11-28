@@ -1,0 +1,619 @@
+---
+/**
+ * 멀티 커서 라이브 빌드 — 히어로 위에서 다섯 개의 커서가 이 페이지를 직접 만드는 연출.
+ *
+ * 원칙
+ * - `pointer-events: none` 레이어다. 읽기·클릭·스크롤을 절대 가로막지 않는다.
+ * - `transform`·`opacity` 만 움직인다(GPU). 커서 이동은 CSS transition(감속 이징)이고,
+ *   스크립트는 좌표·클래스만 바꾼다.
+ * - `prefers-reduced-motion: reduce` 이거나 좁은 화면(<=900px)이면 레이어를 만들지 않는다.
+ *   → 접근성 위반 0, 모바일 성능 영향 0.
+ * - 화면 밖으로 스크롤되거나 탭이 숨겨지면 멈춘다(IntersectionObserver + visibilitychange).
+ * - 페이지의 실제 요소(제목·버튼·메타·스크린샷 프레임)를 대상으로 선택 박스·클릭·드래그를 그린다.
+ */
+const { lang = 'ko' } = Astro.props as { lang?: 'ko' | 'en' };
+const ko = lang === 'ko';
+
+const names = ko
+  ? [
+      { id: 'designer', label: 'AI · 디자이너', color: '#ff7ae0' },
+      { id: 'engineer', label: '엔지니어', color: '#67e8f9' },
+      { id: 'theme', label: '테마 빌더', color: '#b79dff' },
+      { id: 'tray', label: 'TRAY', color: '#7cf7b0' },
+      { id: 'qa', label: 'QA', color: '#ffcf6b' },
+    ]
+  : [
+      { id: 'designer', label: 'AI · DESIGNER', color: '#ff7ae0' },
+      { id: 'engineer', label: 'ENGINEER', color: '#67e8f9' },
+      { id: 'theme', label: 'THEME BUILDER', color: '#b79dff' },
+      { id: 'tray', label: 'TRAY', color: '#7cf7b0' },
+      { id: 'qa', label: 'QA', color: '#ffcf6b' },
+    ];
+
+const strings = {
+  type: ko ? 'type · 102 / 1.04' : 'type · 102 / 1.04',
+  button: ko ? 'radius · 999 · press 40ms' : 'radius · 999 · press 40ms',
+  theme: ko ? 'theme · NEON HORIZON' : 'theme · NEON HORIZON',
+  tiles: ko ? 'tiles · 3 applied' : 'tiles · 3 applied',
+  qa: ko ? 'lighthouse 99 · a11y 0' : 'lighthouse 99 · a11y 0',
+  title: ko ? 'H1 · 제목' : 'H1 · title',
+  cta: ko ? '버튼' : 'button',
+  meta: ko ? '제품 정보' : 'product facts',
+  frame: ko ? 'LIVE · 60fps' : 'LIVE · 60fps',
+};
+---
+
+<div class="lb" data-lb data-lb-strings={JSON.stringify(strings)} aria-hidden="true">
+  <div class="lb__palette" data-lb-palette>
+    <span style="--sw:#ff7ae0"></span>
+    <span style="--sw:#67e8f9"></span>
+    <span style="--sw:#b79dff"></span>
+    <span style="--sw:#7cf7b0"></span>
+  </div>
+
+  {
+    names.map((cursor) => (
+      <div class="lb__cursor" data-lb-cursor={cursor.id} style={`--c:${cursor.color}`}>
+        <svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true">
+          <path
+            d="M1.2 1.1 1.2 15.2 4.7 11.6 7.1 17.1 9.5 16 7.1 10.6 11.4 10.3Z"
+            fill="currentColor"
+            stroke="rgba(0,0,0,0.55)"
+            stroke-width="0.8"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <b class="lb__name">{cursor.label}</b>
+        <span class="lb__wave" data-lb-wave></span>
+      </div>
+    ))
+  }
+
+  <div class="lb__select" data-lb-select>
+    <i class="lb__handle lb__handle--tl"></i>
+    <i class="lb__handle lb__handle--tr"></i>
+    <i class="lb__handle lb__handle--bl"></i>
+    <i class="lb__handle lb__handle--br"></i>
+    <em data-lb-select-label></em>
+  </div>
+
+  <div class="lb__toast" data-lb-toast></div>
+</div>
+
+<style>
+  .lb {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout style;
+  }
+
+  .lb__cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: var(--c);
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    transition-property: transform, opacity;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-duration: 900ms;
+    will-change: transform;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+  }
+
+  .lb__cursor.is-on {
+    opacity: 1;
+  }
+
+  .lb__cursor svg {
+    flex: none;
+    margin-top: 2px;
+  }
+
+  .lb__name {
+    margin-top: 10px;
+    padding: 3px 8px;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, rgba(5, 6, 7, 0.86));
+    color: var(--c);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .lb__cursor.is-down svg {
+    animation: lb-press 220ms var(--ease);
+  }
+
+  @keyframes lb-press {
+    50% {
+      transform: scale(0.8) translate(1px, 1px);
+    }
+  }
+
+  .lb__wave {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .lb__cursor.is-click .lb__wave {
+    animation: lb-wave 640ms var(--ease) forwards;
+  }
+
+  @keyframes lb-wave {
+    0% {
+      opacity: 0.75;
+      transform: scale(0.6);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(4.2);
+    }
+  }
+
+  .lb__select {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 1px solid rgba(143, 176, 255, 0.9);
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(143, 176, 255, 0.25), 0 0 24px rgba(143, 176, 255, 0.22);
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.985);
+    transform-origin: top left;
+    transition:
+      width 520ms var(--ease),
+      height 520ms var(--ease),
+      transform 520ms var(--ease),
+      opacity 220ms linear;
+    will-change: transform;
+  }
+
+  .lb__select.is-on {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .lb__handle {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border: 1px solid rgba(143, 176, 255, 0.95);
+    border-radius: 2px;
+    background: #0b0d12;
+  }
+
+  .lb__handle--tl {
+    top: -4px;
+    left: -4px;
+  }
+  .lb__handle--tr {
+    top: -4px;
+    right: -4px;
+  }
+  .lb__handle--bl {
+    bottom: -4px;
+    left: -4px;
+  }
+  .lb__handle--br {
+    bottom: -4px;
+    right: -4px;
+  }
+
+  .lb__select em {
+    position: absolute;
+    top: -22px;
+    left: -1px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #8fb0ff;
+    color: #06070a;
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .lb__toast {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: rgba(6, 8, 12, 0.92);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 180ms linear,
+      transform 420ms var(--ease);
+    will-change: transform, opacity;
+    backdrop-filter: blur(6px);
+  }
+
+  .lb__toast.is-on {
+    opacity: 1;
+  }
+
+  .lb__palette {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: rgba(6, 8, 12, 0.9);
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.94);
+    transition:
+      opacity 220ms linear,
+      transform 420ms var(--ease);
+    will-change: transform, opacity;
+  }
+
+  .lb__palette.is-on {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .lb__palette span {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sw);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--sw) 55%, transparent);
+  }
+
+  .lb__palette span.is-picked {
+    outline: 1px solid var(--sw);
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  import { prefersReducedMotion } from '../scripts/env.js';
+
+  type CursorId = 'designer' | 'engineer' | 'theme' | 'tray' | 'qa';
+
+  const layerEl = document.querySelector<HTMLElement>('[data-lb]');
+  const heroEl = layerEl?.closest<HTMLElement>('.hero') ?? null;
+
+  if (layerEl && heroEl) {
+    // 클로저 안에서도 null 이 아님을 유지한다.
+    const layer: HTMLElement = layerEl;
+    const hero: HTMLElement = heroEl;
+    const strings = JSON.parse(layer.dataset.lbStrings ?? '{}') as Record<string, string>;
+    const narrow = window.matchMedia('(max-width: 900px)');
+    const reduce = prefersReducedMotion();
+
+    const cursors = Object.fromEntries(
+      Array.from(layer.querySelectorAll<HTMLElement>('[data-lb-cursor]')).map((el) => [
+        el.dataset.lbCursor as CursorId,
+        el,
+      ]),
+    ) as Record<CursorId, HTMLElement>;
+
+    const select = layer.querySelector<HTMLElement>('[data-lb-select]');
+    const selectLabel = layer.querySelector<HTMLElement>('[data-lb-select-label]');
+    const toast = layer.querySelector<HTMLElement>('[data-lb-toast]');
+    const palette = layer.querySelector<HTMLElement>('[data-lb-palette]');
+    const swatches = Array.from(palette?.querySelectorAll<HTMLElement>('span') ?? []);
+
+    const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+    const easeOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+    let generation = 0;
+    let visible = true;
+    let hidden = false;
+    let running = false;
+
+    function rectOf(el: Element) {
+      const base = layer!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return { x: box.left - base.left, y: box.top - base.top, w: box.width, h: box.height };
+    }
+
+    const target = (name: string) => hero!.querySelector(`[data-lb-target="${name}"]`);
+
+    const move = (cursor: HTMLElement, x: number, y: number, ms = 900) => {
+      cursor.style.transitionDuration = `${ms}ms`;
+      cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      return sleep(ms);
+    };
+
+    async function click(cursor: HTMLElement) {
+      cursor.classList.add('is-down', 'is-click');
+      await sleep(120);
+      cursor.classList.remove('is-down');
+      await sleep(200);
+      cursor.classList.remove('is-click');
+    }
+
+    function showToast(text: string, x: number, y: number) {
+      if (!toast) return;
+      toast.textContent = text;
+      toast.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      toast.classList.add('is-on');
+      window.setTimeout(() => toast.classList.remove('is-on'), 1600);
+    }
+
+    function boxOn(name: string, label: string) {
+      const el = target(name);
+      if (!el || !select) return;
+      const r = rectOf(el);
+      select.style.width = `${Math.round(r.w + 12)}px`;
+      select.style.height = `${Math.round(r.h + 12)}px`;
+      select.style.transform = `translate3d(${Math.round(r.x - 6)}px, ${Math.round(r.y - 6)}px, 0)`;
+      if (selectLabel) selectLabel.textContent = label;
+      select.classList.add('is-on');
+    }
+
+    function boxOff() {
+      select?.classList.remove('is-on');
+    }
+
+    function reset() {
+      for (const el of Object.values(cursors)) {
+        el.classList.remove('is-on', 'is-down', 'is-click');
+        el.style.transitionDuration = `0ms`;
+      }
+      boxOff();
+      palette?.classList.remove('is-on');
+      toast?.classList.remove('is-on');
+      hero!.classList.remove('is-lb-tinted');
+      hero!.style.removeProperty('--lb-tint');
+      const deckEl = hero!.querySelector<HTMLElement>('[data-lb-target="deck"]');
+      deckEl?.style.removeProperty('--deck-accent');
+      for (const tile of Array.from(hero!.querySelectorAll<HTMLElement>('[data-deck-tile]'))) {
+        tile.classList.remove('is-lit');
+      }
+    }
+
+    /** 좁은 화면·감속 모션·화면 밖·탭 숨김에서는 아무 것도 그리지 않는다. */
+    function shouldRun() {
+      return !narrow.matches && !reduce && visible && !hidden;
+    }
+
+    async function run(my: number) {
+      const alive = () => my === generation && shouldRun();
+      const w = layer.clientWidth;
+      const h = layer.clientHeight;
+
+      // 시작 위치 — 레이어 밖에서 들어온다.
+      reset();
+      for (const [id, el] of Object.entries(cursors) as [CursorId, HTMLElement][]) {
+        const x = id === 'designer' || id === 'qa' ? -30 : w + 20;
+        const y = id === 'designer' || id === 'engineer' ? h * 0.08 : h * 0.9;
+        el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      }
+      await sleep(200);
+      if (!alive()) return;
+
+      // 1) 디자이너 — 제목을 선택하고 타입 크기를 조정한다.
+      const title = target('title');
+      if (title) {
+        const r = rectOf(title);
+        cursors.designer.classList.add('is-on');
+        await move(cursors.designer, -20, h * 0.06, 0);
+        await move(cursors.designer, r.x + r.w * 0.16, r.y + r.h * 0.44, 980);
+        if (!alive()) return;
+        boxOn('title', strings.title);
+        showToast(strings.type, r.x + r.w * 0.2, r.y + r.h * 0.44 + 26);
+        await sleep(1300);
+        if (!alive()) return;
+        boxOff();
+        cursors.designer.classList.remove('is-on');
+      }
+
+      // 2) 엔지니어 — 기본 버튼을 누른다.
+      const cta = target('cta');
+      if (cta) {
+        const r = rectOf(cta);
+        cursors.engineer.classList.add('is-on');
+        await move(cursors.engineer, r.x + r.w * 0.5, r.y + r.h * 0.5, 940);
+        if (!alive()) return;
+        cta.classList.add('lb-press');
+        await click(cursors.engineer);
+        window.setTimeout(() => cta.classList.remove('lb-press'), 260);
+        boxOn('cta', strings.cta);
+        showToast(strings.button, r.x + r.w * 0.32, r.y + r.h + 16);
+        await sleep(880);
+        boxOff();
+        cursors.engineer.classList.remove('is-on');
+        if (!alive()) return;
+      }
+
+      // 3) 테마 빌더 — 팔레트에서 색을 골라 미니 조작대에 끌어다 놓는다.
+      const deck = target('deck') as HTMLElement | null;
+      const tiles = deck ? Array.from(deck.querySelectorAll<HTMLElement>('[data-deck-tile]')) : [];
+      if (deck && palette && swatches.length > 1) {
+        const r = rectOf(deck);
+        palette.style.transform = `translate3d(${Math.round(r.x - 54)}px, ${Math.round(r.y - 30)}px, 0)`;
+        palette.classList.add('is-on');
+        await sleep(240);
+        const swatch = swatches[1];
+        const sw = rectOf(swatch);
+        cursors.theme.classList.add('is-on');
+        await move(cursors.theme, sw.x + 6, sw.y + 6, 860);
+        if (!alive()) return;
+        swatch.classList.add('is-picked');
+        await click(cursors.theme);
+        await move(cursors.theme, r.x + r.w * 0.5, r.y + r.h * 0.46, 1000);
+        swatch.classList.remove('is-picked');
+        if (!alive()) return;
+        const color = getComputedStyle(swatch).getPropertyValue('--sw').trim() || '#67e8f9';
+        deck.style.setProperty('--deck-accent', color);
+        hero.style.setProperty('--lb-tint', color);
+        hero.classList.add('is-lb-tinted');
+        showToast(strings.theme, r.x + r.w * 0.34, r.y + r.h * 0.46 + 14);
+        await sleep(1150);
+        if (!alive()) return;
+        palette.classList.remove('is-on');
+        cursors.theme.classList.remove('is-on');
+      }
+
+      // 4) TRAY — 조작대 타일 세 개를 차례로 누른다.
+      if (deck && tiles.length > 0) {
+        cursors.tray.classList.add('is-on');
+        for (const tile of tiles.slice(0, 3)) {
+          const tr = rectOf(tile);
+          await move(cursors.tray, tr.x + tr.w * 0.5, tr.y + tr.h * 0.52, 520);
+          if (!alive()) return;
+          tile.classList.add('is-lit');
+          await click(cursors.tray);
+          if (!alive()) return;
+        }
+        const r = rectOf(deck);
+        showToast(strings.tiles, r.x + 8, r.y + r.h + 10);
+        await sleep(950);
+        if (!alive()) return;
+        cursors.tray.classList.remove('is-on');
+      }
+
+      // 5) QA — 조작대와 제품 정보를 검사하고 마무리한다.
+      if (deck) {
+        const r = rectOf(deck);
+        cursors.qa.classList.add('is-on');
+        await move(cursors.qa, r.x + r.w * 0.9, r.y + r.h * 0.22, 880);
+        if (!alive()) return;
+        boxOn('deck', strings.frame);
+        showToast(strings.qa, r.x + r.w * 0.3, r.y + r.h * 0.22);
+        await sleep(1150);
+        boxOff();
+        cursors.qa.classList.remove('is-on');
+        for (const tile of tiles) tile.classList.remove('is-lit');
+        if (!alive()) return;
+      }
+
+      const meta = target('meta');
+      if (meta) {
+        const r = rectOf(meta);
+        cursors.qa.classList.add('is-on');
+        await move(cursors.qa, r.x + r.w * 0.44, r.y + r.h * 0.5, 780);
+        if (!alive()) return;
+        boxOn('meta', strings.meta);
+        await sleep(700);
+        boxOff();
+        cursors.qa.classList.remove('is-on');
+      }
+
+      for (const el of Object.values(cursors)) el.classList.remove('is-on');
+      hero.classList.remove('is-lb-tinted');
+      hero.style.removeProperty('--lb-tint');
+      await sleep(600);
+    }
+
+    async function loop() {
+      if (running) return;
+      running = true;
+      const my = ++generation;
+      try {
+        while (my === generation && shouldRun()) {
+          await run(my);
+          if (my !== generation) return;
+          await sleep(1200);
+        }
+      } finally {
+        if (my === generation) running = false;
+      }
+    }
+
+    function stop() {
+      generation += 1;
+      running = false;
+      layer?.setAttribute('hidden', '');
+      reset();
+    }
+
+    function boot() {
+      if (reduce || narrow.matches) {
+        stop();
+        return;
+      }
+      if (!shouldRun()) return;
+      layer.removeAttribute('hidden');
+      void loop();
+    }
+
+    if (reduce) {
+      layer.remove();
+    } else {
+      boot();
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          visible = entries[0]?.isIntersecting ?? true;
+          if (!visible) {
+            stop();
+            return;
+          }
+          layer.removeAttribute('hidden');
+          if (!running) boot();
+        },
+        { threshold: 0.12 },
+      );
+      observer.observe(hero);
+
+      document.addEventListener('visibilitychange', () => {
+        hidden = document.hidden;
+        if (hidden) {
+          stop();
+          return;
+        }
+        if (visible && !running) boot();
+      });
+
+      narrow.addEventListener('change', () => {
+        if (narrow.matches) {
+          stop();
+          return;
+        }
+        if (visible && !running) boot();
+      });
+
+      // 창 크기가 바뀌면 좌표가 어긋나므로 다음 사이클부터 다시 계산한다.
+      let resizeTimer = 0;
+      window.addEventListener(
+        'resize',
+        () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(() => {
+            if (running) {
+              stop();
+              if (visible) boot();
+            }
+          }, 260);
+        },
+        { passive: true },
+      );
+    }
+  }
+</script>

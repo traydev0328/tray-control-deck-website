@@ -11,14 +11,16 @@ import DownloadCta from '../../components/DownloadCta.astro';
 import Faq from '../../components/Faq.astro';
 import { SITE_DESCRIPTION_EN, SITE_NAME, SITE_URL } from '../../lib/site';
 import { getReleases } from '../../lib/releases';
-import { pinnedRelease, resolveTargets } from '../../lib/downloads';
+import { PRODUCT_RELEASE } from '../../../functions/_lib/release';
+import { availableRelease, productReleaseIn, resolveTargets } from '../../lib/downloads';
 
 const releases = await getReleases();
 // Fall back to the verified v1.3.0 snapshot when the GitHub lookup fails.
-const latestRelease = releases?.[0] ?? pinnedRelease();
+const available = availableRelease(releases);
+const product = productReleaseIn(releases);
 const downloadUrls = resolveTargets(releases)
-  .filter((entry) => entry.state === 'ready')
-  .map((entry) => entry.url);
+  .flatMap((entry) => entry.editions.filter((edition) => edition.state === 'ready' && edition.url))
+  .map((edition) => edition.url as string);
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -40,18 +42,24 @@ const jsonLd = {
     name: 'TRAY',
     url: SITE_URL,
   },
-  ...(downloadUrls.length > 0
+  ...(downloadUrls.length > 0 && available
     ? {
-        softwareVersion: latestRelease.version,
-        datePublished: latestRelease.publishedAt,
+        softwareVersion: available.version,
+        datePublished: available.publishedAt,
         downloadUrl: downloadUrls,
+      }
+    : {}),
+  ...(product
+    ? {
+        releaseNotes: `${SITE_URL}/en/changelog`,
+        softwareRequirements: `v${PRODUCT_RELEASE.version} — Windows 11 x64, Android 10+`,
       }
     : {}),
 };
 ---
 
 <Base lang="en" jsonLd={jsonLd}>
-  <Hero lang="en" latestRelease={latestRelease} />
+  <Hero lang="en" releases={releases} />
   <Statement lang="en" />
   <Showcase lang="en" />
   <Features lang="en" />

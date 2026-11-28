@@ -2,7 +2,8 @@
 import Icon from './Icon.astro';
 import { pathFor, type Lang } from '../lib/i18n';
 import { RELEASES_URL, formatBytes, formatDate } from '../lib/site';
-import { CURRENT_RELEASE, pinnedRelease, resolveTargets } from '../lib/downloads';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE } from '../../functions/_lib/release';
+import { availableRelease, releaseAssetCount, resolveTargets } from '../lib/downloads';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -13,45 +14,42 @@ interface Props {
 const { lang, releases = null } = Astro.props;
 const ko = lang === 'ko';
 const targets = resolveTargets(releases);
-const source = releases && releases.length > 0 ? releases : [pinnedRelease()];
-const latest = source.slice().sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0] ?? null;
-const latestLabel = `v${latest?.version ?? CURRENT_RELEASE.version}`;
-// 진행률은 최신 릴리스 기준(이전 릴리스 자산과 섞지 않는다).
-const readyCount = latest
-  ? targets.filter((entry) => entry.state === 'ready' && entry.release?.tag === latest.tag).length
-  : 0;
+const available = availableRelease(releases);
+const productReady = releases?.find((release) => release.tag === PRODUCT_RELEASE.tag) ?? null;
+const productCount = productReady ? releaseAssetCount(productReady) : 0;
+
 const pendingText = ko
-  ? `${latestLabel} 릴리스 · 설치 파일 ${readyCount}/3 업로드됨 — 없는 파일 링크는 만들지 않습니다.`
-  : `${latestLabel} release · ${readyCount}/3 installers uploaded — we never link to files that do not exist.`;
+  ? `지금 내려받을 수 있는 배포본은 v${available?.version ?? PUBLISHED_RELEASE.version} 한국어 기본 3종입니다. v${PRODUCT_RELEASE.version} 설치 파일 6종은 GitHub Release 업로드 대기 중이며, 없는 파일 링크는 만들지 않습니다.`
+  : `The newest files you can download today are the three Korean v${available?.version ?? PUBLISHED_RELEASE.version} installers. The six v${PRODUCT_RELEASE.version} installers are waiting for their GitHub Release upload — we never link to a file that does not exist.`;
 
 const copy = ko
   ? {
       eyebrow: '다운로드',
-      title: '세 가지 설치 파일.',
-      lead: 'Windows 11 설치 파일, 태블릿 APK, 폰 APK. 파일은 GitHub Releases에서만 배포하며, v1.3.0 세 파일을 지금 내려받을 수 있습니다. 설정과 페어링은 그대로 두고 덮어쓰면 됩니다.',
+      title: '여섯 가지 설치 파일.',
+      lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 각각 한국어 기본판과 English 에디션으로 냅니다. 파일은 GitHub Releases에서만 배포하며, 설정과 페어링은 그대로 두고 덮어쓰면 됩니다.',
       primary: '다운로드 페이지',
       secondary: '변경 기록',
 
       ready: '다운로드 가능',
       pendingChip: '업로드 대기',
       releases: 'GitHub Releases',
-      facts: ['Windows 11 x64', 'Android 10+', 'MIT License', '계정 없음'],
+      facts: ['Windows 11 x64', 'Android 10+', '4개 언어', 'MIT License', '계정 없음'],
     }
   : {
       eyebrow: 'Download',
-      title: 'Three installers.',
-      lead: 'A Windows 11 installer, a tablet APK and a phone APK, published only on GitHub Releases. All three v1.3.0 files download today; install over the old build to keep your settings and pairing.',
+      title: 'Six installers.',
+      lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition. Files ship only on GitHub Releases; install over the old build to keep your settings and pairing.',
       primary: 'Download page',
       secondary: 'Changelog',
 
       ready: 'Available',
       pendingChip: 'Pending upload',
       releases: 'GitHub Releases',
-      facts: ['Windows 11 x64', 'Android 10+', 'MIT License', 'No account'],
+      facts: ['Windows 11 x64', 'Android 10+', '4 languages', 'MIT License', 'No account'],
     };
 ---
 
-<section class="section download" id="download">
+<section class="section download section--glow" id="download">
   <div class="container download__inner">
     <div class="download__head reveal">
       <p class="eyebrow">{copy.eyebrow}</p>
@@ -70,10 +68,10 @@ const copy = ko
         {copy.facts.map((fact) => <li>{fact}</li>)}
       </ul>
 
-      {latest && readyCount > 0 ? (
+      {productCount >= 6 && productReady ? (
         <p class="download__release">
-          v{latest.version} <span aria-hidden="true">·</span> {formatDate(latest.publishedAt, lang)}
-          <span aria-hidden="true">·</span> {readyCount}/{targets.length}
+          v{productReady.version} <span aria-hidden="true">·</span> {formatDate(productReady.publishedAt, lang)}
+          <span aria-hidden="true">·</span> {productCount}/6
         </p>
       ) : (
         <p class="download__pending">{pendingText}</p>
@@ -81,42 +79,61 @@ const copy = ko
     </div>
 
     <div class="dl-cards">
-      {targets.map((entry, index) => (
-        <article class="dl-card reveal" style={`--reveal-delay:${index * 80}ms`} data-state={entry.state}>
-          <a class="dl-card__thumb" href={pathFor(lang, '/downloads')} aria-label={entry.target.preview.alt[lang]}>
-            <img
-              src={entry.target.preview.src}
-              alt={entry.target.preview.alt[lang]}
-              width={entry.target.preview.width}
-              height={entry.target.preview.height}
-              srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src} ${entry.target.preview.width}w` : undefined}
-              sizes="(max-width: 900px) 100vw, 360px"
-              loading="lazy"
-              decoding="async"
-            />
-          </a>
-          <div class="dl-card__meta">
-            <span class="dl-card__platform">
-              <Icon name={entry.target.platform === 'Windows' ? 'windows' : 'android'} />
-              {entry.target.platform}
-            </span>
-            <h3>{entry.target.appName}</h3>
-            <p>{entry.target.summary[lang]}</p>
-            <div class="dl-card__foot">
-              {entry.state === 'ready' ? (
-                <a class="btn btn--primary btn--sm" href={entry.url} rel="noopener">
-                  <Icon name="download" class="btn__icon" />
-                  {copy.ready}
-                  {entry.asset && <span class="dl-card__size">{formatBytes(entry.asset.size)}</span>}
-                </a>
-              ) : (
-                <span class="dl-card__chip">{copy.pendingChip}</span>
-              )}
-              <a class="dl-card__link" href={RELEASES_URL} rel="noopener">{copy.releases}</a>
+      {targets.map((entry, index) => {
+        const firstReady = entry.editions.find((edition) => edition.state === 'ready') ?? null;
+        return (
+          <article class="dl-card reveal" data-spotlight style={`--reveal-delay:${index * 80}ms`} data-state={entry.state}>
+            <a class="dl-card__thumb" href={pathFor(lang, '/downloads')} aria-label={entry.target.preview.alt[lang]}>
+              <img
+                src={entry.target.preview.src}
+                alt={entry.target.preview.alt[lang]}
+                width={entry.target.preview.width}
+                height={entry.target.preview.height}
+                srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src} ${entry.target.preview.width}w` : undefined}
+                sizes="(max-width: 900px) 100vw, 360px"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div class="dl-card__meta">
+              <span class="dl-card__platform">
+                <Icon name={entry.target.platform === 'Windows' ? 'windows' : 'android'} />
+                {entry.target.platform}
+              </span>
+              <h3>{entry.target.appName}</h3>
+              <p>{entry.target.summary[lang]}</p>
+
+              <ul class="dl-card__editions" aria-label={ko ? '에디션' : 'Editions'}>
+                {entry.editions.map((edition) => (
+                  <li data-edition={edition.edition} data-state={edition.state}>
+                    <span class="dl-card__edition-name">{edition.label[lang]}</span>
+                    <span class="dl-card__edition-state">
+                      {edition.state === 'ready'
+                        ? `v${edition.version}`
+                        : ko
+                          ? '준비 중'
+                          : 'pending'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <div class="dl-card__foot">
+                {firstReady ? (
+                  <a class="btn btn--primary btn--sm" href={firstReady.url ?? pathFor(lang, '/downloads')} rel="noopener">
+                    <Icon name="download" class="btn__icon" />
+                    {copy.ready}
+                    {firstReady.size && <span class="dl-card__size">{formatBytes(firstReady.size)}</span>}
+                  </a>
+                ) : (
+                  <span class="dl-card__chip">{copy.pendingChip}</span>
+                )}
+                <a class="dl-card__link" href={RELEASES_URL} rel="noopener">{copy.releases}</a>
+              </div>
             </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        );
+      })}
     </div>
   </div>
 </section>
@@ -164,7 +181,7 @@ const copy = ko
 
   .download__pending {
     margin-top: 18px;
-    max-width: 560px;
+    max-width: 620px;
     color: var(--text-3);
     font-size: var(--fs-xs);
     line-height: 1.7;
@@ -253,6 +270,40 @@ const copy = ko
     color: var(--text-3);
     font-size: var(--fs-xs);
     line-height: 1.65;
+  }
+
+  .dl-card__editions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 2px;
+    color: var(--text-3);
+    font-size: 0.68rem;
+  }
+
+  .dl-card__editions li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+  }
+
+  .dl-card__editions li[data-edition='en'] {
+    border-style: dashed;
+  }
+
+  .dl-card__edition-name {
+    color: var(--text-2);
+  }
+
+  .dl-card__edition-state {
+    color: var(--text-3);
+  }
+
+  .dl-card__editions li[data-state='ready'] .dl-card__edition-state {
+    color: var(--ok);
   }
 
   .dl-card__foot {

@@ -62,7 +62,7 @@ export async function onRequestGet(ctx: Ctx): Promise<Response> {
   if (request.headers.get('if-none-match') === etag) {
     return new Response(null, { status: 304, headers: { etag } });
   }
-  return new Response(request.method === 'HEAD' ? null : pack, {
+  return new Response(request.method === 'HEAD' ? null : (pack as unknown as BodyInit), {
     status: 200,
     headers: {
       'content-type': 'application/zip',

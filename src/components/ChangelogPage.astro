@@ -36,6 +36,7 @@ const ko = lang === 'ko';
 
       <div class="release__body">
         <h2>{release.title}</h2>
+        {release.status && <p class="release__status">{release.status}</p>}
         <p class="release__summary"><Inline text={release.summary} /></p>
 
         <div class="release__groups">
@@ -57,7 +58,11 @@ const ko = lang === 'ko';
             {release.artifacts.map((artifact) => (
               <div class="artifact">
                 <span>{artifact.name}</span>
-                <code>{artifact.sha}</code>
+                {artifact.sha ? (
+                  <code>{artifact.sha}</code>
+                ) : (
+                  <span class="artifact__note">{artifact.note}</span>
+                )}
               </div>
             ))}
           </div>
@@ -209,6 +214,24 @@ const ko = lang === 'ko';
     color: var(--text-3);
     font-family: var(--font-mono);
     overflow-wrap: anywhere;
+  }
+
+  .release__status {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .artifact__note {
+    color: var(--text-3);
+    font-family: var(--font-sans, inherit);
+    font-size: 0.74rem;
   }
 
   .adr {

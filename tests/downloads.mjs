@@ -4,8 +4,8 @@
  *   node tests/downloads.mjs https://tray-control-deck.pages.dev
  *
  * 확인 항목
- *   1) GET /api/version — 버전·출시일·세 대상 downloadUrl/size/sha256/updateMode
- *   2) /downloads·/en/downloads·/changelog 가 같은 버전(v1.3.0)과 해시 앞 12자리를 보여 주는지
+ *   1) GET /api/version — 제품 버전 1.5.0, 내려받을 수 있는 배포본, 6개 대상의 downloadUrl/size/sha256/status
+ *   2) /downloads·/en/downloads·/changelog 가 v1.5.0·v1.4.0·v1.3.0 과 6개 파일 이름·해시 앞 12자리를 보여 주는지
  *   3) 세 downloadUrl 을 실제로 내려받아 HTTP 200 · Content-Length · SHA-256 · 파일 이름 일치
  *
  * GitHub Releases 를 직접 내려받으므로 실제 네트워크를 쓴다(약 72 MB).
@@ -53,8 +53,21 @@ const targets = Array.isArray(version.targets) ? version.targets : [];
 const byId = Object.fromEntries(targets.map((entry) => [entry.id, entry]));
 
 check('GET /api/version 200', versionResponse.status === 200, `status ${versionResponse.status}`);
-check('version 1.3.0', version.version === '1.3.0' && version.tag === 'v1.3.0', `${version.version}/${version.tag}`);
+check('제품 버전 1.5.0', version.productVersion?.version === '1.5.0', String(version.productVersion?.version));
+check(
+  '내려받을 수 있는 배포본',
+  /^1\.\d+\.\d+$/.test(version.version ?? '') && version.tag === `v${version.version}`,
+  `${version.version}/${version.tag}`,
+);
 check('releasedAt 2026-11-28', version.releasedAt === '2026-11-28', String(version.releasedAt));
+check('6개 대상', targets.length === 6, targets.map((entry) => entry.id).join(','));
+check(
+  'English 에디션 대기 표기',
+  ['windows-en', 'tablet-en', 'phone-en'].every(
+    (id) => byId[id] && (byId[id].status === 'available' ? /^[a-f0-9]{64}$/.test(byId[id].sha256 ?? '') : byId[id].sha256 === null),
+  ),
+  ['windows-en', 'tablet-en', 'phone-en'].map((id) => `${id}:${byId[id]?.status}`).join(','),
+);
 
 for (const id of Object.keys(EXPECTED)) {
   const expected = EXPECTED[id];
@@ -74,9 +87,17 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
   const page = await fetch(`${BASE}${path}`);
   const html = await page.text();
   const codes = ['fa60552bd636', 'e620cb39a2f8', '6eb62747b245'];
-  const links = ['TRAY_Control_Deck_Setup.exe', 'TRAY_Control_Deck_Tablet.apk', 'TRAY_Control_Deck_Phone.apk'];
+  const links = [
+    'TRAY_Control_Deck_Setup.exe',
+    'TRAY_Control_Deck_Setup_EN.exe',
+    'TRAY_Control_Deck_Tablet.apk',
+    'TRAY_Control_Deck_Tablet_EN.apk',
+    'TRAY_Control_Deck_Phone.apk',
+    'TRAY_Control_Deck_Phone_EN.apk',
+  ];
   const ok =
     page.status === 200 &&
+    html.includes('v1.5.0') &&
     html.includes('v1.3.0') &&
     codes.every((code) => html.includes(code)) &&
     links.every((name) => html.includes(name)) &&
@@ -85,7 +106,12 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
 }
 
 const changelog = await (await fetch(`${BASE}/changelog/`)).text();
-check('변경 기록 v1.3.0·v1.2.0', changelog.includes('v1.3.0') && changelog.includes('v1.2.0'));
+check(
+  '변경 기록 v1.5.0·v1.4.0·v1.3.0',
+  ['v1.5.0', 'v1.4.0', 'v1.3.0'].every((tag) => changelog.includes(tag)),
+  ['v1.5.0', 'v1.4.0', 'v1.3.0'].map((tag) => `${tag}:${changelog.includes(tag)}`).join(' '),
+);
+check('변경 기록 v1.5.0 6종 자산 이름', changelog.includes('TRAY_Control_Deck_Setup_EN.exe') && changelog.includes('TRAY_Control_Deck_Phone_EN.apk'));
 check('변경 기록 v1.3.0 해시', changelog.includes('fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708'));
 
 /* 3 ─ 실제 파일 */

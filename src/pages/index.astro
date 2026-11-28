@@ -11,14 +11,16 @@ import DownloadCta from '../components/DownloadCta.astro';
 import Faq from '../components/Faq.astro';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../lib/site';
 import { getReleases } from '../lib/releases';
-import { pinnedRelease, resolveTargets } from '../lib/downloads';
+import { PRODUCT_RELEASE } from '../../functions/_lib/release';
+import { availableRelease, productReleaseIn, resolveTargets } from '../lib/downloads';
 
 const releases = await getReleases();
-// GitHub 조회가 실패해도 확인된 v1.3.0 릴리스로 표기한다.
-const latestRelease = releases?.[0] ?? pinnedRelease();
+// GitHub 조회가 실패해도 확인된 v1.3.0 스냅샷으로 표기한다(빌드 실패 금지).
+const available = availableRelease(releases);
+const product = productReleaseIn(releases);
 const downloadUrls = resolveTargets(releases)
-  .filter((entry) => entry.state === 'ready')
-  .map((entry) => entry.url);
+  .flatMap((entry) => entry.editions.filter((edition) => edition.state === 'ready' && edition.url))
+  .map((edition) => edition.url as string);
 
 // 존재하지 않는 평점(aggregateRating)은 넣지 않는다.
 const jsonLd = {
@@ -41,18 +43,25 @@ const jsonLd = {
     name: 'TRAY',
     url: SITE_URL,
   },
-  ...(downloadUrls.length > 0
+  // 배포 가능한 파일이 있을 때만 실제 버전·다운로드 URL을 넣는다.
+  ...(downloadUrls.length > 0 && available
     ? {
-        softwareVersion: latestRelease.version,
-        datePublished: latestRelease.publishedAt,
+        softwareVersion: available.version,
+        datePublished: available.publishedAt,
         downloadUrl: downloadUrls,
+      }
+    : {}),
+  ...(product
+    ? {
+        releaseNotes: `${SITE_URL}/changelog`,
+        softwareRequirements: `v${PRODUCT_RELEASE.version} — Windows 11 x64, Android 10+`,
       }
     : {}),
 };
 ---
 
 <Base lang="ko" jsonLd={jsonLd}>
-  <Hero lang="ko" latestRelease={latestRelease} />
+  <Hero lang="ko" releases={releases} />
   <Statement lang="ko" />
   <Showcase lang="ko" />
   <Features lang="ko" />

@@ -1,33 +1,37 @@
 /**
  * 다운로드 대상 정의와 릴리스 자산 해석.
  *
- * 원칙(지시서 8장)
- * - 없는 파일로 가는 링크를 만들지 않는다. 바이너리가 GitHub Releases에 아직 없으면
- *   "업로드 대기(Pending release upload)" 상태를 그대로 보여 주고 Releases 페이지만 연결한다.
+ * 원칙(지시서 8장 · v1.5.0 지시서 1-A)
+ * - 없는 파일로 가는 링크를 만들지 않는다. v1.5.0 의 설치 파일이 GitHub Releases 에 아직
+ *   업로드되지 않았다면 "업로드 대기(Pending upload)" 상태를 그대로 보여 주고 Releases 페이지만
+ *   연결한다. 크기·SHA-256 도 모르면 비워 둔다(추정값 금지).
  * - 버전을 문구에 하드코딩하지 않는다. 가장 높은 버전의 발행 릴리스에서 아래 파일 이름(또는 별칭)을
- *   찾아 자동으로 연결하므로, 다음 릴리스에 자산을 올리면 다음 빌드부터 코드 수정 없이 실제
- *   다운로드 버튼이 된다. 자산이 일부만 올라온 릴리스에서는 있는 카드만 활성화된다.
+ *   찾아 자동으로 연결하므로, v1.5.0 자산을 올리면 다음 빌드부터 코드 수정 없이 실제 다운로드
+ *   버튼이 된다. 자산이 일부만 올라온 릴리스에서는 있는 카드만 활성화된다.
+ * - 한국어 기본판과 English 에디션은 같은 앱(같은 패키지·서명 키)이고 파일 이름만 다르다.
+ *   그래서 카드는 세 플랫폼 × 두 에디션 = 6개 설치 파일을 각각 보여 준다.
  * - v1.3.0 은 이미 게시된 릴리스다. 빌드 시 GitHub API 가 실패해도 카드가 "업로드 대기"로
  *   되돌아가지 않도록, `functions/_lib/release.ts` 의 확인된 자산 사실(크기·SHA-256)로 대체한다.
  */
-import { REPO_URL, RELEASES_URL } from './site';
+import { RELEASES_URL } from './site';
 import {
-  LATEST_RELEASE,
+  EDITIONS,
+  PLATFORMS,
+  PRODUCT_RELEASE,
+  PUBLISHED_RELEASE,
   TARGET_ORDER,
   assetUrl,
+  expectedAssetName,
+  type Edition,
   type TargetId,
   type UpdateMode,
 } from '../../functions/_lib/release';
 import type { ReleaseAsset, ReleaseInfo } from './releases';
 
-export type { TargetId, UpdateMode };
+export type { TargetId, Edition, UpdateMode };
 
-export interface DownloadTarget {
+export interface PlatformTarget {
   id: TargetId;
-  /** GitHub Releases에 올릴 때 기대하는 자산 이름(이 이름을 먼저 찾는다). */
-  filename: string;
-  /** 이미 배포된 다른 이름(.apk 등)도 같은 대상으로 인정한다. */
-  aliases: RegExp[];
   platform: 'Windows' | 'Android';
   appName: string;
   /** Android 패키지 ID (Windows 는 null). */
@@ -36,7 +40,7 @@ export interface DownloadTarget {
   updateMode: UpdateMode;
   icon: string;
   requirement: { ko: string; en: string };
-  size: { ko: string; en: string };
+  build: { ko: string; en: string };
   preview: {
     src: string;
     width: number;
@@ -49,24 +53,28 @@ export interface DownloadTarget {
   summary: { ko: string; en: string };
 }
 
-/** 화면이 참조하는 최신 릴리스 버전. 실제 데이터는 GitHub Releases에서 읽고, 실패 시 이 값으로 대체한다. */
+/** 홈페이지가 말하는 제품 버전(v1.5.0). 설치 파일 업로드 전일 수 있다. */
 export const CURRENT_RELEASE = {
-  version: LATEST_RELEASE.version,
-  tag: LATEST_RELEASE.tag,
+  version: PRODUCT_RELEASE.version,
+  tag: PRODUCT_RELEASE.tag,
 } as const;
 
-export const DOWNLOAD_TARGETS: DownloadTarget[] = [
+/** 지금 실제로 내려받을 수 있는 배포본(v1.3.0). GitHub API 실패 시의 기준선. */
+export const AVAILABLE_RELEASE = {
+  version: PUBLISHED_RELEASE.version,
+  tag: PUBLISHED_RELEASE.tag,
+} as const;
+
+export const DOWNLOAD_TARGETS: PlatformTarget[] = [
   {
     id: 'windows',
-    filename: LATEST_RELEASE.assets.windows.name,
-    aliases: [/setup.*\.exe$/i, /\.exe$/i],
     platform: 'Windows',
-    appName: 'TRAY Control Deck Engine + Studio',
-    packageId: null,
-    updateMode: 'in_place',
+    appName: PLATFORMS.windows.appName,
+    packageId: PLATFORMS.windows.packageId,
+    updateMode: PLATFORMS.windows.updateMode,
     icon: 'windows',
     requirement: { ko: 'Windows 11 x64 (Windows 10 1903+ 포함)', en: 'Windows 11 x64 (Windows 10 1903+)' },
-    size: { ko: '설치 파일 1개 · 자체 포함 .NET 10', en: 'Single installer · self-contained .NET 10' },
+    build: { ko: '설치 파일 1개 · 자체 포함 .NET 10', en: 'Single installer · self-contained .NET 10' },
     preview: {
       src: '/evidence/studio-home.webp',
       width: 1520,
@@ -79,21 +87,22 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
       },
     },
     summary: {
-      ko: '엔진(트레이 상주)·Studio(조작대 편집기)·센서 도우미를 한 번에 설치합니다.',
-      en: 'Installs the tray engine, Studio deck editor and the sensor helper in one go.',
+      ko: '엔진(트레이 상주)·Studio(조작대 편집기)·센서 도우미를 한 번에 설치합니다. 설치 프로그램에서 한국어/English/日本語/中文를 고를 수 있고, 나중에 Studio 설정에서 바꿉니다.',
+      en: 'Installs the tray engine, Studio deck editor and the sensor helper in one go. The installer lets you pick Korean, English, Japanese or Chinese, and Studio settings can change it later.',
     },
   },
   {
     id: 'tablet',
-    filename: LATEST_RELEASE.assets.tablet.name,
-    aliases: [/tablet.*\.apk$/i, /TRAY_Control_Deck\.apk$/i, /\bdeck[_-]?tablet.*\.apk$/i, /\.apk$/i],
     platform: 'Android',
-    appName: 'TRAY Control Deck (Tablet)',
-    packageId: LATEST_RELEASE.assets.tablet.packageId,
-    updateMode: 'in_place',
+    appName: PLATFORMS.tablet.appName,
+    packageId: PLATFORMS.tablet.packageId,
+    updateMode: PLATFORMS.tablet.updateMode,
     icon: 'tablet',
     requirement: { ko: 'Android 10+ (API 29~36) 태블릿', en: 'Android 10+ (API 29–36) tablet' },
-    size: { ko: '패키지 com.tray.controldeck · APK v2 서명', en: 'Package com.tray.controldeck · APK v2 signed' },
+    build: {
+      ko: '패키지 com.tray.controldeck · APK v2 서명 · versionCode 6',
+      en: 'Package com.tray.controldeck · APK v2 signed · versionCode 6',
+    },
     preview: {
       src: '/evidence/deck-main.webp',
       width: 2000,
@@ -106,21 +115,22 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
       },
     },
     summary: {
-      ko: '가로 화면 조작대. 5×3 격자, 페이지 스와이프, 대기 화면, 영상 재생. v1.3.0부터 위젯 5종과 극강 애니메이션, 자동 성능 조절이 들어갑니다.',
-      en: 'Landscape deck: 5×3 grid, page swiping, ambient screen and video playback. v1.3.0 adds five widget tiles, the full animation set and automatic performance scaling.',
+      ko: '가로 화면 조작대. 5×3 격자, 페이지 스와이프, 대기 화면, 영상 재생. v1.3.0의 위젯 5종·극강 애니메이션에 v1.5.0은 사운드 반응형 테마와 햅틱을 더합니다.',
+      en: 'Landscape deck: 5×3 grid, page swiping, ambient screen and video playback. On top of the v1.3.0 widgets and animations, v1.5.0 adds sound-reactive themes and haptics.',
     },
   },
   {
     id: 'phone',
-    filename: LATEST_RELEASE.assets.phone.name,
-    aliases: [/phone.*\.apk$/i, /Deck_Phone.*\.apk$/i],
     platform: 'Android',
-    appName: 'TRAY Deck Phone',
-    packageId: LATEST_RELEASE.assets.phone.packageId,
-    updateMode: 'separate_app',
+    appName: PLATFORMS.phone.appName,
+    packageId: PLATFORMS.phone.packageId,
+    updateMode: PLATFORMS.phone.updateMode,
     icon: 'devices',
     requirement: { ko: 'Android 10+ (API 29~36) 폰 · 세로 고정', en: 'Android 10+ (API 29–36) phone · portrait' },
-    size: { ko: '패키지 com.tray.controldeck.phone · 태블릿 앱과 함께 설치', en: 'Package com.tray.controldeck.phone · installs beside the tablet app' },
+    build: {
+      ko: '패키지 com.tray.controldeck.phone · 태블릿 앱과 함께 설치',
+      en: 'Package com.tray.controldeck.phone · installs beside the tablet app',
+    },
     preview: {
       src: '/evidence/phone-main.webp',
       width: 824,
@@ -139,16 +149,48 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
   },
 ];
 
-export type PendingReason = 'no_release' | 'asset_missing';
+/**
+ * 에디션별 자산 이름 규칙.
+ * English 에디션은 `_EN` 접미사로 구분하고, 한국어 기본판은 그 접미사가 **없는** 파일만 받는다.
+ */
+const ALIASES: Record<string, RegExp[]> = {
+  'windows-ko': [/setup(?!_en)\.exe$/i, /^TRAY_Control_Deck_Setup\.exe$/i],
+  'windows-en': [/setup[_-]?en\.exe$/i],
+  'tablet-ko': [/tablet(?!_en)\.apk$/i, /^TRAY_Control_Deck\.apk$/i],
+  'tablet-en': [/tablet[_-]?en\.apk$/i],
+  'phone-ko': [/phone(?!_en)\.apk$/i, /deck[_-]?phone(?!_en)\.apk$/i],
+  'phone-en': [/phone[_-]?en\.apk$/i],
+};
+
+export interface EditionAsset {
+  edition: Edition;
+  label: { ko: string; en: string };
+  language: string;
+  /** 기대 자산 이름(업로드 전에도 화면에 보여 줄 수 있는 이름). */
+  filename: string;
+  state: 'ready' | 'pending';
+  pendingReason?: 'no_release' | 'asset_missing';
+  /** 실제 자산 이름(있으면). 없으면 기대 이름과 같다. */
+  name: string;
+  size: number | null;
+  sha256: string | null;
+  /** 실제 다운로드 URL. 업로드 전에는 null — Releases 페이지만 안내한다. */
+  url: string | null;
+  /** 이 자산이 들어 있는 릴리스의 버전(없으면 null). */
+  version: string | null;
+  releaseTag: string | null;
+  releaseUrl: string;
+  publishedAt: string | null;
+}
 
 export interface ResolvedTarget {
-  target: DownloadTarget;
-  state: 'ready' | 'pending';
-  pendingReason?: PendingReason;
-  asset: ReleaseAsset | null;
+  target: PlatformTarget;
+  editions: EditionAsset[];
+  /** 두 에디션 모두 있으면 ready, 하나만 있으면 partial, 둘 다 없으면 pending. */
+  state: 'ready' | 'partial' | 'pending';
+  readyEditions: Edition[];
+  /** 자산을 제공한 가장 최근 릴리스(없으면 null). */
   release: ReleaseInfo | null;
-  url: string;
-  releaseUrl: string;
 }
 
 function versionParts(tag: string): number[] {
@@ -159,7 +201,7 @@ function versionParts(tag: string): number[] {
     .map((value) => (Number.isFinite(value) ? value : 0));
 }
 
-function compareVersion(a: string, b: string): number {
+export function compareVersion(a: string, b: string): number {
   const left = versionParts(a);
   const right = versionParts(b);
   for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
@@ -169,12 +211,11 @@ function compareVersion(a: string, b: string): number {
   return 0;
 }
 
-function findAsset(release: ReleaseInfo, target: DownloadTarget): ReleaseAsset | null {
-  const exact = release.assets.find(
-    (asset) => asset.name.toLowerCase() === target.filename.toLowerCase(),
-  );
+function findAsset(release: ReleaseInfo, platform: TargetId, edition: Edition): ReleaseAsset | null {
+  const expected = expectedAssetName(platform, edition);
+  const exact = release.assets.find((asset) => asset.name.toLowerCase() === expected.toLowerCase());
   if (exact) return exact;
-  for (const pattern of target.aliases) {
+  for (const pattern of ALIASES[`${platform}-${edition}`] ?? []) {
     const match = release.assets.find((asset) => pattern.test(asset.name));
     if (match) return match;
   }
@@ -182,12 +223,12 @@ function findAsset(release: ReleaseInfo, target: DownloadTarget): ReleaseAsset |
 }
 
 /**
- * 이미 게시된 릴리스의 사실(크기·SHA-256·URL). GitHub API 가 없거나 digest 를 주지 않아도
+ * 이미 게시된 v1.3.0 릴리스의 사실(크기·SHA-256·URL). GitHub API 가 없거나 digest 를 주지 않아도
  * 확인된 값을 그대로 쓴다. 게시된 파일과 다른 이름이면 손대지 않는다.
  */
-function withVerifiedFacts(asset: ReleaseAsset, target: DownloadTarget, release: ReleaseInfo): ReleaseAsset {
-  if (release.tag !== LATEST_RELEASE.tag) return asset;
-  const fact = LATEST_RELEASE.assets[target.id];
+function withVerifiedFacts(asset: ReleaseAsset, platform: TargetId, release: ReleaseInfo): ReleaseAsset {
+  if (release.tag !== PUBLISHED_RELEASE.tag) return asset;
+  const fact = PUBLISHED_RELEASE.assets[platform];
   if (!fact || fact.name.toLowerCase() !== asset.name.toLowerCase()) return asset;
   return {
     name: asset.name,
@@ -200,77 +241,122 @@ function withVerifiedFacts(asset: ReleaseAsset, target: DownloadTarget, release:
 /** GitHub API 없이도 v1.3.0 카드를 실제 다운로드로 보여 주기 위한 확인된 릴리스 스냅샷. */
 export function pinnedRelease(): ReleaseInfo {
   const assets: ReleaseAsset[] = TARGET_ORDER.map((id) => {
-    const fact = LATEST_RELEASE.assets[id];
+    const fact = PUBLISHED_RELEASE.assets[id];
     return {
       name: fact.name,
       size: fact.size,
       sha256: fact.sha256,
-      url: assetUrl(fact.name),
+      url: assetUrl(fact.name, PUBLISHED_RELEASE.tag),
     };
   });
   assets.push({
-    name: LATEST_RELEASE.checksums.name,
-    size: LATEST_RELEASE.checksums.size,
-    sha256: LATEST_RELEASE.checksums.sha256,
-    url: assetUrl(LATEST_RELEASE.checksums.name),
+    name: PUBLISHED_RELEASE.checksums.name,
+    size: PUBLISHED_RELEASE.checksums.size,
+    sha256: PUBLISHED_RELEASE.checksums.sha256,
+    url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
   });
   return {
-    tag: LATEST_RELEASE.tag,
-    version: LATEST_RELEASE.version,
-    name: `TRAY Control Deck ${LATEST_RELEASE.tag}`,
-    publishedAt: LATEST_RELEASE.publishedAt,
-    url: LATEST_RELEASE.releaseUrl,
+    tag: PUBLISHED_RELEASE.tag,
+    version: PUBLISHED_RELEASE.version,
+    name: `TRAY Control Deck ${PUBLISHED_RELEASE.tag}`,
+    publishedAt: PUBLISHED_RELEASE.publishedAt,
+    url: PUBLISHED_RELEASE.releaseUrl,
     notes: '',
     assets,
     isPrerelease: false,
   };
 }
 
+/** 발행된 릴리스를 버전 내림차순으로. 데이터가 없으면 확인된 v1.3.0 스냅샷 하나. */
+export function sortedReleases(releases: ReleaseInfo[] | null): ReleaseInfo[] {
+  const source = releases && releases.length > 0 ? releases : [pinnedRelease()];
+  return source.slice().sort((a, b) => compareVersion(b.tag, a.tag));
+}
+
 /**
- * 릴리스 목록에서 세 대상을 해석한다.
+ * 릴리스 목록에서 6개 설치 파일(3 플랫폼 × 2 에디션)을 해석한다.
  * - 자산이 있으면 실제 다운로드 URL(ready)
- * - 릴리스는 있지만 자산이 없으면 asset_missing
- * - 릴리스가 없으면 no_release (이때는 확인된 v1.3.0 스냅샷으로 대체한다)
+ * - 릴리스는 있지만 그 에디션 자산이 없으면 asset_missing
+ * - 릴리스가 하나도 없으면 no_release (이때는 확인된 v1.3.0 스냅샷으로 대체한다)
  */
 export function resolveTargets(releases: ReleaseInfo[] | null): ResolvedTarget[] {
-  // 발행된 릴리스를 버전 내림차순으로 본다(초안은 releases.ts에서 이미 제외).
-  const source = releases && releases.length > 0 ? releases : [pinnedRelease()];
-  const sorted = source.slice().sort((a, b) => compareVersion(b.tag, a.tag));
-  const latest = sorted[0] ?? null;
+  const sorted = sortedReleases(releases);
 
   return DOWNLOAD_TARGETS.map((target) => {
-    for (const release of sorted) {
-      const found = findAsset(release, target);
-      if (found) {
-        const asset = withVerifiedFacts(found, target, release);
-        return {
-          target,
-          state: 'ready' as const,
-          asset,
-          release,
-          url: asset.url,
-          releaseUrl: release.url || RELEASES_URL,
-        };
+    const editions: EditionAsset[] = EDITIONS.map((fact) => {
+      for (const release of sorted) {
+        const found = findAsset(release, target.id, fact.id);
+        if (found) {
+          const asset = withVerifiedFacts(found, target.id, release);
+          return {
+            edition: fact.id,
+            label: fact.label,
+            language: fact.language,
+            filename: expectedAssetName(target.id, fact.id),
+            state: 'ready' as const,
+            name: asset.name,
+            size: asset.size || null,
+            sha256: asset.sha256,
+            url: asset.url,
+            version: release.version,
+            releaseTag: release.tag,
+            releaseUrl: release.url || RELEASES_URL,
+            publishedAt: release.publishedAt || null,
+          };
+        }
       }
-    }
-    return {
-      target,
-      state: 'pending' as const,
-      pendingReason: latest ? ('asset_missing' as const) : ('no_release' as const),
-      asset: null,
-      release: latest,
-      url: RELEASES_URL,
-      releaseUrl: RELEASES_URL,
-    };
+      return {
+        edition: fact.id,
+        label: fact.label,
+        language: fact.language,
+        filename: expectedAssetName(target.id, fact.id),
+        state: 'pending' as const,
+        pendingReason: sorted.length > 0 ? ('asset_missing' as const) : ('no_release' as const),
+        name: expectedAssetName(target.id, fact.id),
+        size: null,
+        sha256: null,
+        url: null,
+        version: null,
+        releaseTag: null,
+        releaseUrl: `${PRODUCT_RELEASE.releaseUrl}`,
+        publishedAt: null,
+      };
+    });
+
+    const readyEditions = editions.filter((entry) => entry.state === 'ready').map((entry) => entry.edition);
+    const state: ResolvedTarget['state'] =
+      readyEditions.length === editions.length ? 'ready' : readyEditions.length > 0 ? 'partial' : 'pending';
+    const release =
+      sorted.find((candidate) => candidate.tag === editions.find((entry) => entry.state === 'ready')?.releaseTag) ??
+      null;
+
+    return { target, editions, state, readyEditions, release };
   });
 }
 
-/** 이 릴리스에 세 파일이 모두 올라왔는지(관리·검증용). */
-export function releaseComplete(release: ReleaseInfo | null): boolean {
-  if (!release) return false;
-  return DOWNLOAD_TARGETS.every((target) => findAsset(release, target) !== null);
+/** 지금 내려받을 수 있는 가장 높은 릴리스(자산이 하나라도 있는 릴리스). */
+export function availableRelease(releases: ReleaseInfo[] | null): ReleaseInfo | null {
+  const sorted = sortedReleases(releases);
+  return sorted.find((release) => TARGET_ORDER.some((id) => EDITIONS.some((edition) => findAsset(release, id, edition.id)))) ?? null;
 }
 
-export const PENDING_RELEASE_URL = RELEASES_URL.startsWith(REPO_URL)
-  ? `${REPO_URL}/releases`
-  : RELEASES_URL;
+/** 특정 릴리스에 6개 설치 파일이 모두 올라왔는지(관리·검증용). */
+export function releaseComplete(release: ReleaseInfo | null): boolean {
+  if (!release) return false;
+  return TARGET_ORDER.every((id) => EDITIONS.every((edition) => findAsset(release, id, edition.id) !== null));
+}
+
+/** 릴리스 하나에서 확인되는 설치 파일 수(0~6). */
+export function releaseAssetCount(release: ReleaseInfo | null): number {
+  if (!release) return 0;
+  return TARGET_ORDER.reduce(
+    (total, id) => total + EDITIONS.filter((edition) => findAsset(release, id, edition.id)).length,
+    0,
+  );
+}
+
+/** v1.5.0 릴리스가 GitHub 에 있으면 그 릴리스, 없으면 null. */
+export function productReleaseIn(releases: ReleaseInfo[] | null): ReleaseInfo | null {
+  if (!releases) return null;
+  return releases.find((release) => release.tag === PRODUCT_RELEASE.tag) ?? null;
+}

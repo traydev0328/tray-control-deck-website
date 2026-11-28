@@ -8,6 +8,7 @@
  *   동시에 살아 있는 캔버스 수를 제한하고(IntersectionObserver), 화면을 벗어나면 즉시 정리한다.
  */
 import Icon from './Icon.astro';
+import ThemeGuide from './ThemeGuide.astro';
 import '../generated/themefx.css';
 import bundle from '../generated/builtin-themes.json';
 import { storeCopy, EFFECT_LABELS, EFFECT_ORDER, TAG_LABELS, tagLabel } from '../lib/content/theme-store';
@@ -532,6 +533,8 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       </footer>
     </div>
   </dialog>
+
+  <ThemeGuide lang={lang} />
 </div>
 
 <style>
@@ -1584,7 +1587,8 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
     json: string;
   };
 
-  const root = document.querySelector<HTMLElement>('[data-theme-store]');
+  // 타입 좁히기를 클로저 안에서도 유지하려고 HTMLElement 로 고정한다(런타임 가드는 아래 if 가 한다).
+  const root = document.querySelector<HTMLElement>('[data-theme-store]') as HTMLElement;
   if (root) {
     const copy = JSON.parse(root.dataset.copy ?? '{}') as Record<string, unknown>;
     const lang = root.dataset.lang === 'en' ? 'en' : 'ko';
@@ -1991,7 +1995,7 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       if ('requestIdleCallback' in window) {
         (window as unknown as { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(run, { timeout: 1800 });
       } else {
-        window.setTimeout(run, 400);
+        setTimeout(run, 400);
       }
     };
 

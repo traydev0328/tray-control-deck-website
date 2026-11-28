@@ -27,7 +27,7 @@ const ko: DocPage = {
           rows: [
             ['Engine', '`TrayControlDeck.Engine.exe`', '트레이 상주. 버튼 실행, 센서 수집, 태블릿 연결, SQLite 저장'],
             ['Studio', '`TrayControlDeck.Studio.exe`', '페이지·버튼·센서·매크로·자동화·테마 편집 (HTML UI / WebView2)'],
-            ['Player', '`TRAY_Control_Deck.apk`', '태블릿 조작대·대기 화면·영상 재생 (로컬 HTML UI)'],
+            ['Player', '`TRAY_Control_Deck_Tablet.apk` (한국어 기본) · `…_Tablet_EN.apk` (English)', '태블릿 조작대·대기 화면·영상 재생 (로컬 HTML UI)'],
           ],
         },
         { k: 'h3', text: '설계 원칙' },
@@ -45,7 +45,7 @@ const ko: DocPage = {
           k: 'note',
           tone: 'warn',
           title: '검증 상태 (2026-11-28)',
-          text: '자동 테스트는 .NET **57/57**, Android JVM **10/10**, 상호운용 **1/1**, lint 오류 0으로 통과했습니다. 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다.** Windows 전용 API와 태블릿 화면 동작은 컴파일 또는 Chromium 미리보기까지만 확인했습니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
+          text: '자동 테스트는 .NET **57/57**, Android JVM **10/10**, 상호운용 **1/1**, lint 오류 0으로 통과했습니다(v1.3.0 기준). 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다.** v1.4.0 다국어는 키 검사·렌더링 검사까지 통과했지만 설치 파일 6종을 빌드하지 못했고, v1.5.0은 개발 진행 중입니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
         },
         { k: 'h3', text: '문서 지도' },
         {
@@ -95,7 +95,7 @@ const ko: DocPage = {
         {
           k: 'ol',
           items: [
-            '`TRAY_Control_Deck.apk`를 태블릿으로 옮깁니다.',
+            '`TRAY_Control_Deck_Tablet.apk`를 태블릿으로 옮깁니다. English 에디션은 `TRAY_Control_Deck_Tablet_EN.apk`이고 같은 앱입니다.',
             '내 파일 앱에서 APK를 열고, “출처를 알 수 없는 앱” 허용을 **해당 파일 앱에만** 허용합니다.',
             '같은 서명 키의 새 버전을 설치하면 페어링과 데이터가 유지됩니다.',
           ],
@@ -124,6 +124,99 @@ const ko: DocPage = {
           tone: 'info',
           title: '연결이 안 될 때',
           text: '태블릿 앱 → 설정 → **연결 진단**이 네트워크 → 같은 LAN → TCP 포트 → TLS 키 → 인증 순서로 어디서 막히는지 보여 줍니다. PC 트레이 아이콘, 네트워크 프로필(개인), 공유기 AP 격리를 차례로 확인하세요. “PC 보안 키가 다릅니다”는 경고는 무시하지 말고, PC를 재설치·초기화한 경우에만 재페어링하세요.',
+        },
+      ],
+    },
+    {
+      id: 'languages',
+      title: '언어와 에디션',
+      summary: 'ko · en · ja · zh-CN · 첫 실행 선택',
+      blocks: [
+        {
+          k: 'p',
+          text: 'v1.4.0부터 프로그램 전체를 **한국어·English·日本語·中文** 네 언어로 쓸 수 있습니다. v1.5.0은 남아 있던 한국어 영역(트레이·검증·날씨·테마팩·센서 도우미·클래식 화면·Android 진단)까지 마무리하는 버전입니다.',
+        },
+        {
+          k: 'table',
+          head: ['항목', '내용'],
+          rows: [
+            ['지원 언어', 'ko · en · ja · zh-CN (`i18n/{ko,en,ja,zh-CN}.json`, 1,395키)'],
+            ['언어 결정 순서', '사용자가 고른 언어 → OS 언어(Windows UI 언어 / Android 시스템 로캘) → 영어'],
+            ['선택하는 곳', 'NSIS 설치 프로그램 · 첫 실행 화면 · Studio 설정 · 태블릿·폰 설정'],
+            ['에디션', '한국어 기본판과 English 에디션. 같은 패키지 ID·서명 키·versionCode를 쓰므로 **서로 덮어쓰기 업데이트**됩니다(기본 언어만 다름)'],
+            ['설치 파일', 'Setup.exe / Setup_EN.exe / Tablet.apk / Tablet_EN.apk / Phone.apk / Phone_EN.apk'],
+            ['형식', '날짜·시간·숫자는 선택한 언어 형식을 따릅니다(요일·월 이름 포함)'],
+          ],
+        },
+        {
+          k: 'ul',
+          items: [
+            '언어를 바꾸면 화면 문구·오류 메시지·알림이 즉시 따라갑니다. 재시작이 필요한 화면은 안내를 표시합니다.',
+            '영어는 한국어보다 길어지므로 버튼·칩·타일 라벨의 폭과 줄바꿈을 따로 확인했습니다.',
+            '번역 검사: 키·보간 변수·복수형 일치, 미번역 0, 렌더링 시 한글 0자·JS 오류 0 (`evidence/i18n-preview/`).',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: 'v1.4.0은 설치 파일을 배포하지 않았습니다',
+          text: 'v1.4.0의 다국어 작업은 소스와 렌더링 검사로 완성되었지만, 빌드 도구와 서명 키가 없는 환경이라 설치 파일 6종을 만들지 못했습니다. 그래서 지금 내려받을 수 있는 배포본은 v1.3.0 한국어 3종이고, 6종 설치 파일은 v1.5.0 릴리스와 함께 올라갑니다.',
+        },
+      ],
+    },
+    {
+      id: 'update',
+      title: '업데이트와 확장 연동',
+      summary: '앱 내 자동 업데이트 · OBS · 디스코드 · 미디어 · 사운드 테마',
+      blocks: [
+        {
+          k: 'h3',
+          text: '앱 내 자동 업데이트 (v1.5.0)',
+        },
+        {
+          k: 'ol',
+          items: [
+            'Studio와 태블릿·폰 앱이 `https://tray-control-deck.pages.dev/api/version`을 조회합니다.',
+            '응답의 `version`·`productVersion`을 현재 버전과 비교해 새 버전이 있으면 배너·모달로 알립니다.',
+            '`targets`에서 자기 플랫폼·에디션 항목을 골라 `downloadUrl`·`sha256`·`size`를 받습니다. `status`가 `pending`이면 파일이 아직 없다는 뜻이므로 설치를 권하지 않습니다.',
+            '파일을 받은 뒤 SHA-256을 대조하고, 일치하면 설치 안내를 띄웁니다. 오프라인이거나 응답이 없으면 아무 것도 띄우지 않습니다.',
+          ],
+        },
+        {
+          k: 'code',
+          title: 'GET /api/version (요약)',
+          text: '{\n  "ok": true, "schemaVersion": 3, "version": "1.3.0", "releaseStatus": "partial",\n  "productVersion": { "version": "1.5.0", "status": "pending_upload" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.3.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66040442, "sha256": "fa60552b…", "downloadUrl": "https://github.com/…" },\n  ]\n}',
+        },
+        {
+          k: 'h3',
+          text: 'OBS · 디스코드 · Windows 미디어 (v1.5.0)',
+        },
+        {
+          k: 'ul',
+          items: [
+            'OBS WebSocket v5 — 현재 장면, 방송·녹화 시작/정지, 소스 음소거를 타일에서 읽고 제어합니다.',
+            'Discord — 음소거·디픈 상태와 제어.',
+            'Windows 미디어(SMTC) — 재생·일시정지와 곡·아티스트 정보를 타일·매크로에 연결합니다.',
+            '이 상태·액션은 Studio 에디터와 매크로 플로우에서 그대로 고를 수 있습니다.',
+          ],
+        },
+        {
+          k: 'h3',
+          text: '사운드 반응형 테마 & 햅틱 (v1.5.0)',
+        },
+        {
+          k: 'ul',
+          items: [
+            'Windows 엔진이 WASAPI 루프백으로 오디오 레벨·피크를 읽어 WebSocket으로 보냅니다(스로틀링·끄기 토글).',
+            '테마의 글로우·펄스가 비트와 음량에 반응하고, 테마 스튜디오 미리보기에서 강도를 조절합니다.',
+            'Android는 터치·길게 누르기·매크로 완료에 햅틱 피드백을 주며 설정에서 끌 수 있습니다.',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'info',
+          title: '상태 표기',
+          text: 'v1.5.0 항목은 개발 지시서 기준으로 이 문서에 적었습니다. 빌드·실기기 검증 결과는 릴리스 때 `evidence/TEST_REPORT.md`에 기록하며, 확인되지 않은 동작을 완료로 적지 않습니다.',
         },
       ],
     },
@@ -219,6 +312,57 @@ const ko: DocPage = {
           tone: 'warn',
           title: '실기기 미검증',
           text: '영상 재생·코덱·GSMTC·DDC/CI·WOL은 실기기에서 아직 확인되지 않았습니다. 자동 테스트는 상호운용에서 실제 MP4 자산의 동기화·해시 일치까지만 검증했습니다.',
+        },
+      ],
+    },
+    {
+      id: 'themes',
+      title: '테마 만들기',
+      summary: 'JSON 하나 · `.traytheme` ZIP · 업로드',
+      blocks: [
+        {
+          k: 'p',
+          text: '테마는 **JSON 파일 하나**입니다. Studio › 테마 스튜디오에서 내장 36종 중 하나를 복제해 색·효과를 바꾸고 `.traytheme`로 내보내면, 그 파일이 곧 배포물이 됩니다. 코드는 필요 없습니다.',
+        },
+        { k: 'h3', text: '`.traytheme` 구조 (ZIP)' },
+        {
+          k: 'code',
+          title: 'my-theme.traytheme',
+          text: 'pack.json          { "format": "traytheme", "formatVersion": 1, "name": "…", "author": "…", "license": "CC-BY-4.0" }\nthemes/<id>.json   테마 정의 1~64개 (themeId = 파일 이름)\nassets/<sha256>.<png|jpg|webp|gif|svg|mp4|webm>   파일 이름 = 내용의 SHA-256\npreview.png, LICENSE.txt, README.md   (선택)',
+        },
+        {
+          k: 'ul',
+          items: [
+            '`pack.json`과 `themes/`가 ZIP **최상위**에 와야 합니다. 폴더로 한 번 더 감싸면 가져오기가 실패합니다.',
+            '`assets/`의 파일 이름은 내용의 SHA-256이어야 하고, 가져올 때 검증합니다.',
+            '경로 순회(`../`), 심볼릭 링크, 실행 파일이 있으면 아무것도 저장하지 않고 거부합니다.',
+            '테마 한 개만 고칠 때는 JSON 파일 하나를 그대로 올려도 됩니다.',
+          ],
+        },
+        { k: 'h3', text: '테마 JSON 필드' },
+        {
+          k: 'table',
+          head: ['필드', '값'],
+          rows: [
+            ['`themeId` · `name`', '필수. themeId는 영문·숫자·`. _ -` 1~64자 고유값, name은 1~60자'],
+            ['`formatVersion`', '테마 형식 2'],
+            ['`author` · `description` · `tags[]`', '선택. 설명 500자, 태그 24자 × 20개'],
+            ['`tokens`', '색 11개 + radius · spacing · shadow · glow · font · labelCase'],
+            ['`motion`', 'pageTransition · press · idle · durationMs · pressScale · stagger'],
+            ['`fx`', 'background(24종) · intensity · speed · colors[] · overlay · interactive · assetHash'],
+            ['`tile`', 'surface(9종) · shape(5종) · iconStyle · border · blur'],
+          ],
+        },
+        {
+          k: 'p',
+          text: '모르는 필드는 지워지지 않고 보존되며, 엔진이 모르는 효과 이름은 경고 후 기본값으로 표시합니다. 편집기 자동완성용 JSON Schema는 `/theme-runtime/theme.schema.json`에서 내려받습니다.',
+        },
+        {
+          k: 'links',
+          items: [
+            { label: '테마 갤러리 · 만들기 가이드', href: '/themes#make', note: '4단계 · ZIP 구조 · 업로드' },
+            { label: 'JSON Schema', href: '/theme-runtime/theme.schema.json', note: '자동완성 · 검증' },
+          ],
         },
       ],
     },
@@ -536,7 +680,7 @@ const en: DocPage = {
           rows: [
             ['Engine', '`TrayControlDeck.Engine.exe`', 'Tray app. Runs actions, collects sensors, serves the tablet, stores SQLite data'],
             ['Studio', '`TrayControlDeck.Studio.exe`', 'Edits pages, tiles, sensors, macros, automation and themes (HTML UI / WebView2)'],
-            ['Player', '`TRAY_Control_Deck.apk`', 'Tablet deck, ambient screen and video playback (local HTML UI)'],
+            ['Player', '`TRAY_Control_Deck_Tablet.apk` (Korean) · `…_Tablet_EN.apk` (English)', 'Tablet deck, ambient screen and video playback (local HTML UI)'],
           ],
         },
         { k: 'h3', text: 'Design principles' },
@@ -554,7 +698,7 @@ const en: DocPage = {
           k: 'note',
           tone: 'warn',
           title: 'Verification status (2026-11-28)',
-          text: 'Automated tests pass: .NET **57/57**, Android JVM **10/10**, interoperability **1/1**, lint errors 0. However, **no real Windows PC or tablet test has been performed yet.** Windows-only APIs and tablet UI behaviour are verified only up to compilation or Chromium previews. Read [Known limitations](#limitations) first.',
+          text: 'Automated tests pass: .NET **57/57**, Android JVM **10/10**, interoperability **1/1**, lint errors 0 (v1.3.0). However, **no real Windows PC or tablet test has been performed yet.** The v1.4.0 languages pass key and rendering checks but the six installers were not built, and v1.5.0 is in development. Read [Known limitations](#limitations) first.',
         },
         { k: 'h3', text: 'Documentation map' },
         {
@@ -604,7 +748,7 @@ const en: DocPage = {
         {
           k: 'ol',
           items: [
-            'Copy `TRAY_Control_Deck.apk` to the tablet.',
+            'Copy `TRAY_Control_Deck_Tablet.apk` to the tablet. The English edition is `TRAY_Control_Deck_Tablet_EN.apk` and is the same app.',
             'Open the APK in the Files app and allow “install unknown apps” **only for that app**.',
             'A newer APK signed with the same key keeps your pairing and data.',
           ],
@@ -633,6 +777,90 @@ const en: DocPage = {
           tone: 'info',
           title: 'When the connection fails',
           text: 'Tablet app → Settings → **Connection diagnostics** shows where it stops: network → same LAN → TCP port → TLS key → authentication. Check the tray icon, the Private network profile and AP isolation. Do not ignore “PC security key differs”; re-pair only after reinstalling or resetting your PC.',
+        },
+      ],
+    },
+    {
+      id: 'languages',
+      title: 'Languages and editions',
+      summary: 'ko · en · ja · zh-CN · chosen at first run',
+      blocks: [
+        {
+          k: 'p',
+          text: 'Since v1.4.0 the whole program runs in **Korean, English, Japanese and Chinese**. v1.5.0 finishes the Korean-only areas that were left (tray, validation, weather, theme packs, sensor helper, classic screens, Android diagnostics).',
+        },
+        {
+          k: 'table',
+          head: ['Item', 'Detail'],
+          rows: [
+            ['Languages', 'ko · en · ja · zh-CN (`i18n/{ko,en,ja,zh-CN}.json`, 1,395 keys)'],
+            ['Order', 'the language the user picked → OS language (Windows UI language / Android locale) → English'],
+            ['Where to pick', 'NSIS installer · first-run screen · Studio settings · tablet and phone settings'],
+            ['Editions', 'Korean default and English edition. Same package ID, signing key and versionCode, so **either installs over the other** — only the default language differs'],
+            ['Installers', 'Setup.exe / Setup_EN.exe / Tablet.apk / Tablet_EN.apk / Phone.apk / Phone_EN.apk'],
+            ['Formats', 'dates, times and numbers follow the chosen language, including weekday and month names'],
+          ],
+        },
+        {
+          k: 'ul',
+          items: [
+            'Changing the language updates text, error messages and notifications right away; screens that need a restart say so.',
+            'English labels are longer than Korean, so button, chip and tile widths and wrapping were checked separately.',
+            'Translation checks: matching keys, placeholders and plurals, zero untranslated strings, and zero Korean characters and JS errors in rendering (`evidence/i18n-preview/`).',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: 'v1.4.0 shipped no installers',
+          text: 'The v1.4.0 work is complete in source and rendering checks, but this environment has no build toolchain or signing key, so the six installers were not produced. The newest downloadable build is therefore the three Korean v1.3.0 installers; the six ship with the v1.5.0 release.',
+        },
+      ],
+    },
+    {
+      id: 'update',
+      title: 'Updates and integrations',
+      summary: 'in-app update · OBS · Discord · media · sound themes',
+      blocks: [
+        { k: 'h3', text: 'In-app auto-update (v1.5.0)' },
+        {
+          k: 'ol',
+          items: [
+            'Studio and the tablet and phone apps request `https://tray-control-deck.pages.dev/api/version`.',
+            'They compare `version` and `productVersion` with their own build and show a banner or modal when something newer exists.',
+            'The app picks its own platform and edition from `targets` and reads `downloadUrl`, `sha256` and `size`. A `status` of `pending` means the file is not published yet, so no install is offered.',
+            'After downloading it compares the SHA-256 and only then shows install guidance. Offline, or with no answer, nothing is shown at all.',
+          ],
+        },
+        {
+          k: 'code',
+          title: 'GET /api/version (abridged)',
+          text: '{\n  "ok": true, "schemaVersion": 3, "version": "1.3.0", "releaseStatus": "partial",\n  "productVersion": { "version": "1.5.0", "status": "pending_upload" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.3.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66040442, "sha256": "fa60552b…", "downloadUrl": "https://github.com/…" }\n  ]\n}',
+        },
+        { k: 'h3', text: 'OBS, Discord and Windows media (v1.5.0)' },
+        {
+          k: 'ul',
+          items: [
+            'OBS WebSocket v5 — read and control the current scene, streaming and recording, and source mute from a tile.',
+            'Discord — mute and deafen state, and control.',
+            'Windows media (SMTC) — play/pause plus track and artist bound to tiles and macros.',
+            'These states and actions are selectable in the Studio editor and the macro flow editor.',
+          ],
+        },
+        { k: 'h3', text: 'Sound-reactive themes and haptics (v1.5.0)' },
+        {
+          k: 'ul',
+          items: [
+            'The Windows engine reads audio level and peak through WASAPI loopback and streams them over WebSocket, with throttling and an off switch.',
+            'Theme glow and pulse follow the beat and volume, with intensity control in the theme studio preview.',
+            'Android gives taps, long presses and finished macros haptic feedback, switchable in settings.',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'info',
+          title: 'How status is written',
+          text: 'v1.5.0 items are documented here from the development brief. Build and device results are recorded in `evidence/TEST_REPORT.md` at release time, and nothing unverified is written as done.',
         },
       ],
     },
@@ -728,6 +956,57 @@ const en: DocPage = {
           tone: 'warn',
           title: 'Not verified on real devices',
           text: 'Video playback, codecs, GSMTC, DDC/CI and WOL have not been tested on real hardware. Automated interoperability testing only confirms syncing and hash verification of a real MP4 asset.',
+        },
+      ],
+    },
+    {
+      id: 'themes',
+      title: 'Making a theme',
+      summary: 'one JSON · a `.traytheme` ZIP · upload',
+      blocks: [
+        {
+          k: 'p',
+          text: 'A theme is **one JSON file**. Duplicate one of the 36 built-ins in Studio › theme studio, change colours and effects, export a `.traytheme`, and that file is what you share. No code required.',
+        },
+        { k: 'h3', text: 'The `.traytheme` layout (a ZIP)' },
+        {
+          k: 'code',
+          title: 'my-theme.traytheme',
+          text: 'pack.json          { "format": "traytheme", "formatVersion": 1, "name": "…", "author": "…", "license": "CC-BY-4.0" }\nthemes/<id>.json   one to 64 theme definitions (themeId = file name)\nassets/<sha256>.<png|jpg|webp|gif|svg|mp4|webm>   file name = SHA-256 of contents\npreview.png, LICENSE.txt, README.md   (optional)',
+        },
+        {
+          k: 'ul',
+          items: [
+            '`pack.json` and `themes/` must sit at the **top level** of the ZIP. Wrapping them in a folder makes the import fail.',
+            'Files in `assets/` must be named after their SHA-256; the hash is verified on import.',
+            'Path traversal (`../`), symbolic links or executables make the import reject the pack and store nothing.',
+            'For a single theme you can upload one JSON file instead.',
+          ],
+        },
+        { k: 'h3', text: 'Theme JSON fields' },
+        {
+          k: 'table',
+          head: ['Field', 'Value'],
+          rows: [
+            ['`themeId` · `name`', 'Required. themeId is letters, digits and `. _ -`, 1–64 characters and unique; name is 1–60 characters'],
+            ['`formatVersion`', 'theme format 2'],
+            ['`author` · `description` · `tags[]`', 'Optional. 500-character description, 20 tags of 24 characters'],
+            ['`tokens`', '11 colours plus radius · spacing · shadow · glow · font · labelCase'],
+            ['`motion`', 'pageTransition · press · idle · durationMs · pressScale · stagger'],
+            ['`fx`', 'background (24) · intensity · speed · colors[] · overlay · interactive · assetHash'],
+            ['`tile`', 'surface (9) · shape (5) · iconStyle · border · blur'],
+          ],
+        },
+        {
+          k: 'p',
+          text: 'Unknown fields are preserved, and an effect name the engine does not know shows a warning and falls back to its default. The JSON Schema for editor completion is at `/theme-runtime/theme.schema.json`.',
+        },
+        {
+          k: 'links',
+          items: [
+            { label: 'Theme gallery · make guide', href: '/en/themes#make', note: 'four steps · ZIP layout · upload' },
+            { label: 'JSON Schema', href: '/theme-runtime/theme.schema.json', note: 'completion · validation' },
+          ],
         },
       ],
     },

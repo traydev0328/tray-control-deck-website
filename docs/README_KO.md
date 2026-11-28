@@ -17,7 +17,7 @@ Windows PC를 Android 태블릿·폰 스트림덱 + 실시간 모니터로 바�
 
 | 경로 | 내용 |
 |---|---|
-| `/`, `/en/` | 홈 — 히어로·기능·작동 방식·보안·테마 쇼케이스·세 가지 설치 파일·FAQ |
+| `/`, `/en/` | 홈 — 히어로·기능·작동 방식·보안·테마 쇼케이스·설치 파일 6종·FAQ |
 | `/themes`, `/en/themes` | **테마 스토어** — 내장 36종을 실제 `themefx` 엔진으로 미리보기, 검색·필터·정렬, 미리보기 모달, 업로드/직접 만들기 |
 | `/downloads`, `/en/downloads` | 설치 파일 3종(Windows 설치, 태블릿 APK, 폰 APK) 카드와 GitHub Releases 상태 |
 | `/docs`, `/changelog`, `/open-source`, `/privacy`, `/404` | 문서·변경 기록·오픈소스·개인정보·404 (KO + EN) |
@@ -123,21 +123,36 @@ README.md          가져오기 안내
 본체가 없어도 빌드는 실패하지 않고 `scripts/fallback/`을 씁니다. 어떤 소스를 썼는지는
 `src/generated/manifest.json`에 기록됩니다.
 
-## 4. 다운로드 (세 대상)
+## 4. 다운로드 (설치 파일 6종)
 
-| 대상 | 릴리스에 올릴 파일 이름 | 요구 사항 |
-|---|---|---|
-| Windows 11 설치 | `TRAY_Control_Deck_Setup.exe` | Windows 11 x64 (Windows 10 1903+) |
-| Android 태블릿 | `TRAY_Control_Deck_Tablet.apk` (`TRAY_Control_Deck.apk`, `*tablet*.apk`도 인정) | Android 10+ 태블릿 |
-| Android 폰 | `TRAY_Control_Deck_Phone.apk` | Android 10+, 세로 고정, 태블릿 앱과 별도 설치 |
+세 플랫폼 × 두 에디션 = 6종을 `src/lib/downloads.ts`에 정의하고 빌드 때 GitHub Releases에서 찾습니다.
+한국어 기본판과 English 에디션은 **같은 앱**(같은 패키지 ID·서명 키·versionCode)이라 서로 덮어쓸 수
+있고, 기본 언어만 다릅니다.
 
-**현재 상태(2026-11-28): v1.2.0 릴리스 바이너리 업로드 대기 중.** v1.2.0 소스는 공개되어 있지만
-설치 파일(.exe)·APK는 아직 빌드·업로드되지 않았습니다. 그래서 페이지는 파일 이름과 *업로드 대기*
-표시만 하고 GitHub Releases로 연결합니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.
+| 플랫폼 | 한국어 기본 | English 에디션 | 요구 사항 |
+|---|---|---|---|
+| Windows 11 설치 | `TRAY_Control_Deck_Setup.exe` | `TRAY_Control_Deck_Setup_EN.exe` | Windows 11 x64 (Windows 10 1903+) |
+| Android 태블릿 | `TRAY_Control_Deck_Tablet.apk` (`TRAY_Control_Deck.apk`도 인정) | `TRAY_Control_Deck_Tablet_EN.apk` | Android 10+ 태블릿 |
+| Android 폰 | `TRAY_Control_Deck_Phone.apk` | `TRAY_Control_Deck_Phone_EN.apk` | Android 10+, 세로 고정, 태블릿 앱과 별도 설치 |
 
-**올리면 자동으로 열립니다.** `src/lib/downloads.ts`가 발행된 릴리스에서 기대 이름(별칭 포함)을
-최신 버전부터 찾습니다. 세 파일이 릴리스에 붙으면 다음 빌드에서 각 카드가 실제 다운로드로 바뀌고,
-크기와 SHA-256(GitHub가 digest를 줄 때)도 함께 표시됩니다. 코드 수정·환경변수 변경은 필요 없습니다.
+**현재 상태(2026-11-28): 실제로 받을 수 있는 최신 배포본은 v1.3.0 한국어 3종입니다.**
+v1.4.0(4개 언어)은 소스만 완성되었고, **v1.5.0은 아직 GitHub Release가 없어** 여섯 파일이 모두
+*업로드 대기*로 표시됩니다. 없는 파일로 가는 다운로드 버튼·추정 해시는 만들지 않습니다.
+
+`functions/_lib/release.ts`가 단일 출처입니다. `PRODUCT_RELEASE`(v1.5.0 — 기대 자산 이름·versionCode·
+4개 언어, 파일이 없으므로 크기·해시 없음)와 `PUBLISHED_RELEASE`(v1.3.0 — 확인된 크기·SHA-256)를
+나눠 두어, 빌드 때 GitHub 조회가 실패해도 실제로 배포된 파일이 *업로드 대기*로 되돌아가지 않습니다.
+
+**올리면 자동으로 열립니다.** `resolveTargets()`가 발행된 릴리스에서 기대 이름(별칭 포함)을 최신
+버전부터 찾으므로, 여섯 파일이 릴리스에 붙으면 다음 빌드에서 각 에디션 행이 실제 다운로드로 바뀝니다.
+코드 수정·환경변수 변경은 필요 없습니다.
+
+`GET /api/version`은 같은 사실을 **요청 시점에** GitHub API에서 확인해 5분 캐시로 돌려줍니다. 그래서
+앱 내 자동 업데이트는 사이트를 다시 빌드하지 않아도 새 릴리스를 봅니다. 응답은 `schemaVersion: 3`,
+`version`(설치 파일이 있는 최신 버전), `releaseStatus`, `productVersion`(v1.5.0과 그 상태), `languages`,
+6개 `targets`(`windows`·`tablet`·`phone`·`-en`)이며 각 항목은 `status`·`version`·`fileName`·`size`·
+`sha256`·`downloadUrl`·`updateMode`(`in_place`/`separate_app`)를 가집니다. `status: pending`이면
+`size`·`sha256`은 null이고 `downloadUrl`은 릴리스 페이지입니다. CORS는 모든 출처를 허용합니다.
 
 ## 5. 명령
 
@@ -197,7 +212,7 @@ EXE(약 66MB)·APK는 Pages 파일당 25 MiB 제한을 넘으므로 GitHub Relea
 
 ## 9. 알려진 제한
 
-- **릴리스 바이너리 없음**: 세 파일이 GitHub Releases에 올라가면 `/downloads`가 자동으로 활성화됩니다.
+- **v1.5.0 바이너리 없음**: 여섯 파일이 GitHub Releases에 올라가면 `/downloads`가 자동으로 활성화됩니다. 지금은 v1.3.0 한국어 3종만 내려받을 수 있습니다.
 - **KV 전파 지연**: 한 사람이 올린 테마가 다른 지역 방문자에게는 수 초~1분 뒤 보일 수 있습니다
   (올린 사람은 POST 응답으로 즉시 보입니다).
 - **업로드 제한은 근사치**(isolate 단위 메모리). 계정 시스템이 없으므로 공개 게시이며,

@@ -1,11 +1,12 @@
 ---
 import Icon from './Icon.astro';
 import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE } from '../../functions/_lib/release';
 import {
-  CURRENT_RELEASE,
-  DOWNLOAD_TARGETS,
-  pinnedRelease,
-  releaseComplete,
+  AVAILABLE_RELEASE,
+  availableRelease,
+  productReleaseIn,
+  releaseAssetCount,
   resolveTargets,
 } from '../lib/downloads';
 import type { Lang } from '../lib/i18n';
@@ -18,27 +19,74 @@ interface Props {
 
 const { lang, releases = null } = Astro.props;
 const ko = lang === 'ko';
-const resolved = resolveTargets(releases);
 
-/** 가장 최근에 발행된 릴리스. GitHub 조회가 실패하면 확인된 v1.3.0 스냅샷을 쓴다. */
-const sourceReleases = releases && releases.length > 0 ? releases : [pinnedRelease()];
-const latest =
-  sourceReleases.slice().sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0] ?? null;
-const complete = releaseComplete(latest);
-const latestLabel = `v${latest?.version ?? CURRENT_RELEASE.version}`;
-/** 진행률은 최신 릴리스 기준 — 이전 릴리스 자산까지 세어 3/3 처럼 보이지 않게 한다. */
-const readyCount = latest
-  ? resolved.filter((entry) => entry.state === 'ready' && entry.release?.tag === latest.tag).length
-  : 0;
+/** 3 플랫폼 × 2 에디션 = 6개 설치 파일의 해석 결과. */
+const resolved = resolveTargets(releases);
+/** 지금 실제로 내려받을 수 있는 배포본(자산이 있는 가장 높은 버전). GitHub 조회 실패 시 v1.3.0. */
+const available = availableRelease(releases);
+/** GitHub 에 v1.5.0 릴리스가 있으면 그 릴리스. */
+const product = productReleaseIn(releases);
+const productCount = product ? releaseAssetCount(product) : 0;
+const readyCount = resolved.reduce(
+  (total, entry) => total + entry.editions.filter((edition) => edition.state === 'ready').length,
+  0,
+);
+const complete = productCount === 6;
+const latestLabel = `v${PRODUCT_RELEASE.version}`;
+const availableLabel = `v${available?.version ?? AVAILABLE_RELEASE.version}`;
+
+/** 해시 표·체크섬 표에 쓰는 6행. */
+const files = resolved.flatMap((entry) =>
+  entry.editions.map((edition) => ({
+    key: `${entry.target.id}-${edition.edition}`,
+    name: edition.name,
+    platform: entry.target.platform,
+    edition: edition.edition,
+    editionLabel: edition.label[lang],
+    size: edition.size,
+    sha256: edition.sha256,
+    state: edition.state,
+    url: edition.url,
+    version: edition.version,
+  })),
+);
+
+/** 월 표기용 — 릴리스 이력 표. */
+const history = [
+  {
+    version: PRODUCT_RELEASE.version,
+    tag: PRODUCT_RELEASE.tag,
+    when: ko ? '준비 중' : 'In preparation',
+    files: productCount > 0 ? `${productCount}/6` : ko ? '0/6 (업로드 대기)' : '0/6 (pending upload)',
+    note: ko
+      ? '앱 내 자동 업데이트 · 4개 언어 100% · OBS·디스코드·미디어 실시간 연동 · 사운드 반응형 테마와 햅틱'
+      : 'In-app auto-update · 100% four languages · live OBS, Discord and media · sound-reactive themes and haptics',
+    state: productCount > 0 ? 'ready' : 'pending',
+  },
+  {
+    version: '1.4.0',
+    tag: 'v1.4.0',
+    when: ko ? '배포 안 함' : 'Not shipped',
+    files: ko ? '없음 (소스만)' : 'None (source only)',
+    note: ko
+      ? '한국어·English·日本語·中文 4개 언어와 첫 실행 언어 선택 — 소스로 완성, 설치 파일은 v1.5.0에서 함께 배포'
+      : 'Korean, English, Japanese and Chinese plus a first-run language picker — finished in source; installers ship with v1.5.0',
+    state: 'none',
+  },
+  {
+    version: PUBLISHED_RELEASE.version,
+    tag: PUBLISHED_RELEASE.tag,
+    when: formatDate(PUBLISHED_RELEASE.publishedAt, lang),
+    files: '3/6',
+    note: ko
+      ? '테마 스튜디오 · 위젯 5종 · 매크로 비주얼 편집기 (한국어 기본 3종, 지금 내려받기 가능)'
+      : 'Theme studio · five widgets · visual macro editor (three Korean installers, downloadable now)',
+    state: 'ready',
+  },
+];
 
 /** 카드에는 앞 12자리만 보여 주고, 복사 버튼은 전체 64자리를 복사한다. */
 const shortHash = (sha: string) => `${sha.slice(0, 12)}…`;
-
-/** v1.3.0 파일 3종 — "해시 확인" 절의 표. 값은 릴리스 자산과 같은 크기·SHA-256. */
-const currentFiles = DOWNLOAD_TARGETS.map((target) => {
-  const entry = resolved.find((item) => item.target.id === target.id);
-  return { name: entry?.asset?.name ?? target.filename, size: entry?.asset?.size ?? 0, sha: entry?.asset?.sha256 ?? '' };
-});
 
 /** v1.1.0 빌드 로그에 기록된 실제 SHA-256 — 지금 내려받는 파일과는 무관한 기록. */
 const archived = [
@@ -49,38 +97,42 @@ const archived = [
 const copy = ko
   ? {
       title: '다운로드',
-      eyebrow: '세 가지 설치 파일',
-      lead: 'Windows 설치 파일, 태블릿 APK, 폰 APK. 파일은 GitHub Releases에서만 배포하며, v1.1.0·v1.2.0에서 올라가도 설정과 페어링을 그대로 둔 채 덮어쓰기로 업데이트합니다.',
-      completeTitle: `${latestLabel} · 세 파일 모두 준비됨`,
-      partialTitle: `${latestLabel} · 설치 파일 ${readyCount}/3 업로드됨`,
-      noReleaseTitle: `${latestLabel} 릴리스 준비 중`,
-      completeLead: '세 파일이 모두 릴리스에 있습니다. 카드의 SHA-256(전체 값은 복사 버튼)과 내려받은 파일을 대조하세요.',
-      partialLead:
-        '이 릴리스에 설치 파일이 아직 올라오지 않았습니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.',
-      noReleaseLead: '아직 공개 릴리스가 없습니다. 첫 릴리스가 게시되면 이 페이지가 자동으로 연결됩니다.',
-      pendingBody: 'GitHub Releases에 아래 이름으로 파일을 게시하면 다음 빌드부터 각 카드의 버튼이 실제 다운로드로 바뀝니다.',
+      eyebrow: '설치 파일 6종 · 4개 언어',
+      lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 한국어 기본판과 English 에디션으로 냅니다. 두 에디션은 같은 앱이라 설정과 페어링을 그대로 둔 채 서로 덮어쓸 수 있습니다.',
       readyChip: '다운로드 가능',
       pendingChip: '업로드 대기',
+      preparing: '설치 파일 준비 중',
+      headlineReady: `${latestLabel} · 여섯 파일 모두 준비됨`,
+      headlinePartial: `${latestLabel} · 설치 파일 ${productCount}/6 업로드됨`,
+      headlinePending: `${latestLabel} 준비 중 · 지금은 ${availableLabel} 한국어 기본 3종`,
+      leadReady: '여섯 파일이 모두 릴리스에 있습니다. 에디션별 SHA-256을 대조한 뒤 설치하세요.',
+      leadPartial: '이 릴리스에 아직 올라오지 않은 에디션이 있습니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.',
+      leadPending:
+        'v1.5.0 설치 파일이 아직 GitHub Release에 게시되지 않았습니다. 아래 카드에서 지금 받을 수 있는 파일(한국어 기본 3종)과 준비 중인 에디션을 구분해 보여 드립니다.',
+      pendingBody:
+        'GitHub Releases에 아래 이름으로 파일을 올리면 다음 빌드부터 각 에디션 버튼이 실제 다운로드로 바뀌고, 앱의 자동 업데이트도 /api/version에서 같은 사실을 받습니다.',
       releasesLink: 'GitHub Releases 열기',
       download: '내려받기',
-      expected: '릴리스 자산 이름',
+      editionsLabel: '에디션',
+      editionPending: '업로드 대기',
       requirement: '요구 사항',
       detail: '구성',
+      expected: '릴리스 자산 이름',
       updateLabel: '업데이트 방식',
       updateInPlace: '덮어쓰기 · 설정 유지',
       updateSeparate: '별도 앱 · 별도 페어링',
       installHeading: '설치 3단계',
-      installLead: '한 번만 하면 끝입니다. 파일 해시는 각 카드에서 바로 복사할 수 있습니다.',
+      installLead: '한 번만 하면 끝입니다. 파일 해시는 각 에디션에서 바로 복사할 수 있습니다.',
       installSteps: [
         {
-          tag: 'PC · SmartScreen',
+          tag: 'PC · 언어 선택',
           title: '설치 파일 실행',
-          body: 'TRAY_Control_Deck_Setup.exe를 실행합니다. SmartScreen 경고가 뜨면 [추가 정보] → [실행]을 고릅니다. 백신을 끌 필요는 없습니다.',
+          body: 'TRAY_Control_Deck_Setup.exe(한국어) 또는 _Setup_EN.exe(English)를 실행합니다. 설치 프로그램에서 한국어/English/日本語/中文를 고를 수 있고, Studio 설정에서도 언제든 바꿉니다. SmartScreen 경고가 뜨면 [추가 정보] → [실행]을 고릅니다.',
         },
         {
           tag: 'Android · APK 허용',
           title: 'APK 설치',
-          body: 'APK를 기기로 옮긴 뒤 파일 앱에서 이 앱에만 “출처를 알 수 없는 앱” 설치를 허용합니다. 같은 서명 키의 새 버전은 덮어쓰기로 업데이트됩니다.',
+          body: 'TRAY_Control_Deck_Tablet.apk · _Tablet_EN.apk · _Phone.apk · _Phone_EN.apk 중 필요한 것을 기기로 옮깁니다. 파일 앱에만 “출처를 알 수 없는 앱” 설치를 허용하세요. 같은 서명 키의 새 버전은 덮어쓰기로 업데이트됩니다.',
         },
         {
           tag: 'LAN · QR 페어링',
@@ -88,20 +140,20 @@ const copy = ko
           body: 'PC와 기기를 같은 네트워크에 두고 Studio의 QR을 스캔합니다. PC에서 한 번 승인하면 인증서 지문이 고정되고, 그 뒤로는 서버 없이 직접 연결됩니다.',
         },
       ],
-      updateEyebrow: '업데이트 패치',
-      updateHeading: '설정과 페어링은 그대로, 파일만 덮어쓰기',
+      updateEyebrow: '업데이트',
+      updateHeading: '앱이 새 버전을 확인하고, 파일만 덮어쓰기',
       updateLead:
-        'v1.1.0이나 v1.2.0을 쓰고 있다면 앱을 지우지 말고 새 파일을 그대로 설치하세요. Windows는 설정·프로필이, 태블릿은 페어링이 그대로 남습니다.',
+        'v1.3.0을 쓰고 있다면 앱을 지우지 말고 새 파일을 그대로 설치하세요. Windows는 설정·프로필이, 태블릿은 페어링이 그대로 남습니다. v1.5.0부터는 앱이 직접 새 버전을 확인합니다.',
       updateSteps: [
         {
           tag: 'Windows · 덮어쓰기',
-          title: '새 Setup.exe를 그 위에 실행',
-          body: '설치된 위치에 그대로 설치합니다. 프로필·조작대·페어링 인증서가 유지됩니다. 실행 중이라면 트레이에서 먼저 종료하세요.',
+          title: '같은 자리에 새 Setup.exe 실행',
+          body: '프로필·조작대·페어링 인증서가 유지됩니다. 실행 중이라면 트레이에서 먼저 종료하세요. 한국어판과 English판은 같은 앱이라 서로 덮어쓸 수 있습니다(기본 언어만 달라집니다).',
         },
         {
           tag: '태블릿 · 같은 패키지',
           title: 'TRAY_Control_Deck_Tablet.apk 설치',
-          body: '패키지(com.tray.controldeck)와 서명 키가 같아 기존 앱 위에 업데이트됩니다. v1.2.0의 TRAY_Control_Deck.apk와 같은 앱이며, 이름만 tablet으로 바뀌었습니다. 설정과 페어링이 유지됩니다.',
+          body: '패키지(com.tray.controldeck)와 서명 키가 같아 기존 앱 위에 업데이트됩니다. v1.3.0의 태블릿 앱과 같은 앱이며 설정과 페어링이 유지됩니다. English판도 같은 앱입니다.',
         },
         {
           tag: '폰 · 별도 앱',
@@ -109,72 +161,109 @@ const copy = ko
           body: 'TRAY Deck Phone은 패키지가 다른 별도 앱(com.tray.controldeck.phone)입니다. 태블릿 앱과 함께 설치해도 되고, 페어링은 폰에서 따로 합니다.',
         },
       ],
+      autoTitle: '앱 내 자동 업데이트 (v1.5.0)',
+      autoBody:
+        'Studio와 태블릿·폰 앱이 /api/version을 조회해 새 버전을 확인합니다. 응답에는 에디션·플랫폼별 downloadUrl·size·sha256·status가 들어 있어, 파일을 받은 뒤 해시를 대조하고 설치 안내를 띄울 수 있습니다. 오프라인이거나 API가 응답하지 않으면 아무 것도 띄우지 않고 조용히 넘어갑니다.',
       apiEyebrow: '버전 확인 API',
-      apiHeading: '업데이트 확인용 JSON 한 줄',
-      apiLead:
-        '앱이 최신 버전을 스스로 확인할 수 있도록 경량 JSON을 제공합니다. 현재 버전과 비교해 업데이트를 안내할 때 쓰세요.',
+      apiHeading: '업데이트 확인용 JSON 한 번',
+      apiLead: '앱이 최신 버전과 자기 에디션의 파일을 스스로 찾을 수 있도록 경량 JSON을 제공합니다.',
       apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
       apiNote:
-        '응답에는 version·releasedAt·releaseNotesUrl과 windows·tablet·phone 각각의 downloadUrl·size·sha256·updateMode(in_place / separate_app)가 들어 있습니다. CORS는 모든 출처를 허용합니다.',
+        'targets에는 windows·tablet·phone(한국어)과 windows-en·tablet-en·phone-en(English)이 들어 있고, 각 항목은 status(available/pending)·version·fileName·size·sha256·downloadUrl·updateMode를 가집니다. 파일이 아직 없으면 status=pending, downloadUrl은 릴리스 페이지, size·sha256은 null입니다. CORS는 모든 출처를 허용합니다.',
       verifyHeading: '파일 해시 확인',
-      verifyBody: '카드의 SHA-256 복사 버튼으로 값을 복사해 아래 명령의 결과와 비교하세요. 값이 같으면 같은 파일입니다.',
-      verifyWin: 'Get-FileHash .\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
-      verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk TRAY_Control_Deck_Phone.apk',
+      verifyBody: '각 에디션의 SHA-256 복사 버튼으로 값을 복사해 아래 명령의 결과와 비교하세요. 값이 같으면 같은 파일입니다.',
+      verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
+      verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk TRAY_Control_Deck_Tablet_EN.apk',
       verifySums: 'sha256sum -c SHA256SUMS.txt',
-      hashesHeading: `${latestLabel} 파일과 SHA-256`,
-      hashesLead: '세 파일 모두 GitHub Release v1.3.0 자산과 같은 크기·해시입니다. 전체 64자리 값은 복사해 대조하세요.',
+      hashesHeading: '설치 파일과 SHA-256',
+      hashesLead: '내려받을 수 있는 파일은 실제 릴리스 자산의 크기·해시를 보여 주고, 아직 없는 파일은 “업로드 후 기록”으로 비워 둡니다.',
       hashFile: '파일',
       hashSize: '크기',
+      hashPending: '업로드 후 기록',
       copyHash: 'SHA-256 복사',
       copied: '복사됨',
-      noHash: '릴리스에 해시가 아직 없습니다',
+      noHash: '아직 해시가 없습니다',
       toastCopied: 'SHA-256을 복사했습니다.',
       toastFailed: '복사하지 못했습니다. 해시를 직접 선택해 복사하세요.',
+      historyHeading: '릴리스 이력',
+      historyVersion: '버전',
+      historyWhen: '게시',
+      historyFiles: '설치 파일',
+      historyNote: '내용',
       archiveHeading: '이전 버전 체크섬 (v1.1.0)',
       archiveNote:
-        '아래 값은 v1.1.0 빌드 로그에 기록된 실제 해시입니다. 현재 내려받는 v1.3.0 파일과는 관계가 없으므로, 배포된 파일은 위 표의 SHA-256으로 확인하세요.',
+        '아래 값은 v1.1.0 빌드 로그에 기록된 실제 해시입니다. 지금 내려받는 파일과는 관계가 없으므로, 배포된 파일은 위 표의 SHA-256으로 확인하세요.',
       version: '버전',
       published: '게시',
       files: '파일',
       sourceHeading: '소스에서 직접 빌드하기',
       sourceBody: '바이너리를 기다리지 않고 직접 빌드하려면 저장소의 문서를 따르세요. Windows는 .NET 10 SDK, Android는 JDK 17과 Android SDK가 필요합니다.',
       sourceLink: '빌드 문서 보기',
-      targetsLabel: '세 대상 모두',
-      allTargets: '세 대상 모두',
+      allTargets: '6개 설치 파일',
+      downloadPageAria: '다운로드',
+      copyShort: '복사',
+      recommend: '내 기기',
+      detectLabel: '이 기기 감지',
+      detectJump: '카드로 이동',
+      platformsHeading: '지원 플랫폼',
+      platformsLead: '지금 받을 수 있는 파일과 v1.5.0에서 확장되는 범위를 구분해 적었습니다. 설치 파일이 없는 플랫폼은 “없음”으로 표시합니다.',
+      colPlatform: '플랫폼',
+      colNow: '지금 받을 수 있는 것',
+      colNext: 'v1.5.0 (준비 중)',
+      platformRows: [
+        ['Windows 11 x64 (10 1903+)', 'v1.3.0 Setup.exe (한국어)', '한국어·English 설치 파일 2종 + 앱 내 자동 업데이트'],
+        ['Android 10+ (태블릿·폰)', 'v1.3.0 Tablet / Phone APK (한국어)', '한국어·English APK 4종, 햅틱, 사운드 반응 테마'],
+        ['Linux (x64)', '없음', '자체 포함 콘솔 호스트 tar.gz + 브라우저 Studio — 실기기 미검증'],
+        ['macOS (Apple Silicon·Intel)', '없음', '자체 포함 콘솔 호스트 tar.gz + 브라우저 Studio — 실기기 미검증'],
+        ['iOS · iPadOS', '없음 (.ipa 없음)', 'Safari에서 /deck/을 홈 화면에 추가하는 PWA 웹 덱 — 미검증'],
+      ],
+      platformsNote:
+        'Linux·macOS·iOS 지원은 v1.5.0 소스에 포함된 범위이며, 설치 파일은 아직 GitHub Release에 없습니다. Apple 개발자 인증서가 없어 .ipa는 만들지 않습니다.',
+      osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: '이 기기' },
+      osReady: '지금 받을 수 있는 파일이 있습니다',
+      detectDownload: '내 기기용 파일 내려받기',
+      osPending: '한국어 기본판은 지금, English 에디션은 업로드 대기',
+      osUnsupported:
+        '이 기기용 네이티브 앱은 아직 없습니다. v1.5.0에서 Linux·macOS 호스트와 iOS용 PWA 웹 덱을 준비 중이며, 지금은 Windows·Android 설치 파일만 있습니다.',
     }
   : {
       title: 'Download',
-      eyebrow: 'Three installers',
-      lead: 'A Windows installer, a tablet APK and a phone APK. Files ship only on GitHub Releases; upgrading from v1.1.0 or v1.2.0 keeps your settings and pairing — you just install over the old build.',
-      completeTitle: `${latestLabel} · all three files ready`,
-      partialTitle: `${latestLabel} · ${readyCount}/3 installers uploaded`,
-      noReleaseTitle: `${latestLabel} release in preparation`,
-      completeLead: "All three files are on the release. Copy each card's SHA-256 (the button copies all 64 characters) and compare it before installing.",
-      partialLead: 'This release does not carry the installers yet. We never build a download button for a file that does not exist.',
-      noReleaseLead: 'No public release yet. The page connects automatically once the first one is published.',
-      pendingBody: 'Publish files with the names below on GitHub Releases and the next build turns every card into a real download.',
+      eyebrow: 'Six installers · four languages',
+      lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition. Both editions are the same app, so either one installs over the other and keeps your settings and pairing.',
       readyChip: 'Available',
       pendingChip: 'Pending upload',
+      preparing: 'installers pending',
+      headlineReady: `${latestLabel} · all six files ready`,
+      headlinePartial: `${latestLabel} · ${productCount}/6 installers uploaded`,
+      headlinePending: `${latestLabel} in preparation · ${availableLabel} Korean installers available today`,
+      leadReady: 'All six files are on the release. Compare each edition’s SHA-256 before installing.',
+      leadPartial: 'Some editions are missing from this release. We never build a download button for a file that does not exist.',
+      leadPending:
+        'The v1.5.0 installers are not on GitHub Releases yet. The cards below separate the files you can download today (three Korean installers) from the editions still being prepared.',
+      pendingBody:
+        'Publish files with the names below on GitHub Releases and the next build turns every edition button into a real download — the app’s auto-update reads the same facts from /api/version.',
       releasesLink: 'Open GitHub Releases',
       download: 'Download',
-      expected: 'Release asset name',
+      editionsLabel: 'Editions',
+      editionPending: 'Pending upload',
       requirement: 'Requirements',
       detail: 'Build',
+      expected: 'Release asset name',
       updateLabel: 'Update path',
       updateInPlace: 'In place · settings kept',
       updateSeparate: 'Separate app · pairs on its own',
       installHeading: 'Three install steps',
-      installLead: "You do this once. Copy each file's hash straight from its card.",
+      installLead: 'You do this once. Copy each edition’s hash straight from its row.',
       installSteps: [
         {
-          tag: 'PC · SmartScreen',
+          tag: 'PC · pick a language',
           title: 'Run the installer',
-          body: 'Run TRAY_Control_Deck_Setup.exe. If SmartScreen appears, choose More info → Run anyway. You never need to disable your antivirus.',
+          body: 'Run TRAY_Control_Deck_Setup.exe (Korean) or _Setup_EN.exe (English). The installer offers Korean, English, Japanese and Chinese, and Studio settings change it later. If SmartScreen appears, choose More info → Run anyway.',
         },
         {
           tag: 'Android · Allow APK',
           title: 'Install the APK',
-          body: 'Copy the APK to the device, then allow “install unknown apps” for the file manager only. New builds signed with the same key update in place.',
+          body: 'Copy TRAY_Control_Deck_Tablet.apk, _Tablet_EN.apk, _Phone.apk or _Phone_EN.apk to the device, then allow “install unknown apps” for the file manager only. New builds signed with the same key update in place.',
         },
         {
           tag: 'LAN · QR pairing',
@@ -182,20 +271,20 @@ const copy = ko
           body: 'Keep the PC and device on the same network, scan the QR in Studio, and approve once on the PC. The certificate fingerprint is pinned and no server sits in between.',
         },
       ],
-      updateEyebrow: 'Update patch',
-      updateHeading: 'Keep your settings and pairing, replace the files',
+      updateEyebrow: 'Update',
+      updateHeading: 'The app checks for a new version; you replace the files',
       updateLead:
-        'Coming from v1.1.0 or v1.2.0, do not uninstall — install the new build over the old one. Windows keeps its settings and profiles, and the tablet keeps its pairing.',
+        'Coming from v1.3.0, do not uninstall — install the new build over the old one. Windows keeps its settings and profiles, and the tablet keeps its pairing. From v1.5.0 the app also checks for updates itself.',
       updateSteps: [
         {
           tag: 'Windows · in place',
           title: 'Run the new Setup.exe over it',
-          body: 'It installs to the same place. Profiles, the deck and the pinned pairing certificate stay. Quit the tray app first if it is running.',
+          body: 'Profiles, the deck and the pinned pairing certificate stay. Quit the tray app first if it is running. The Korean and English builds are the same app, so either installs over the other — only the default language differs.',
         },
         {
           tag: 'Tablet · same package',
           title: 'Install TRAY_Control_Deck_Tablet.apk',
-          body: 'The package (com.tray.controldeck) and signing key are unchanged, so it updates the installed app. It is the same app as v1.2.0’s TRAY_Control_Deck.apk — only the file name changed. Settings and pairing are kept.',
+          body: 'The package (com.tray.controldeck) and signing key are unchanged, so it updates the installed app. It is the same app as the v1.3.0 tablet build and keeps settings and pairing. The English build is the same app too.',
         },
         {
           tag: 'Phone · separate app',
@@ -203,49 +292,91 @@ const copy = ko
           body: 'TRAY Deck Phone has its own package (com.tray.controldeck.phone). Keep it next to the tablet app and pair the phone separately.',
         },
       ],
+      autoTitle: 'In-app auto-update (v1.5.0)',
+      autoBody:
+        'Studio and the tablet and phone apps ask /api/version for the newest version. The answer carries downloadUrl, size, sha256 and status per edition and platform, so the app can verify the file and show install guidance. Offline, or when the API does not answer, it stays quiet.',
       apiEyebrow: 'Version API',
       apiHeading: 'One JSON call to check for updates',
-      apiLead:
-        'A lightweight JSON endpoint lets the app check the latest version itself and prompt for an update after comparing numbers.',
+      apiLead: 'A lightweight JSON endpoint lets the app find the newest version and the file for its own edition.',
       apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
       apiNote:
-        'The response carries version, releasedAt, releaseNotesUrl and, for windows, tablet and phone, each downloadUrl, size, sha256 and updateMode (in_place / separate_app). CORS is open to every origin.',
+        'targets carries windows, tablet and phone (Korean) plus windows-en, tablet-en and phone-en (English); each entry has status (available/pending), version, fileName, size, sha256, downloadUrl and updateMode. A file that does not exist yet reports status=pending, downloadUrl on the releases page, and size/sha256 null. CORS is open to every origin.',
       verifyHeading: 'Verify the hash',
-      verifyBody: 'Copy the SHA-256 from a card and compare it with the command below. Matching values mean the same file.',
-      verifyWin: 'Get-FileHash .\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
-      verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk TRAY_Control_Deck_Phone.apk',
+      verifyBody: 'Copy an edition’s SHA-256 and compare it with the command below. Matching values mean the same file.',
+      verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
+      verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk TRAY_Control_Deck_Tablet_EN.apk',
       verifySums: 'sha256sum -c SHA256SUMS.txt',
-      hashesHeading: `${latestLabel} files and SHA-256`,
-      hashesLead: 'All three files match the size and hash of the GitHub Release v1.3.0 assets. Copy the full 64-character value to compare.',
+      hashesHeading: 'Installers and SHA-256',
+      hashesLead: 'Files you can download show the real release size and hash; files that do not exist yet read “recorded after upload”.',
       hashFile: 'File',
       hashSize: 'Size',
+      hashPending: 'Recorded after upload',
       copyHash: 'Copy SHA-256',
       copied: 'Copied',
-      noHash: 'No hash on the release yet',
+      noHash: 'No hash yet',
       toastCopied: 'SHA-256 copied.',
       toastFailed: 'Could not copy. Select the hash and copy it manually.',
+      historyHeading: 'Release history',
+      historyVersion: 'Version',
+      historyWhen: 'Published',
+      historyFiles: 'Installers',
+      historyNote: 'Contents',
       archiveHeading: 'Earlier version checksums (v1.1.0)',
       archiveNote:
-        'These are real hashes from the v1.1.0 build log. They do not apply to the v1.3.0 files you download today — check the table above instead.',
+        'These are real hashes from the v1.1.0 build log. They do not apply to the files you download today — check the table above instead.',
       version: 'Version',
       published: 'Published',
       files: 'Files',
       sourceHeading: 'Build it yourself',
       sourceBody: 'To build instead of waiting: Windows needs the .NET 10 SDK, Android needs JDK 17 and the Android SDK. Follow the documents in the repository.',
       sourceLink: 'Read the build docs',
-      targetsLabel: 'All three targets',
-      allTargets: 'All three targets',
+      allTargets: 'Six installers',
+      downloadPageAria: 'Download',
+      copyShort: 'Copy',
+      recommend: 'This device',
+      detectLabel: 'Detected',
+      detectJump: 'Jump to card',
+      platformsHeading: 'Supported platforms',
+      platformsLead: 'What you can download today, kept separate from what v1.5.0 expands to. Platforms without an installer say “none”.',
+      colPlatform: 'Platform',
+      colNow: 'Available now',
+      colNext: 'v1.5.0 (in preparation)',
+      platformRows: [
+        ['Windows 11 x64 (10 1903+)', 'v1.3.0 Setup.exe (Korean)', 'Korean and English installers + in-app auto-update'],
+        ['Android 10+ (tablet · phone)', 'v1.3.0 Tablet / Phone APK (Korean)', 'Four Korean/English APKs, haptics, sound-reactive themes'],
+        ['Linux (x64)', 'None', 'Self-contained console host tar.gz + browser Studio — not yet verified on a device'],
+        ['macOS (Apple Silicon · Intel)', 'None', 'Self-contained console host tar.gz + browser Studio — not yet verified on a device'],
+        ['iOS · iPadOS', 'None (no .ipa)', 'PWA web deck added to the Safari home screen from /deck/ — not yet verified'],
+      ],
+      platformsNote:
+        'Linux, macOS and iOS are part of the v1.5.0 source but no installer is on GitHub Releases yet. Without an Apple developer certificate no .ipa is built.',
+      osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: 'This device' },
+      osReady: 'A file for this device is ready',
+      detectDownload: 'Download for this device',
+      osPending: 'The Korean build is ready; the English edition is pending upload',
+      osUnsupported:
+        'There is no native app for this device yet. v1.5.0 adds Linux and macOS hosts and a PWA web deck for iOS; for now only the Windows and Android installers exist.',
     };
 
-const headline = complete ? copy.completeTitle : latest ? copy.partialTitle : copy.noReleaseTitle;
-const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : copy.noReleaseLead;
+const headline = complete ? copy.headlineReady : product && productCount > 0 ? copy.headlinePartial : copy.headlinePending;
+const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy.leadPartial : copy.leadPending;
 ---
 
 <div
   class="download-page"
   data-copy-root
+  data-download-page
   data-toast-copied={copy.toastCopied}
   data-toast-failed={copy.toastFailed}
+  data-os-strings={JSON.stringify({
+    name: copy.osName,
+    ready: copy.osReady,
+    pending: copy.osPending,
+    unsupported: copy.osUnsupported,
+    jump: copy.detectJump,
+    label: copy.detectLabel,
+    download: copy.detectDownload,
+  })}
 >
   <div class="page-head">
     <div class="container">
@@ -259,13 +390,30 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
       <p class="lead">{copy.lead}</p>
 
       <ul class="head-facts" aria-label={copy.allTargets}>
-        {DOWNLOAD_TARGETS.map((target) => (
+        {resolved.map((entry) => (
           <li>
-            <Icon name={target.icon} />
-            <span>{target.appName}</span>
+            <Icon name={entry.target.icon} />
+            <span>{entry.target.appName}</span>
+            <span class="head-facts__editions">{entry.editions.map((edition) => edition.label[lang]).join(' · ')}</span>
           </li>
         ))}
       </ul>
+    </div>
+  </div>
+
+  <div class="detect-wrap container">
+    <div class="detect" data-detect hidden>
+      <span class="detect__badge">{copy.detectLabel}</span>
+      <span class="detect__dot" aria-hidden="true"></span>
+      <p class="detect__text">
+        <strong data-detect-os></strong>
+        <span data-detect-msg></span>
+      </p>
+      <a class="btn btn--primary btn--sm" data-detect-primary href="#" hidden>
+        <Icon name="download" class="btn__icon" />
+        <span data-detect-primary-label></span>
+      </a>
+      <a class="detect__link" data-detect-jump href="#platforms" hidden></a>
     </div>
   </div>
 
@@ -281,15 +429,11 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
           <p class="release-state__lead">{stateLead}</p>
           {!complete && <p class="release-state__body">{copy.pendingBody}</p>}
           <div class="release-state__meta">
-            <span>{copy.version} <strong>{latestLabel}</strong></span>
-            {latest && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{copy.published} {formatDate(latest.publishedAt, lang)}</span>
-              </>
-            )}
+            <span>{copy.version} <strong>{latestLabel}</strong>{productCount === 0 ? ` · ${copy.preparing}` : ''}</span>
             <span aria-hidden="true">·</span>
-            <span>{copy.files} <strong>{readyCount}/3</strong></span>
+            <span>{copy.published} <strong>{availableLabel}</strong> {available ? formatDate(available.publishedAt, lang) : formatDate(PUBLISHED_RELEASE.publishedAt, lang)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{copy.files} <strong>{readyCount}/6</strong></span>
           </div>
           <a class="btn btn--ghost btn--sm" href={RELEASES_URL} rel="noopener">
             {copy.releasesLink}
@@ -298,12 +442,12 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
         </div>
 
         <div class="release-state__assets" aria-hidden="true">
-          {DOWNLOAD_TARGETS.map((target) => (
+          {files.map((file) => (
             <div class="asset-row">
-              <Icon name={target.icon} />
-              <code>{target.filename}</code>
+              <Icon name={file.platform === 'Windows' ? 'windows' : 'android'} />
+              <code>{file.name}</code>
               <span class="asset-row__state">
-                {resolved.find((entry) => entry.target.id === target.id)?.state === 'ready' ? copy.readyChip : copy.pendingChip}
+                {file.state === 'ready' ? `v${file.version}` : copy.pendingChip}
               </span>
             </div>
           ))}
@@ -312,7 +456,14 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
 
       <div class="targets">
         {resolved.map((entry, index) => (
-          <article class="target" data-state={entry.state} style={`--reveal-delay:${index * 90}ms`}>
+          <article
+            class="target"
+            id={`dl-${entry.target.id}`}
+            data-spotlight
+            data-target-platform={entry.target.id}
+            data-state={entry.state}
+            style={`--reveal-delay:${index * 90}ms`}
+          >
             <a
               class:list={['target__preview', entry.target.id === 'phone' && 'target__preview--portrait']}
               href={entry.target.preview.src}
@@ -337,8 +488,13 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
             <div class="target__body">
               <div class="target__head">
                 <h2>{entry.target.appName}</h2>
+                <span class="target__device" data-detect-chip hidden>{copy.recommend}</span>
                 <span class="target__chip" data-state={entry.state}>
-                  {entry.state === 'ready' ? copy.readyChip : copy.pendingChip}
+                  {entry.state === 'ready'
+                    ? copy.readyChip
+                    : entry.state === 'partial'
+                      ? `${copy.editionsLabel} ${entry.readyEditions.length}/2`
+                      : copy.pendingChip}
                 </span>
               </div>
               <p class="target__summary">{entry.target.summary[lang]}</p>
@@ -350,14 +506,7 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
                 </div>
                 <div>
                   <dt>{copy.detail}</dt>
-                  <dd>
-                    {entry.target.size[lang]}
-                    {entry.asset && <span class="target__size"> · {formatBytes(entry.asset.size)}</span>}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{copy.expected}</dt>
-                  <dd><code>{entry.asset?.name ?? entry.target.filename}</code></dd>
+                  <dd>{entry.target.build[lang]}</dd>
                 </div>
                 <div>
                   <dt>{copy.updateLabel}</dt>
@@ -368,48 +517,79 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
                 </div>
               </dl>
 
-              <div class="target__actions">
-                {entry.state === 'ready' ? (
-                  <a class="btn btn--primary btn--sm" href={entry.url} rel="noopener">
-                    <Icon name="download" class="btn__icon" />
-                    {copy.download}
-                    {entry.asset && <span class="btn__meta">{formatBytes(entry.asset.size)}</span>}
-                  </a>
-                ) : (
-                  <span class="btn btn--ghost btn--sm is-disabled" aria-disabled="true">
-                    <Icon name="clock" class="btn__icon" />
-                    {copy.pendingChip}
-                  </span>
-                )}
-                <a class="link-arrow" href={RELEASES_URL} rel="noopener">
-                  {copy.releasesLink}
-                  <Icon name="arrowRight" />
-                </a>
-              </div>
-
-              <div class="target__hash">
-                <span class="target__hash-label">SHA-256</span>
-                {entry.asset?.sha256 ? (
-                  <>
-                    <code data-checksum={entry.asset.sha256} title={entry.asset.sha256}>{shortHash(entry.asset.sha256)}</code>
-                    <button
-                      class="copy-btn"
-                      type="button"
-                      data-copy={entry.asset.sha256}
-                      data-copied-label={copy.copied}
-                      aria-label={`${entry.target.appName} SHA-256 ${copy.copyHash}`}
-                    >
-                      <Icon name="copy" />
-                      <span data-copy-text>{copy.copyHash}</span>
-                    </button>
-                  </>
-                ) : (
-                  <span class="target__hash-empty">{copy.noHash}</span>
-                )}
+              <div class="editions" aria-label={copy.editionsLabel}>
+                {entry.editions.map((edition) => (
+                  <div class="edition" data-edition={edition.edition} data-state={edition.state}>
+                    <div class="edition__head">
+                      <span class="edition__label">{edition.label[lang]}</span>
+                      <span class="edition__lang">{edition.language}</span>
+                      <span class="edition__chip" data-state={edition.state}>
+                        {edition.state === 'ready' ? `v${edition.version}` : copy.editionPending}
+                      </span>
+                    </div>
+                    <code class="edition__file">{edition.name}</code>
+                    <div class="edition__actions">
+                      {edition.state === 'ready' && edition.url ? (
+                        <a class="btn btn--primary btn--sm" href={edition.url} rel="noopener">
+                          <Icon name="download" class="btn__icon" />
+                          {copy.download}
+                          {edition.size && <span class="btn__meta">{formatBytes(edition.size)}</span>}
+                        </a>
+                      ) : (
+                        <span class="btn btn--ghost btn--sm is-disabled" aria-disabled="true">
+                          <Icon name="clock" class="btn__icon" />
+                          {copy.pendingChip}
+                        </span>
+                      )}
+                      <div class="target__hash">
+                        <span class="target__hash-label">SHA-256</span>
+                        {edition.sha256 ? (
+                          <>
+                            <code data-checksum={edition.sha256} title={edition.sha256}>{shortHash(edition.sha256)}</code>
+                            <button
+                              class="copy-btn"
+                              type="button"
+                              data-copy={edition.sha256}
+                              data-copied-label={copy.copied}
+                              aria-label={`${entry.target.appName} ${edition.label[lang]} SHA-256 ${copy.copyHash}`}
+                            >
+                              <Icon name="copy" />
+                              <span data-copy-text>{copy.copyShort}</span>
+                            </button>
+                          </>
+                        ) : (
+                          <span class="target__hash-empty">{copy.noHash}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </article>
         ))}
+      </div>
+
+      <div class="platforms reveal" id="platforms">
+        <div class="platforms__head">
+          <h2>{copy.platformsHeading}</h2>
+          <p>{copy.platformsLead}</p>
+        </div>
+        <div class="platforms__table">
+          <div class="platforms__row platforms__row--head" aria-hidden="true">
+            <span>{copy.colPlatform}</span>
+            <span>{copy.colNow}</span>
+            <span>{copy.colNext}</span>
+          </div>
+          {copy.platformRows.map((row) => (
+            <div class="platforms__row">
+              <span class="platforms__name">{row[0]}</span>
+              <span class="platforms__now" data-state={/\bnone\b|없음/.test(row[1]) ? 'none' : 'ready'}>{row[1]}</span>
+              <span class="platforms__next">{row[2]}</span>
+            </div>
+          ))}
+        </div>
+        <p class="platforms__note">{copy.platformsNote}</p>
       </div>
 
       <div class="install reveal">
@@ -439,7 +619,7 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
         </div>
         <ol class="update__steps">
           {copy.updateSteps.map((step, index) => (
-            <li class="update__step" data-update-step={DOWNLOAD_TARGETS[index]?.updateMode ?? 'in_place'}>
+            <li class="update__step" data-update-step={resolved[index]?.target.updateMode ?? 'in_place'}>
               <p class="step__tag">{step.tag}</p>
               <h3>{step.title}</h3>
               <p>{step.body}</p>
@@ -452,6 +632,8 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
             <h3>{copy.apiHeading}</h3>
             <p>{copy.apiLead}</p>
           </div>
+          <h4 class="update__auto-title">{copy.autoTitle}</h4>
+          <p class="update__api-note">{copy.autoBody}</p>
           <pre class="cmd" tabindex="0"><code>{copy.apiCmd}</code></pre>
           <p class="update__api-note">{copy.apiNote}</p>
         </div>
@@ -467,17 +649,17 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
             <span>{copy.hashSize}</span>
             <span>SHA-256</span>
           </div>
-          {currentFiles.map((file) => (
-            <div class="hash-table__row">
+          {files.map((file) => (
+            <div class="hash-table__row" data-state={file.state}>
               <code class="hash-table__name">{file.name}</code>
-              <span class="hash-table__size">{formatBytes(file.size)}</span>
-              {file.sha ? (
+              <span class="hash-table__size">{file.size ? formatBytes(file.size) : '—'}</span>
+              {file.sha256 ? (
                 <span class="hash-table__hash">
-                  <code data-checksum={file.sha} title={file.sha}>{file.sha}</code>
+                  <code data-checksum={file.sha256} title={file.sha256}>{file.sha256}</code>
                   <button
                     class="copy-btn"
                     type="button"
-                    data-copy={file.sha}
+                    data-copy={file.sha256}
                     data-copied-label={copy.copied}
                     aria-label={`${file.name} SHA-256 ${copy.copyHash}`}
                   >
@@ -486,7 +668,7 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
                   </button>
                 </span>
               ) : (
-                <span class="target__hash-empty">{copy.noHash}</span>
+                <span class="target__hash-empty">{copy.hashPending}</span>
               )}
             </div>
           ))}
@@ -504,6 +686,26 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
           <span aria-hidden="true">/</span>
           <a href={RELEASES_URL} rel="noopener">Releases</a>
         </p>
+      </div>
+
+      <div class="history reveal">
+        <h2>{copy.historyHeading}</h2>
+        <div class="history__table">
+          <div class="history__head" aria-hidden="true">
+            <span>{copy.historyVersion}</span>
+            <span>{copy.historyWhen}</span>
+            <span>{copy.historyFiles}</span>
+            <span>{copy.historyNote}</span>
+          </div>
+          {history.map((row) => (
+            <div class="history__row" data-state={row.state}>
+              <code class="history__version">v{row.version}</code>
+              <span class="history__when">{row.when}</span>
+              <span class="history__files">{row.files}</span>
+              <p class="history__note">{row.note}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div class="archive reveal">
@@ -557,6 +759,84 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
         }, 1800);
       });
     });
+  }
+
+  /* ── 이 기기 감지: 해당 플랫폼 카드를 강조하고 준비된 파일로 바로 연결한다 ── */
+  const page = document.querySelector<HTMLElement>('[data-download-page]');
+
+  if (page) {
+    type OsStrings = {
+      name: Record<string, string>;
+      ready: string;
+      pending: string;
+      unsupported: string;
+      jump: string;
+      label: string;
+      download: string;
+    };
+    const cfg = JSON.parse(page.dataset.osStrings ?? '{}') as OsStrings;
+
+    const bar = page.querySelector<HTMLElement>('[data-detect]');
+    const osEl = page.querySelector<HTMLElement>('[data-detect-os]');
+    const msgEl = page.querySelector<HTMLElement>('[data-detect-msg]');
+    const primary = page.querySelector<HTMLAnchorElement>('[data-detect-primary]');
+    const primaryLabel = page.querySelector<HTMLElement>('[data-detect-primary-label]');
+    const jump = page.querySelector<HTMLAnchorElement>('[data-detect-jump]');
+
+    const ua = navigator.userAgent.toLowerCase();
+    const platform = ((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? '').toLowerCase();
+    const touchMac = /mac/.test(platform) && navigator.maxTouchPoints > 1;
+
+    const os = /android/.test(ua)
+      ? 'android'
+      : /iphone|ipad|ipod/.test(ua) || touchMac
+        ? 'ios'
+        : /win/.test(platform) || /windows/.test(ua)
+          ? 'windows'
+          : /mac/.test(platform) || /macintosh|mac os x/.test(ua)
+            ? 'macos'
+            : /linux|x11|cros/.test(`${platform} ${ua}`)
+              ? 'linux'
+              : 'other';
+
+    const platformId = os === 'android' ? 'tablet' : os === 'windows' ? 'windows' : null;
+    const card = platformId ? page.querySelector<HTMLElement>(`[data-target-platform="${platformId}"]`) : null;
+
+    if (bar && osEl && msgEl && primary && primaryLabel && jump) {
+      osEl.textContent = cfg.name[os] ?? cfg.name.other;
+
+      const readyLink = card?.querySelector<HTMLAnchorElement>('.edition[data-state="ready"] a.btn') ?? null;
+      const readyEdition = readyLink?.closest<HTMLElement>('.edition') ?? null;
+      const editionLabel = readyEdition?.querySelector<HTMLElement>('.edition__label')?.textContent?.trim() ?? '';
+      const editionMeta = readyEdition?.querySelector<HTMLElement>('.edition__chip')?.textContent?.trim() ?? '';
+
+      if (readyLink) {
+        msgEl.textContent = `${editionLabel} ${editionMeta}`.trim();
+        primary.href = readyLink.getAttribute('href') ?? '#';
+        primary.rel = 'noopener';
+        primaryLabel.textContent = cfg.download;
+        primary.hidden = false;
+      } else if (card) {
+        msgEl.textContent = cfg.pending;
+        jump.href = `#dl-${platformId}`;
+        jump.textContent = cfg.jump;
+        jump.hidden = false;
+      } else {
+        msgEl.textContent = cfg.unsupported;
+        jump.href = '#platforms';
+        jump.textContent = cfg.jump;
+        jump.hidden = false;
+      }
+
+      if (card) {
+        card.classList.add('is-recommended');
+        const chip = card.querySelector<HTMLElement>('[data-detect-chip]');
+        if (chip) chip.hidden = false;
+      }
+
+      bar.hidden = false;
+      bar.classList.add('is-in');
+    }
   }
 </script>
 
@@ -1316,6 +1596,400 @@ const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : cop
   @media (max-width: 520px) {
     .target__specs > div {
       grid-template-columns: 76px minmax(0, 1fr);
+    }
+  }
+</style>
+
+<style>
+  /* ── v1.5.0: 6개 설치 파일(플랫폼 × 에디션) ── */
+  .head-facts__editions {
+    /* 대비 4.5:1 이상 — 작은 글씨에 opacity 를 더 쓰지 않는다. */
+    color: var(--text-2);
+    font-size: 0.7rem;
+  }
+
+  /* ── 에디션 행: 라벨 · 파일 이름 · 동작을 한 줄에 ── */
+  .editions {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .edition {
+    display: grid;
+    grid-template-columns: minmax(150px, 196px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--bg-elev);
+  }
+
+  .edition[data-state='pending'] {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .edition__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .edition__label {
+    color: var(--text);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .edition__lang {
+    color: var(--text-3);
+    font-size: 0.62rem;
+  }
+
+  .edition__chip {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    font-size: 0.62rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .edition__chip[data-state='ready'] {
+    color: var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+  }
+
+  .edition__file {
+    display: block;
+    margin: 0;
+    color: var(--text-2);
+    font-size: 0.7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .edition__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0;
+    justify-self: end;
+  }
+
+  .edition__actions .btn {
+    min-height: 38px;
+    padding-inline: 14px;
+    font-size: 0.78rem;
+  }
+
+  .edition .target__hash {
+    margin: 0;
+    gap: 6px;
+  }
+
+  .edition .target__hash code,
+  .edition .copy-btn {
+    font-size: 0.66rem;
+  }
+
+  .edition .target__hash-empty {
+    font-size: 0.66rem;
+  }
+
+  @media (max-width: 860px) {
+    .edition {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .edition__file {
+      grid-column: 1 / -1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .edition__actions {
+      grid-column: 1 / -1;
+      justify-self: start;
+      flex-wrap: wrap;
+    }
+
+    .edition__lang {
+      display: none;
+    }
+  }
+
+  /* ── 이 기기 감지 바 ── */
+  .detect-wrap {
+    padding-top: clamp(10px, 1.6vw, 20px);
+  }
+
+  /* 감지 바가 있으면 아래 섹션의 위 여백을 줄여 스크롤 부담을 덜어 준다. */
+  .detect-wrap + .section--tight {
+    padding-top: clamp(18px, 2.4vw, 32px);
+  }
+
+  .detect {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background:
+      linear-gradient(180deg, rgba(143, 176, 255, 0.07), transparent 70%),
+      var(--surface);
+  }
+
+  .detect[hidden] {
+    display: none;
+  }
+
+  .detect.is-in {
+    animation: detect-in 640ms var(--ease) both;
+  }
+
+  @keyframes detect-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .detect__badge {
+    color: var(--text-3);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .detect__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
+  }
+
+  .detect__text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+    margin-right: auto;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+  }
+
+  .detect__text strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .detect__link {
+    color: var(--text-2);
+    font-size: 0.74rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .detect__link:hover {
+    color: var(--text);
+  }
+
+  /* ── 내 기기로 표시된 카드 ── */
+  .target.is-recommended {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 30px 70px -50px rgba(143, 176, 255, 0.55);
+  }
+
+  .target__device {
+    padding: 3px 9px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+    border-radius: var(--r-pill);
+    color: var(--accent);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .target__device[hidden] {
+    display: none;
+  }
+
+  /* ── 지원 플랫폼 표 ── */
+  .platforms {
+    margin-top: clamp(48px, 6vw, 76px);
+  }
+
+  .platforms__head h2 {
+    font-size: var(--fs-h3);
+  }
+
+  .platforms__head p {
+    margin-top: 10px;
+    max-width: 70ch;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+
+  .platforms__table {
+    margin-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .platforms__row {
+    display: grid;
+    grid-template-columns: minmax(160px, 220px) minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 10px 22px;
+    padding-block: 13px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: var(--fs-xs);
+    align-items: baseline;
+  }
+
+  .platforms__row--head {
+    padding-block: 9px;
+    color: var(--text-3);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .platforms__name {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .platforms__now {
+    color: var(--text-2);
+  }
+
+  .platforms__now[data-state='none'] {
+    color: var(--text-3);
+  }
+
+  .platforms__next {
+    color: var(--text-3);
+    line-height: 1.6;
+  }
+
+  .platforms__note {
+    margin-top: 14px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 760px) {
+    .platforms__row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+      padding-block: 14px;
+    }
+
+    .platforms__row--head {
+      display: none;
+    }
+
+    .platforms__next {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .update__auto-title {
+    margin-top: 26px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .history {
+    margin-top: clamp(56px, 7vw, 88px);
+  }
+
+  /* 해시 표와 독립된 그리드 — 클래스 충돌 없이 4열을 유지한다. */
+  .history__head,
+  .history__row {
+    display: grid;
+    grid-template-columns: 96px 150px 160px minmax(0, 1fr);
+    gap: 10px 20px;
+    align-items: baseline;
+    padding-block: 12px;
+  }
+
+  .history__head {
+    padding-block: 8px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-3);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .history__row {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .history__version {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+
+  .history__when,
+  .history__files {
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+  }
+
+  .history__note {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+  }
+
+  .history__row[data-state='pending'] .history__version {
+    color: var(--text-2);
+  }
+
+  @media (max-width: 860px) {
+    .history__head {
+      display: none;
+    }
+
+    .history__row {
+      grid-template-columns: 88px minmax(0, 1fr);
+      gap: 6px 12px;
+      padding-block: 16px;
+    }
+
+    .history__files {
+      grid-column: 2;
+    }
+
+    .history__note {
+      grid-column: 1 / -1;
     }
   }
 </style>

@@ -9,9 +9,11 @@ export interface ReleaseEntry {
   version: string;
   date: string;
   title: string;
+  /** 배포 상태 — 진행 중이거나 바이너리가 없는 릴리스에만 적는다. */
+  status?: string;
   summary: string;
   groups: ReleaseGroup[];
-  artifacts?: { name: string; sha: string }[];
+  artifacts?: { name: string; sha?: string; note?: string }[];
 }
 
 export interface ChangelogContent {
@@ -31,6 +33,101 @@ const ko: ChangelogContent = {
   adrLabel: '설계 결정 기록 (ADR)',
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
+    {
+      version: '1.5.0',
+      date: '2026-11-28',
+      title: '앱 내 자동 업데이트 · 4개 언어 100% · OBS/디스코드/미디어 연동 · 사운드 반응형 테마 & 햅틱',
+      status: '개발 진행 중 · 설치 파일 업로드 대기',
+      summary:
+        'Studio와 태블릿·폰 앱이 스스로 새 버전을 확인해 설치 파일과 SHA-256을 안내하고, 남아 있던 한국어 문구를 네 언어로 마무리합니다. OBS·디스코드·Windows 미디어의 상태를 실시간 타일로 잇고, 테마가 PC 소리에 반응하며 터치에 손맛을 더합니다. 이 항목은 v1.5.0 개발 지시서 기준이며, 빌드·실기기 검증 결과는 릴리스 때 테스트 보고서에 기록합니다.',
+      groups: [
+        {
+          title: '앱 내 자동 업데이트',
+          items: [
+            'Studio와 태블릿·폰 앱이 `https://tray-control-deck.pages.dev/api/version`을 조회해 새 버전을 확인하고 배너·모달로 알립니다.',
+            '한국어 기본판·English 에디션·Windows·태블릿·폰을 구분해 맞는 파일과 SHA-256을 안내하고, 내려받은 파일의 해시를 대조한 뒤 설치 안내를 띄웁니다.',
+            '오프라인이거나 API가 응답하지 않으면 아무 것도 띄우지 않고 조용히 넘어갑니다 — 확인 실패가 앱 동작을 막지 않습니다.',
+            'API는 파일이 아직 없으면 `status: pending`으로 답하고 릴리스 페이지만 알려 줍니다. 없는 파일의 직링크·추정 해시를 만들지 않습니다.',
+          ],
+        },
+        {
+          title: '다국어 100% (ko · en · ja · zh-CN)',
+          items: [
+            '`docs/KNOWN_LIMITATIONS.md`에 남아 있던 한국어 영역을 모두 번역합니다: 트레이 메뉴·풍선 알림, 프로필 검증 오류 메시지, 날씨 설명, 테마팩 오류, 센서 도우미 안내, 클래식 WPF 대체 화면, Android 연결 진단 문구.',
+            '일본어에서 接続中(연결 중)과 接続済み(연결됨)를 구분해 표시합니다.',
+            '새 문구도 `i18n/{ko,en,ja,zh-CN}.json` 카탈로그에 등록하고 `scripts/i18n-build.py`·`i18n-check.py` 6/6 검사를 유지합니다.',
+          ],
+        },
+        {
+          title: 'OBS · 디스코드 · 미디어 실시간 연동',
+          items: [
+            'OBS WebSocket v5: 현재 장면, 방송·녹화 시작/정지, 소스 음소거 상태를 읽어 타일에 표시하고 제어합니다.',
+            'Discord: 음소거·디픈 상태를 읽어 표시하고 타일에서 바로 바꿉니다.',
+            'Windows 미디어(SMTC): 재생·일시정지와 곡·아티스트 정보를 타일과 매크로 플로우에 연결합니다.',
+            'Studio 에디터와 매크로 플로우에서 새 상태·액션을 그대로 선택할 수 있습니다.',
+          ],
+        },
+        {
+          title: '사운드 반응형 테마 & 햅틱',
+          items: [
+            'Windows 엔진이 WASAPI 루프백으로 오디오 레벨·피크를 저지연으로 읽어 WebSocket으로 보냅니다(스로틀링과 끄기 토글 포함).',
+            '`themes/runtime/themefx.js`의 글로우·펄스가 비트와 음량에 반응하고, 테마 스튜디오 미리보기에서 강도를 조절합니다.',
+            'Android는 버튼 터치·길게 누르기·매크로 완료에 햅틱 피드백(`HapticFeedbackConstants`/`VibrationEffect`)을 주며 설정에서 끌 수 있습니다.',
+          ],
+        },
+        {
+          title: '빌드 · 배포',
+          items: [
+            'GitHub Actions에서 Windows(.NET 10 + NSIS)와 Android(JDK 17 + SDK 36) 릴리스를 빌드하고 6종 설치 파일과 `SHA256SUMS.txt`를 만듭니다.',
+            '서명 키가 없는 CI에서는 테스트 서명으로 빌드하고, 미서명·테스트 서명 여부를 결과에 명시합니다.',
+            '설치 파일이 업로드되기 전까지 다운로드 페이지의 카드는 “업로드 대기”로 표시되며, 업로드 뒤 다음 빌드부터 실제 다운로드가 됩니다.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', note: '한국어 기본' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', note: 'English 에디션' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', note: '한국어 기본' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', note: 'English 에디션' },
+        { name: 'TRAY_Control_Deck_Phone.apk', note: '한국어 기본' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', note: 'English 에디션' },
+      ],
+    },
+    {
+      version: '1.4.0',
+      date: '2026-11-28',
+      title: '4개 언어(ko·en·ja·zh-CN) · 첫 실행 언어 선택',
+      status: '소스 완성 · 설치 파일 미배포',
+      summary:
+        '프로그램 전체를 한국어·English·日本語·中文으로 쓸 수 있게 만들고, 설치와 첫 실행에서 언어를 고르게 했습니다. 문구 카탈로그 1,395키를 네 언어로 맞추고 렌더링 검사까지 마쳤지만, 이 환경에 빌드 도구와 서명 키가 없어 설치 파일 6종은 만들지 못했습니다 — v1.5.0 릴리스에서 함께 배포합니다.',
+      groups: [
+        {
+          title: '언어',
+          items: [
+            '지원 언어 4개: 한국어(ko) · English(en) · 日本語(ja) · 中文(zh-CN). 언어 파일은 `i18n/{ko,en,ja,zh-CN}.json`입니다.',
+            '언어 결정 순서: 사용자가 고른 언어 → OS 언어(Windows UI 언어 / Android 시스템 로캘) → 영어.',
+            '설치 프로그램(NSIS MUI)과 첫 실행 화면에서 언어를 고르고, Studio 설정과 태블릿·폰 설정에서 언제든 바꿉니다.',
+            '한국어판과 English판은 같은 앱입니다 — 패키지 ID·서명 키·versionCode가 같아 서로 덮어쓰기 업데이트됩니다(기본 언어만 다름).',
+            '날짜·시간·숫자 형식을 언어에 맞게 바꾸고(`ko-KR` 하드코딩 제거), 영어에서 길어진 라벨이 넘치지 않도록 버튼·칩 폭을 조정했습니다.',
+          ],
+        },
+        {
+          title: '검증한 것',
+          items: [
+            '카탈로그 1,395키 × 4개 언어: 키·보간 변수·복수형 일치, 미번역 0 — `i18n-check.py` PASS.',
+            'Studio HTML UI 13개 화면과 태블릿·폰 화면 4종을 헤드리스 Chromium으로 en/ja/zh-CN 렌더: DOM 한글 0자, JS 오류 0. 스크린샷은 `evidence/i18n-preview/`.',
+            '소스에 화면용 한글 리터럴 0(UI/앱 JS, C#·Kotlin·NSIS는 주석 제외 스캔).',
+          ],
+        },
+        {
+          title: '미완 · 다음 단계',
+          items: [
+            '`.NET SDK·JDK·Android SDK·makensis`가 없는 컨테이너라 6종 실빌드와 .NET/Android 테스트를 실행하지 못했습니다.',
+            '클래식 WPF 대체 화면과 엔진 일부 문구(트레이·검증·날씨·테마팩·센서 도우미)는 이 버전에서 아직 한국어입니다 — v1.5.0에서 마무리합니다.',
+          ],
+        },
+      ],
+    },
     {
       version: '1.3.0',
       date: '2026-11-28',
@@ -207,6 +304,101 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '1.5.0',
+      date: '2026-11-28',
+      title: 'In-app auto-update · 100% four languages · OBS, Discord and media · sound-reactive themes and haptics',
+      status: 'In development · installers pending upload',
+      summary:
+        'Studio and the tablet and phone apps check for a new version themselves and point to the right file with its SHA-256, while the last Korean-only screens are finished in all four languages. OBS, Discord and Windows media become live tiles, themes move with the sound of the PC, and taps get haptic feedback. These items come from the v1.5.0 brief; build and device verification results are recorded in the test report at release time.',
+      groups: [
+        {
+          title: 'In-app auto-update',
+          items: [
+            'Studio and the tablet and phone apps ask `https://tray-control-deck.pages.dev/api/version` and show a banner or modal when a newer version exists.',
+            'The answer names the right file per build — Korean or English, Windows, tablet or phone — with its SHA-256, so the app can verify the download before showing install guidance.',
+            'Offline, or when the API does not answer, nothing is shown: a failed check never blocks the app.',
+            'When a file does not exist yet the API answers `status: pending` and points at the releases page — no direct link or guessed hash is ever made up.',
+          ],
+        },
+        {
+          title: '100% four languages (ko · en · ja · zh-CN)',
+          items: [
+            'Every Korean-only area listed in `docs/KNOWN_LIMITATIONS.md` is translated: tray menu and balloon notifications, profile validation errors, weather descriptions, theme pack errors, sensor helper messages, the classic WPF fallback screens and Android connection diagnostics.',
+            'Japanese now distinguishes 接続中 (connecting) from 接続済み (connected).',
+            'New strings are registered in the `i18n/{ko,en,ja,zh-CN}.json` catalogues and the six checks in `scripts/i18n-build.py` and `i18n-check.py` stay green.',
+          ],
+        },
+        {
+          title: 'OBS, Discord and media',
+          items: [
+            'OBS WebSocket v5: read and control the current scene, start/stop streaming and recording, and mute sources from a tile.',
+            'Discord: read the mute and deafen state and change it from a tile.',
+            'Windows media (SMTC): play/pause plus track and artist information bound to tiles and macros.',
+            'The new states and actions are selectable in the Studio editor and the macro flow editor.',
+          ],
+        },
+        {
+          title: 'Sound-reactive themes and haptics',
+          items: [
+            'The Windows engine samples audio level and peak through WASAPI loopback at low latency and streams it over WebSocket, with throttling and an off switch.',
+            'The glow and pulse in `themes/runtime/themefx.js` follow the beat and volume, with intensity control in the theme studio preview.',
+            'Android gives taps, long presses and finished macros haptic feedback (`HapticFeedbackConstants` / `VibrationEffect`), switchable in settings.',
+          ],
+        },
+        {
+          title: 'Build and release',
+          items: [
+            'GitHub Actions builds the Windows (.NET 10 + NSIS) and Android (JDK 17 + SDK 36) releases and produces six installers with `SHA256SUMS.txt`.',
+            'Without signing secrets the CI build falls back to a test signature and says so in the result — it never claims a signed release it did not make.',
+            'Until the files are uploaded the download cards read “pending upload”; after the upload, the next build links them as real downloads.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', note: 'Korean default' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', note: 'English edition' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', note: 'Korean default' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', note: 'English edition' },
+        { name: 'TRAY_Control_Deck_Phone.apk', note: 'Korean default' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', note: 'English edition' },
+      ],
+    },
+    {
+      version: '1.4.0',
+      date: '2026-11-28',
+      title: 'Four languages (ko, en, ja, zh-CN) with a first-run language picker',
+      status: 'Source complete · installers not shipped',
+      summary:
+        'The whole program can now run in Korean, English, Japanese and Chinese, with the language chosen in the installer and on first run. The 1,395-key catalogues are aligned across four languages and the rendering checks pass, but this environment has no build toolchain or signing key, so the six installers were not produced — they ship with the v1.5.0 release.',
+      groups: [
+        {
+          title: 'Languages',
+          items: [
+            'Four UI languages: Korean (ko), English (en), Japanese (ja) and Chinese (zh-CN). The files live in `i18n/{ko,en,ja,zh-CN}.json`.',
+            'Language order: the language the user picked → the OS language (Windows UI language / Android system locale) → English.',
+            'The language is chosen in the NSIS installer and on first run, and can be changed any time in Studio settings and the tablet and phone settings.',
+            'The Korean and English builds are the same app — same package ID, signing key and versionCode — so either installs over the other; only the default language differs.',
+            'Dates, times and numbers follow the chosen language (`ko-KR` hard-coding removed), and buttons and chips were widened so longer English labels do not overflow.',
+          ],
+        },
+        {
+          title: 'What was verified',
+          items: [
+            '1,395 keys × 4 languages: keys, placeholders and plurals match, zero untranslated strings — `i18n-check.py` PASS.',
+            'The 13 Studio HTML screens and four tablet and phone screens were rendered in headless Chromium in en/ja/zh-CN: zero Korean characters in the DOM, zero JS errors. Screenshots in `evidence/i18n-preview/`.',
+            'Zero Korean UI literals left in source (UI and app JS; C#, Kotlin and NSIS scanned with comments excluded).',
+          ],
+        },
+        {
+          title: 'Not finished · next',
+          items: [
+            'The container has no .NET SDK, JDK, Android SDK or makensis, so the six real builds and the .NET/Android test suites were not run.',
+            'The classic WPF fallback screens and some engine strings (tray, validation, weather, theme packs, sensor helper) are still Korean in this version — finished in v1.5.0.',
+          ],
+        },
+      ],
+    },
     {
       version: '1.3.0',
       date: '2026-11-28',

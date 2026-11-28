@@ -22,9 +22,9 @@ deployed on Cloudflare Pages (free plan), with Cloudflare Pages Functions provid
 
 | Path | Contents |
 |---|---|
-| `/`, `/en/` | Landing page: hero, features, how it works, security summary, theme showcase, three installers, FAQ |
+| `/`, `/en/` | Landing page: hero, features, how it works, security summary, theme showcase, six installers, FAQ |
 | `/themes`, `/en/themes` | **Theme store** — 36 built-in themes rendered on the real animation engine, search/filters, live preview modal, upload and a visual builder |
-| `/downloads`, `/en/downloads` | The three download targets (Windows setup, tablet APK, phone APK) with previews, requirements and the current GitHub Releases state |
+| `/downloads`, `/en/downloads` | Six installers (Windows, tablet and phone × Korean/English edition) with previews, requirements, per-edition SHA-256 and the current GitHub Releases state |
 | `/docs`, `/changelog`, `/open-source`, `/privacy`, `/404` | Documentation, changelog, open-source/licence, privacy, error page (KO + EN) |
 | `/api/themes`, `/api/themes/:id`, `/api/themes/:id/download` | Theme store API (Pages Functions) |
 
@@ -164,24 +164,40 @@ The build never fails when the body is missing: icons and showcase themes fall b
 
 ## 4. Downloads
 
-Three targets are defined in `src/lib/downloads.ts` and resolved against GitHub Releases at build time.
+Six installers — three platforms × two editions — are defined in `src/lib/downloads.ts` and resolved
+against GitHub Releases at build time. Korean and English builds are the same app (same package ID,
+signing key and `versionCode`), so either installs over the other; only the default language differs.
 
-| Target | Expected asset in the release | Requires |
-|---|---|---|
-| Windows 11 setup | `TRAY_Control_Deck_Setup.exe` | Windows 11 x64 (Windows 10 1903+) |
-| Android tablet | `TRAY_Control_Deck_Tablet.apk` (also accepts `TRAY_Control_Deck.apk`, `*tablet*.apk`) | Android 10+ (API 29–36) tablet |
-| Android phone | `TRAY_Control_Deck_Phone.apk` | Android 10+, portrait, installs beside the tablet app |
+| Platform | Korean default | English edition | Requires |
+|---|---|---|---|
+| Windows 11 setup | `TRAY_Control_Deck_Setup.exe` | `TRAY_Control_Deck_Setup_EN.exe` | Windows 11 x64 (Windows 10 1903+) |
+| Android tablet | `TRAY_Control_Deck_Tablet.apk` (also accepts `TRAY_Control_Deck.apk`) | `TRAY_Control_Deck_Tablet_EN.apk` | Android 10+ (API 29–36) tablet |
+| Android phone | `TRAY_Control_Deck_Phone.apk` | `TRAY_Control_Deck_Phone_EN.apk` | Android 10+, portrait, installs beside the tablet app |
 
-**Current state (2026-11-28): v1.3.0 is live.** <https://github.com/traydev0328/tray-control-deck/releases/tag/v1.3.0>
-carries all three files plus `SHA256SUMS.txt`. The page shows the real download buttons with size and
-SHA-256 (first 12 characters on the card, full value in the *Verify the hash* table). The verified v1.3.0
-facts also live in `functions/_lib/release.ts` — the same module that backs `GET /api/version` — so a
-failed GitHub lookup at build time falls back to that snapshot instead of showing *업로드 대기*.
+**Current state (2026-11-28): v1.3.0 is the newest published release.**
+<https://github.com/traydev0328/tray-control-deck/releases/tag/v1.3.0> carries the three Korean
+installers plus `SHA256SUMS.txt`; those cards show real download buttons with size and SHA-256.
+v1.4.0 (four languages) was finished in source only, and **v1.5.0 has no GitHub Release yet**, so its
+six files render as *업로드 대기* — the page never links to a file that does not exist.
+
+`functions/_lib/release.ts` is the single source of truth: `PRODUCT_RELEASE` (v1.5.0 — expected asset
+names, versionCode, languages; no size or hash until the files exist) and `PUBLISHED_RELEASE` (v1.3.0 —
+verified size and SHA-256), which also keeps a failed GitHub lookup at build time from showing
+*업로드 대기* for files that are in fact published.
 
 **Activation is automatic.** `resolveTargets()` searches every published (non-draft) release for the
-expected name first, then the aliases, newest version first. As soon as the three assets are attached
-to a release, the next build turns each card into a real download (with size and SHA-256 when GitHub
+expected name first, then the aliases, newest version first. As soon as the six assets are attached to
+a release, the next build turns each edition row into a real download (with size and SHA-256 when GitHub
 provides a digest). No code change and no env var is needed; `/downloads` refreshes on the next deploy.
+
+`GET /api/version` (see `functions/api/version.ts`) resolves the same facts **at request time** from the
+GitHub API with a five-minute cache, so the in-app updater sees a new release without waiting for a site
+rebuild. It answers `schemaVersion: 3`, `version` (the newest version that has installers), `releaseStatus`,
+`productVersion` (v1.5.0 and its `pending_upload`/`partial`/`published` state), `languages`, and six
+`targets` (`windows`, `tablet`, `phone`, plus `-en`) each with `status`, `version`, `fileName`, `size`,
+`sha256`, `downloadUrl` and `updateMode` (`in_place` / `separate_app`). A target with `status: pending`
+reports `size: null`, `sha256: null` and points `downloadUrl` at the releases page — no guessed hash and
+no fake direct link. `Access-Control-Allow-Origin: *`.
 
 ## 5. Commands
 
@@ -196,12 +212,8 @@ node tests/serve.mjs 4322 &                    # static server (no Functions)
 node tests/verify.mjs  https://…               # 16 pages × 1280/360: console, overflow, links, i18n
 node tests/a11y.mjs                            # axe-core, 11 pages × 2 viewports
 node tests/themes-ui.mjs                       # theme store: SSR cards, canvas cap, tag chips, copy-link, modals
-node tests/api.mjs     https://…               # 41 API checks incl. /api/version and upload → list → download
-node tests/downloads.mjs https://…             # downloads the three files and compares size + SHA-256
-
-`GET /api/version` (see `functions/api/version.ts`) returns the latest version, release date,
-`releaseNotesUrl` and, per target, `downloadUrl` · `size` · `sha256` · `updateMode`
-(`in_place` / `separate_app`) with `Access-Control-Allow-Origin: *`.
+node tests/api.mjs     https://…               # 46 API checks incl. /api/version (schema 3, 6 targets) and upload → list → download
+node tests/downloads.mjs https://…             # downloads every available installer and compares size + SHA-256
 
 wrangler pages dev dist --kv THEMES_KV --port 8788   # Functions + local KV
 ```

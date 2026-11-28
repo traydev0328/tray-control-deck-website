@@ -423,7 +423,8 @@ export function zipStore(files: { name: string; data: Uint8Array }[]): Uint8Arra
 }
 
 async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  // TS 5.9 의 Uint8Array<ArrayBufferLike> 와 BlobPart 타입 불일치를 피하려고 뷰를 그대로 넘긴다.
+  const stream = new Blob([data as unknown as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 

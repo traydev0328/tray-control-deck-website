@@ -1,23 +1,47 @@
 /**
- * GET /api/version — 실행 중인 앱이 최신 버전을 확인하는 경량 JSON (Cloudflare Pages Functions).
+ * GET /api/version — 실행 중인 앱이 최신 버전을 확인하고 설치 파일을 받아 가는 경량 JSON.
+ * (Cloudflare Pages Functions)
  *
- * 응답(약 1.5 KB)
+ * 응답(schemaVersion 3, 약 2 KB)
  * {
- *   ok, product, version, tag, releasedAt, releaseNotesUrl, releaseUrl, changelogUrl, schemaVersion,
- *   targets: [{ id, appName, platform, packageId, updateMode, version, fileName, size, sizeLabel,
- *               sha256, downloadUrl }],
- *   checksums: { fileName, size, sha256, downloadUrl }
+ *   ok, schemaVersion, product,
+ *   version, tag, releasedAt, publishedAt,          ← 지금 실제로 내려받을 수 있는 최신 배포본
+ *   releaseStatus: 'published' | 'partial' | 'pending_upload',
+ *   releaseUrl, releaseNotesUrl, changelogUrl, repositoryUrl,
+ *   languages: ['ko','en','ja','zh-CN'],
+ *   product: { version:'1.5.0', tag:'v1.5.0', status, releaseUrl, expectedAssets:[…] },  ← 사이트가 문서화한 제품 버전
+ *   latestPublished: { version, tag, publishedAt, releaseUrl } | null,
+ *   targets: [{ id, platform, platformName, edition, language, appName, packageId, updateMode,
+ *               status:'available'|'pending', version, fileName, size, sizeLabel, sha256,
+ *               downloadUrl, releaseUrl }]      ← 3 플랫폼 × 2 에디션 = 6개
+ *   checksums: { fileName, size, sha256, downloadUrl } | null
  * }
+ *
+ * 정직성 규칙
+ * - 자산이 GitHub Release 에 없으면 `downloadUrl` 은 **Releases 페이지**이고 `size`·`sha256` 은 null,
+ *   `status` 는 `pending` 이다. 존재하지 않는 파일의 직링크·추정 해시를 만들지 않는다.
+ * - 자산이 있으면 GitHub 자산의 실제 URL·크기·digest 를 그대로 쓴다.
+ * - 값은 요청 시점에 GitHub API 에서 확인한다(5분 캐시). 그래서 v1.5.0 설치 파일이 나중에
+ *   업로드되어도 홈페이지를 다시 빌드하지 않고 이 API 가 새 URL·SHA-256 을 돌려준다.
+ *   네트워크·API 가 실패하면 `functions/_lib/release.ts` 의 확인된 v1.3.0 사실로 대체하고
+ *   `source` 필드에 그 사실을 적는다.
  *
  * - updateMode: `in_place`(설정·페어링 유지한 채 덮어쓰기) / `separate_app`(별도 앱, 별도 페어링)
  * - CORS `*`: 어떤 출처의 앱도 읽을 수 있다. 쓰기 동작은 없다(GET·HEAD·OPTIONS 만).
- * - 값은 `functions/_lib/release.ts` 한 곳에서만 관리한다(빌드 시 GitHub 자산 digest 로 확인).
  */
 import {
-  LATEST_RELEASE,
+  API_RELEASES_URL,
+  EDITIONS,
+  EDITION_ORDER,
+  PLATFORMS,
+  PRODUCT_RELEASE,
+  PUBLISHED_RELEASE,
+  RELEASES_URL,
   REPO_URL,
   TARGET_ORDER,
   assetUrl,
+  expectedAssetName,
+  type Edition,
   type TargetId,
 } from '../_lib/release';
 
@@ -27,6 +51,169 @@ const CORS = {
   'access-control-allow-headers': 'content-type, if-none-match',
   'access-control-max-age': '86400',
 };
+
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface GhAsset {
+  name?: string;
+  size?: number;
+  browser_download_url?: string;
+  digest?: string;
+}
+
+interface GhRelease {
+  tag_name?: string;
+  name?: string;
+  published_at?: string;
+  html_url?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  assets?: GhAsset[];
+}
+
+interface AssetFact {
+  name: string;
+  size: number;
+  url: string;
+  sha256: string | null;
+}
+
+interface ReleaseFact {
+  tag: string;
+  version: string;
+  publishedAt: string;
+  url: string;
+  assets: AssetFact[];
+}
+
+let cache: { at: number; value: ReleaseFact[] | null } = { at: 0, value: null };
+
+function versionParts(tag: string): number[] {
+  return tag
+    .replace(/^v/i, '')
+    .split(/[.+-]/)
+    .map((part) => Number.parseInt(part, 10))
+    .map((value) => (Number.isFinite(value) ? value : 0));
+}
+
+function compareVersion(a: string, b: string): number {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const diff = (left[index] ?? 0) - (right[index] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+function normalize(release: GhRelease): ReleaseFact | null {
+  const tag = (release.tag_name ?? '').trim();
+  if (!tag) return null;
+  const assets: AssetFact[] = (release.assets ?? [])
+    .filter((asset) => asset.name && asset.browser_download_url)
+    .map((asset) => ({
+      name: asset.name as string,
+      size: asset.size ?? 0,
+      url: asset.browser_download_url as string,
+      sha256: asset.digest && /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7).toLowerCase() : null,
+    }));
+  return {
+    tag,
+    version: tag.replace(/^v/i, ''),
+    publishedAt: release.published_at ?? '',
+    url: release.html_url ?? `${REPO_URL}/releases/tag/${tag}`,
+    assets,
+  };
+}
+
+/** GitHub Releases 를 읽는다. 실패하면 null(정적 사실로 대체). */
+async function loadReleases(): Promise<ReleaseFact[] | null> {
+  const now = Date.now();
+  if (cache.value && now - cache.at < CACHE_TTL_MS) return cache.value;
+
+  try {
+    const response = await fetch(`${API_RELEASES_URL}?per_page=20`, {
+      headers: {
+        accept: 'application/vnd.github+json',
+        'user-agent': 'tray-control-deck-version-api',
+        'x-github-api-version': '2022-11-28',
+      },
+      // GitHub 이 느릴 때 앱의 업데이트 확인이 멈추지 않도록 짧게 끊는다.
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!response.ok) return cache.value;
+    const payload = (await response.json()) as GhRelease[];
+    if (!Array.isArray(payload)) return cache.value;
+    const facts = payload
+      .filter((release) => !release.draft)
+      .map(normalize)
+      .filter((release): release is ReleaseFact => release !== null)
+      .sort((a, b) => compareVersion(b.tag, a.tag));
+    cache = { at: now, value: facts };
+    return facts;
+  } catch {
+    return cache.value;
+  }
+}
+
+/** 확인된 v1.3.0 사실로 만든 오프라인 기준선. */
+function fallbackReleases(): ReleaseFact[] {
+  return [
+    {
+      tag: PUBLISHED_RELEASE.tag,
+      version: PUBLISHED_RELEASE.version,
+      publishedAt: PUBLISHED_RELEASE.publishedAt,
+      url: PUBLISHED_RELEASE.releaseUrl,
+      assets: [
+        ...TARGET_ORDER.map((id) => ({
+          name: PUBLISHED_RELEASE.assets[id].name,
+          size: PUBLISHED_RELEASE.assets[id].size,
+          url: assetUrl(PUBLISHED_RELEASE.assets[id].name, PUBLISHED_RELEASE.tag),
+          sha256: PUBLISHED_RELEASE.assets[id].sha256 as string | null,
+        })),
+        {
+          name: PUBLISHED_RELEASE.checksums.name,
+          size: PUBLISHED_RELEASE.checksums.size,
+          url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
+          sha256: PUBLISHED_RELEASE.checksums.sha256 as string | null,
+        },
+      ],
+    },
+  ];
+}
+
+const ALIASES: Record<string, RegExp[]> = {
+  'windows-ko': [/setup(?!_en)\.exe$/i],
+  'windows-en': [/setup[_-]?en\.exe$/i],
+  'tablet-ko': [/tablet(?!_en)\.apk$/i, /^TRAY_Control_Deck\.apk$/i],
+  'tablet-en': [/tablet[_-]?en\.apk$/i],
+  'phone-ko': [/phone(?!_en)\.apk$/i, /deck[_-]?phone(?!_en)\.apk$/i],
+  'phone-en': [/phone[_-]?en\.apk$/i],
+};
+
+function findAsset(release: ReleaseFact, platform: TargetId, edition: Edition): AssetFact | null {
+  const expected = expectedAssetName(platform, edition).toLowerCase();
+  const exact = release.assets.find((asset) => asset.name.toLowerCase() === expected);
+  if (exact) return exact;
+  for (const pattern of ALIASES[`${platform}-${edition}`] ?? []) {
+    const match = release.assets.find((asset) => pattern.test(asset.name));
+    if (match) return match;
+  }
+  return null;
+}
+
+function productIn(releases: ReleaseFact[]): ReleaseFact | null {
+  return releases.find((release) => release.tag === PRODUCT_RELEASE.tag) ?? null;
+}
+
+/** 자산이 하나라도 있는 가장 높은 버전의 릴리스 = 지금 내려받을 수 있는 배포본. */
+function availableIn(releases: ReleaseFact[]): ReleaseFact | null {
+  return (
+    releases.find((release) =>
+      TARGET_ORDER.some((platform) => EDITION_ORDER.some((edition) => findAsset(release, platform, edition))),
+    ) ?? null
+  );
+}
 
 function sizeLabel(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB'];
@@ -39,55 +226,126 @@ function sizeLabel(bytes: number): string {
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
 
-function targetPayload(id: TargetId) {
-  const fact = LATEST_RELEASE.assets[id];
+function targetPayload(
+  platform: TargetId,
+  edition: (typeof EDITIONS)[number],
+  product: ReleaseFact | null,
+  published: ReleaseFact | null,
+) {
+  const id = edition.id === 'ko' ? platform : `${platform}-en`;
+  const productAsset = product ? findAsset(product, platform, edition.id) : null;
+  const asset = productAsset ?? (published ? findAsset(published, platform, edition.id) : null);
+  const owner = productAsset ? product : asset ? published : null;
+  const fact = PLATFORMS[platform];
+
   return {
     id,
+    platform,
+    platformName: fact.platform,
+    edition: edition.id,
+    language: edition.language,
     appName: fact.appName,
-    platform: fact.platform,
     packageId: fact.packageId,
     updateMode: fact.updateMode,
-    version: LATEST_RELEASE.version,
-    fileName: fact.name,
-    size: fact.size,
-    sizeLabel: sizeLabel(fact.size),
-    sha256: fact.sha256,
-    downloadUrl: assetUrl(fact.name),
+    status: asset ? ('available' as const) : ('pending' as const),
+    version: owner?.version ?? null,
+    fileName: expectedAssetName(platform, edition.id),
+    assetName: asset?.name ?? null,
+    size: asset?.size ?? null,
+    sizeLabel: asset ? sizeLabel(asset.size) : null,
+    sha256: asset?.sha256 ?? null,
+    downloadUrl: asset?.url ?? (product ? product.url : RELEASES_URL),
+    releaseUrl: owner?.url ?? PRODUCT_RELEASE.releaseUrl,
+    publishedAt: owner?.publishedAt ?? null,
   };
 }
 
-function body(request: Request): string {
+async function body(request: Request): Promise<string> {
   const origin = new URL(request.url).origin;
+  const remote = await loadReleases();
+  const releases = remote ?? fallbackReleases();
+  const source = remote ? 'github' : 'static-fallback';
+
+  const product = productIn(releases);
+  const published = availableIn(releases) ?? fallbackReleases()[0];
+
+  const targets = TARGET_ORDER.flatMap((platform) =>
+    EDITIONS.map((edition) => targetPayload(platform, edition, product, published)),
+  );
+  const installers = targets.filter((target) => target.status === 'available').length;
+
+  // 제품 버전(v1.5.0)의 릴리스가 있으면 그 상태를, 없으면 "업로드 대기"로 정직하게 알린다.
+  const productStatus = !product
+    ? ('pending_upload' as const)
+    : installers === 0
+      ? ('pending_upload' as const)
+      : installers < targets.length
+        ? ('partial' as const)
+        : ('published' as const);
+
+  const releaseStatus =
+    installers >= targets.length ? ('published' as const) : installers > 0 ? ('partial' as const) : ('pending_upload' as const);
+
+  const checksumAssets = published?.assets.filter((asset) => /^SHA256SUMS.*\.txt$/i.test(asset.name)) ?? [];
+  const checksum = checksumAssets[0] ?? null;
+
   return JSON.stringify({
     ok: true,
-    schemaVersion: 1,
-    product: LATEST_RELEASE.product,
-    version: LATEST_RELEASE.version,
-    tag: LATEST_RELEASE.tag,
-    releasedAt: LATEST_RELEASE.releasedAt,
-    publishedAt: LATEST_RELEASE.publishedAt,
-    releaseUrl: LATEST_RELEASE.releaseUrl,
-    releaseNotesUrl: LATEST_RELEASE.releaseUrl,
+    schemaVersion: 3,
+    product: PRODUCT_RELEASE.product,
+    // 지금 내려받을 수 있는 최신 배포본(설치 파일이 있는 가장 높은 버전).
+    // v1.5.0 릴리스가 아직 없으면 v1.3.0 이며, 제품 버전은 아래 productVersion 에 따로 적는다.
+    version: published?.version ?? PUBLISHED_RELEASE.version,
+    tag: published?.tag ?? PUBLISHED_RELEASE.tag,
+    releasedAt: (published?.publishedAt || PUBLISHED_RELEASE.publishedAt).slice(0, 10),
+    publishedAt: published?.publishedAt || PUBLISHED_RELEASE.publishedAt,
+    releaseStatus,
+    releaseUrl: published?.url ?? RELEASES_URL,
+    releaseNotesUrl: published?.url ?? RELEASES_URL,
     changelogUrl: `${origin}/changelog`,
     repositoryUrl: REPO_URL,
-    targets: TARGET_ORDER.map(targetPayload),
-    checksums: {
-      fileName: LATEST_RELEASE.checksums.name,
-      size: LATEST_RELEASE.checksums.size,
-      sha256: LATEST_RELEASE.checksums.sha256,
-      downloadUrl: assetUrl(LATEST_RELEASE.checksums.name),
+    languages: PRODUCT_RELEASE.languages,
+    source,
+    /** 사이트가 문서화한 제품 버전 — 릴리스 게시 전이면 pending_upload. */
+    productVersion: {
+      version: PRODUCT_RELEASE.version,
+      tag: PRODUCT_RELEASE.tag,
+      status: productStatus,
+      releaseUrl: product?.url ?? PRODUCT_RELEASE.releaseUrl,
+      androidVersionCode: PRODUCT_RELEASE.androidVersionCode,
+      expectedAssets: TARGET_ORDER.flatMap((platform) =>
+        EDITIONS.map((edition) => expectedAssetName(platform, edition.id)),
+      ),
     },
+    latestPublished: published
+      ? {
+          version: published.version,
+          tag: published.tag,
+          publishedAt: published.publishedAt,
+          releaseUrl: published.url,
+        } : null,
+    targets,
+    checksums: checksum
+      ? {
+          fileName: checksum.name,
+          size: checksum.size,
+          sha256: checksum.sha256,
+          downloadUrl: checksum.url,
+        } : null,
+    notes:
+      'targets[].status=available 이면 downloadUrl·sha256 이 실제 파일이다. status=pending 이면 파일이 아직 GitHub Release 에 없으므로 downloadUrl 은 릴리스 페이지이고 size·sha256 은 null 이다.',
   });
 }
 
-export async function onRequestGet(context: { request: Request }): Promise<Response> {
+async function onRequestGet(context: { request: Request }): Promise<Response> {
   const { request } = context;
-  const payload = body(request);
+  const payload = await body(request);
+  const parsed = JSON.parse(payload) as { version: string; releaseStatus: string };
   const headers = {
     ...CORS,
     'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'public, max-age=300, s-maxage=300',
-    etag: `W/"v-${LATEST_RELEASE.version}"`,
+    'cache-control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+    etag: `W/"v-${parsed.version}-${parsed.releaseStatus}"`,
     'x-content-type-options': 'nosniff',
   };
 
@@ -97,7 +355,7 @@ export async function onRequestGet(context: { request: Request }): Promise<Respo
   return new Response(request.method === 'HEAD' ? null : payload, { status: 200, headers });
 }
 
-export async function onRequestOptions(): Promise<Response> {
+async function onRequestOptions(): Promise<Response> {
   return new Response(null, { status: 204, headers: CORS });
 }
 
