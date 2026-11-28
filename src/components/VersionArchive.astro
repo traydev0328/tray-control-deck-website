@@ -1331,6 +1331,28 @@ const expectedCount = INSTALLER_COUNT;
     .ver__source-actions {
       justify-content: flex-start;
     }
+
+    /* 게시 예정 파일: 이름이 줄 전체를 쓰고, 설명은 그 아래로 — 파일 이름이 토막 나지 않게 */
+    .ver__planned li {
+      display: grid;
+      grid-template-columns: 14px minmax(0, 1fr);
+      align-items: start;
+      gap: 2px 8px;
+    }
+
+    .ver__planned li :global(svg) {
+      margin-top: 3px;
+      grid-row: 1 / 3;
+    }
+
+    .ver__planned code {
+      grid-column: 2;
+    }
+
+    .ver__planned li > span:not(.ver__empty-line) {
+      grid-column: 2;
+      font-size: 0.68rem;
+    }
   }
 
   @media (max-width: 520px) {
