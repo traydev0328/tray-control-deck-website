@@ -10,12 +10,15 @@ import ThemeShowcase from '../../components/ThemeShowcase.astro';
 import DownloadCta from '../../components/DownloadCta.astro';
 import Faq from '../../components/Faq.astro';
 import { SITE_DESCRIPTION_EN, SITE_NAME, SITE_URL } from '../../lib/site';
-import { findAndroidAsset, findWindowsAsset, getReleases } from '../../lib/releases';
+import { getReleases } from '../../lib/releases';
+import { pinnedRelease, resolveTargets } from '../../lib/downloads';
 
 const releases = await getReleases();
-const latestRelease = releases?.[0] ?? null;
-const winAsset = latestRelease ? findWindowsAsset(latestRelease) : null;
-const apkAsset = latestRelease ? findAndroidAsset(latestRelease) : null;
+// Fall back to the verified v1.3.0 snapshot when the GitHub lookup fails.
+const latestRelease = releases?.[0] ?? pinnedRelease();
+const downloadUrls = resolveTargets(releases)
+  .filter((entry) => entry.state === 'ready')
+  .map((entry) => entry.url);
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -37,11 +40,11 @@ const jsonLd = {
     name: 'TRAY',
     url: SITE_URL,
   },
-  ...(latestRelease && (winAsset || apkAsset)
+  ...(downloadUrls.length > 0
     ? {
         softwareVersion: latestRelease.version,
         datePublished: latestRelease.publishedAt,
-        downloadUrl: [winAsset?.url, apkAsset?.url].filter(Boolean),
+        downloadUrl: downloadUrls,
       }
     : {}),
 };

@@ -10,6 +10,7 @@
  *   3) POST /api/themes — JSON 업로드 → 목록 반영 → 다운로드 왕복
  *   4) POST /api/themes — .traytheme(ZIP) 업로드
  *   5) 거부 경로 — 잘못된 색/ID(400), 중복 ID(409)
+ *   6) GET /api/version — v1.3.0 메타데이터·다운로드 URL·updateMode·CORS·ETag
  *
  * 테스트로 만든 커뮤니티 테마 ID 를 출력하므로, 라이브에서는 KV 에서 지운다.
  * (기본값은 정리까지 하지 않는다 — 쓰기 권한이 있는 도구가 따로 있기 때문.)
@@ -226,6 +227,55 @@ const badId = await fetch(`${BASE}/api/themes`, {
   body: JSON.stringify(theme('bad id with spaces')),
 });
 check('잘못된 themeId → 400', badId.status === 400, `status ${badId.status}`);
+
+/* 6 ─ 버전 API (업데이트 패치) */
+const versionResponse = await fetch(`${BASE}/api/version`);
+const versionBody = await versionResponse.json().catch(() => ({}));
+const versionTargets = Array.isArray(versionBody.targets) ? versionBody.targets : [];
+const byId = Object.fromEntries(versionTargets.map((entry) => [entry.id, entry]));
+
+check('GET /api/version 200', versionResponse.status === 200, `status ${versionResponse.status}`);
+check('버전 API CORS 허용', versionResponse.headers.get('access-control-allow-origin') === '*', versionResponse.headers.get('access-control-allow-origin') ?? '없음');
+check('버전 API JSON', (versionResponse.headers.get('content-type') ?? '').includes('application/json'), versionResponse.headers.get('content-type') ?? '');
+check('최신 버전 1.3.0', versionBody.version === '1.3.0' && versionBody.tag === 'v1.3.0', `${versionBody.version} / ${versionBody.tag}`);
+check('출시일 2026-11-28', versionBody.releasedAt === '2026-11-28', String(versionBody.releasedAt));
+check('releaseNotesUrl', /\/releases\/tag\/v1\.3\.0$/.test(versionBody.releaseNotesUrl ?? ''), versionBody.releaseNotesUrl ?? '');
+check('대상 3개', versionTargets.length === 3, String(versionTargets.length));
+check(
+  '세 대상 필드',
+  ['windows', 'tablet', 'phone'].every((id) =>
+    ['downloadUrl', 'size', 'sha256', 'updateMode'].every((key) => byId[id] && key in byId[id]),
+  ),
+  versionTargets.map((entry) => entry.id).join(','),
+);
+check('Windows 덮어쓰기', byId.windows?.updateMode === 'in_place', String(byId.windows?.updateMode));
+check('태블릿 덮어쓰기', byId.tablet?.updateMode === 'in_place', String(byId.tablet?.updateMode));
+check('폰 별도 앱', byId.phone?.updateMode === 'separate_app', String(byId.phone?.updateMode));
+check(
+  'Windows 자산 URL·크기·해시',
+  byId.windows?.downloadUrl === 'https://github.com/traydev0328/tray-control-deck/releases/download/v1.3.0/TRAY_Control_Deck_Setup.exe' &&
+    byId.windows?.size === 66040442 &&
+    byId.windows?.sha256 === 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708',
+  `${byId.windows?.size} ${String(byId.windows?.sha256).slice(0, 12)}`,
+);
+check(
+  '태블릿·폰 해시',
+  byId.tablet?.sha256 === 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' &&
+    byId.phone?.sha256 === '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138',
+  `${String(byId.tablet?.sha256).slice(0, 8)} / ${String(byId.phone?.sha256).slice(0, 8)}`,
+);
+
+const versionEtag = versionResponse.headers.get('etag');
+if (versionEtag) {
+  const cachedVersion = await fetch(`${BASE}/api/version`, { headers: { 'if-none-match': versionEtag } });
+  check('버전 API If-None-Match → 304', cachedVersion.status === 304, `status ${cachedVersion.status}`);
+}
+
+const versionHead = await fetch(`${BASE}/api/version`, { method: 'HEAD' });
+check('버전 API HEAD 200', versionHead.status === 200, `status ${versionHead.status}`);
+
+const versionPost = await fetch(`${BASE}/api/version`, { method: 'POST' });
+check('버전 API POST → 405', versionPost.status === 405, `status ${versionPost.status}`);
 
 /* 결과 */
 console.log(`\n${results.length - failures}/${results.length} passed\n`);

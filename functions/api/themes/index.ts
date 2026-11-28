@@ -1,7 +1,7 @@
 /**
  * /api/themes — theme store collection endpoint (Cloudflare Pages Functions, free plan).
  *
- *   GET  → lightweight catalogue: built-in themes (body v1.2.0) + community themes (KV)
+ *   GET  → lightweight catalogue: built-in themes (body v1.3.0) + community themes (KV)
  *   POST → upload one theme: `.traytheme` (ZIP) or ThemeDef `.json`
  *
  * Only the free THEMES_KV namespace is used. See functions/_lib/themes.ts.

@@ -35,7 +35,7 @@ The old `/download` path redirects to `/downloads` (301, see `public/_redirects`
 ### 2.1 Architecture
 
 ```
-body v1.2.0  themes/builtin/*.json ─┐
+body v1.3.0  themes/builtin/*.json ─┐
              themes/runtime/themefx.js|css ─┤ scripts/sync-runtime.mjs
              themes/schema/theme.schema.json ┘
         │
@@ -146,10 +146,10 @@ entries over 256 KiB, archives over 128 entries, and archives over 1 MiB.
 `node themes/tools/bundle.mjs`, and the site picks it up on the next `pnpm build`.
 The schema is downloadable at `/theme-runtime/theme.schema.json`.
 
-## 3. Body v1.2.0 sync
+## 3. Body v1.3.0 sync
 
 `scripts/sync-runtime.mjs` looks for the body in this order: `TRAY_CONTROL_DECK_DIR`,
-`../source-v1.2.0/TRAY-CONTROL-DECK`, `../source/TRAY-CONTROL-DECK`, `../tray-control-deck`, `..`.
+`../source-v1.3.0/TRAY-CONTROL-DECK`, `../source-v1.2.0/TRAY-CONTROL-DECK`, `../source/TRAY-CONTROL-DECK`, `../tray-control-deck`, `..`.
 
 | Body file | Destination |
 |---|---|
@@ -172,11 +172,11 @@ Three targets are defined in `src/lib/downloads.ts` and resolved against GitHub 
 | Android tablet | `TRAY_Control_Deck_Tablet.apk` (also accepts `TRAY_Control_Deck.apk`, `*tablet*.apk`) | Android 10+ (API 29–36) tablet |
 | Android phone | `TRAY_Control_Deck_Phone.apk` | Android 10+, portrait, installs beside the tablet app |
 
-**Current state (2026-11-28): v1.3.0 in preparation.** The v1.2.0 release is public but carries no
-`.exe` or `.apk` yet on <https://github.com/traydev0328/tray-control-deck/releases>. The page therefore
-shows the exact asset names with an *업로드 대기 / Pending upload* chip and links to GitHub Releases —
-it never renders a download button for a file that does not exist. There is no version constant to
-edit: when the v1.3.0 release gets its assets, the next build picks them up.
+**Current state (2026-11-28): v1.3.0 is live.** <https://github.com/traydev0328/tray-control-deck/releases/tag/v1.3.0>
+carries all three files plus `SHA256SUMS.txt`. The page shows the real download buttons with size and
+SHA-256 (first 12 characters on the card, full value in the *Verify the hash* table). The verified v1.3.0
+facts also live in `functions/_lib/release.ts` — the same module that backs `GET /api/version` — so a
+failed GitHub lookup at build time falls back to that snapshot instead of showing *업로드 대기*.
 
 **Activation is automatic.** `resolveTargets()` searches every published (non-draft) release for the
 expected name first, then the aliases, newest version first. As soon as the three assets are attached
@@ -196,7 +196,12 @@ node tests/serve.mjs 4322 &                    # static server (no Functions)
 node tests/verify.mjs  https://…               # 16 pages × 1280/360: console, overflow, links, i18n
 node tests/a11y.mjs                            # axe-core, 11 pages × 2 viewports
 node tests/themes-ui.mjs                       # theme store: SSR cards, canvas cap, tag chips, copy-link, modals
-node tests/api.mjs     https://…               # 25 API checks incl. upload → list → download round trip
+node tests/api.mjs     https://…               # 41 API checks incl. /api/version and upload → list → download
+node tests/downloads.mjs https://…             # downloads the three files and compares size + SHA-256
+
+`GET /api/version` (see `functions/api/version.ts`) returns the latest version, release date,
+`releaseNotesUrl` and, per target, `downloadUrl` · `size` · `sha256` · `updateMode`
+(`in_place` / `separate_app`) with `Access-Control-Allow-Origin: *`.
 
 wrangler pages dev dist --kv THEMES_KV --port 8788   # Functions + local KV
 ```

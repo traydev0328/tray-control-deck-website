@@ -29,8 +29,96 @@ const ko: ChangelogContent = {
   lead: '버전별 변경과 설계 결정(ADR). 검증하지 않은 동작은 완료로 적지 않습니다.',
   releasesLabel: '릴리스',
   adrLabel: '설계 결정 기록 (ADR)',
-  artifactsLabel: 'v1.1.0 빌드 체크섬',
+  artifactsLabel: 'SHA-256 체크섬',
   releases: [
+    {
+      version: '1.3.0',
+      date: '2026-11-28',
+      title: '테마 스튜디오 · 위젯 5종 · 성능 안전장치',
+      summary:
+        'Studio에 36종 갤러리의 테마 스튜디오와 매크로 비주얼 편집기를 넣고, 태블릿·폰에 위젯 타일 5종과 3D 틸트·컨페티 같은 애니메이션, FPS 기반 자동 성능 조절을 더했습니다.',
+      groups: [
+        {
+          title: 'Studio (PC)',
+          items: [
+            '테마 스튜디오: 36종 갤러리(마우스를 올리면 실제 애니메이션), 검색·태그 필터, 배경 효과 24종·팔레트 8색·오버레이·배경 이미지/영상, 색상 11개, 타일 재질 9종·모양 5종, 글꼴 6종, 터치 효과 8종·대기 모션 6종·페이지 전환 8종을 편집합니다.',
+            '랜덤 생성, JSON 직접 편집, 복제, `.traytheme` 가져오기·내보내기와 현재 페이지·모든 페이지·대기 화면 적용을 지원하고, 미리보기는 태블릿과 같은 엔진입니다.',
+            '편집기 도구: 그라디언트·테두리·아이콘 크기·라벨 위치·배지, 활성 상태 스타일, 여러 타일 일괄 편집, 스타일 복사/붙여넣기, 편집 기록, 폰 미리보기.',
+            '새 타일(타이머·메모·날씨·달력·사진 슬라이드)과 설정 › 날씨(Open-Meteo, 켠 경우에만 약 1km로 반올림한 좌표 전송).',
+          ],
+        },
+        {
+          title: '태블릿 / 폰 앱',
+          items: [
+            '위젯 타일 5종(타이머·메모·날씨·달력·사진 슬라이드) — PC가 꺼져 있어도 동작합니다.',
+            '극강 애니메이션: 누른 위치로 기우는 3D 틸트, 길게 누르기 충전 링, 성공 컨페티/실패 글리치, 페이지 스플래시, 자이로 패럴랙스, 대기 화면 시네마틱 전환.',
+            '성능 안전장치: 실제 FPS·그리기 시간을 측정해 최고 → 균형 → 절전 → 정지 화면으로 자동 조절하고, 배터리 15% 이하·과열 시 절전으로 제한합니다. 설정 › 그래픽 품질에서 현재 FPS를 확인합니다.',
+            '태블릿 APK 파일 이름이 `TRAY_Control_Deck_Tablet.apk`로 바뀌었습니다. 패키지(`com.tray.controldeck`)는 그대로라 기존 설치 위에 업데이트됩니다.',
+          ],
+        },
+        {
+          title: '매크로 비주얼 편집기',
+          items: [
+            '단계를 노드로 잇는 플로우차트. 조건의 참/거짓 분기를 나란히 보여 주고 반복·그룹은 컨테이너로 표시합니다.',
+            '끌어다 놓기로 순서와 분기 위치를 바꾸고, 노드 사이 ＋로 원하는 위치에 추가합니다. 복제·삭제 단축키, 확대·축소, 필드 빠른 선택을 지원합니다.',
+            '실행 중인 단계가 실시간으로 빛납니다 — 엔진이 macro.state 이벤트에 현재 단계 ID를 함께 보냅니다.',
+          ],
+        },
+        {
+          title: '수정 · 배포',
+          items: [
+            '기기 연결 해제 사유가 전달되지 않을 수 있던 문제를 고쳤습니다(수신 취소 토큰 분리, CPU 부하 상태 테스트 10회 연속 통과).',
+            'Android 앱이 슬라이드쇼 사진·테마 배경 파일을 “안 쓰는 파일”로 보고 지울 수 있던 문제를 고쳤습니다.',
+            '공식 영상 테마팩 8종(`.traytheme`, 1920×1080 H.264 20초 무한 루프, CC BY 4.0)은 선택 다운로드 항목으로 별도 제공 예정이며 이 릴리스에는 첨부하지 않았습니다.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138' },
+        { name: 'SHA256SUMS.txt', sha: '7a76bb640b13ea495307c0500f208929571261d2f40ee3f108dbb4d2572687e1' },
+      ],
+    },
+    {
+      version: '1.2.0',
+      date: '2026-11-28',
+      title: '테마 엔진 v2 · 오리지널 테마 36종',
+      summary:
+        '폰 전용 APK를 추가하고, 오리지널 테마 36종과 애니메이션 엔진 themefx, `.traytheme` 테마팩을 도입했습니다. 테마 정의와 런타임은 JSON·JS 파일로 공개해 누구나 고칠 수 있습니다.',
+      groups: [
+        {
+          title: '앱',
+          items: [
+            '폰 전용 APK `TRAY_Control_Deck_Phone.apk` 추가 — 패키지 `com.tray.controldeck.phone`, 앱 이름 “TRAY Deck Phone”이라 태블릿 앱과 별도 앱으로 함께 설치되고 페어링도 따로 합니다.',
+            '폰 앱은 세로 고정이며 타일을 3열(가로로 돌리면 5열)로 다시 배치하고 페이지는 위아래로 스크롤됩니다.',
+            '태블릿 APK(`TRAY_Control_Deck.apk`)는 패키지 `com.tray.controldeck` 그대로라 기존 설치 위에 업데이트됩니다.',
+          ],
+        },
+        {
+          title: '테마 36종',
+          items: [
+            '모두 오리지널 디자인이고 `themes/builtin/*.json` 파일 하나가 테마 하나입니다(예: NEON CITY, DIGITAL RAIN, NORTHERN AURORA, SAKURA, MOLTEN CORE, HOLOGRAM, GOLD LUXE, DRAGON FIRE).',
+            '새 기본 프로필의 페이지 테마를 MIDNIGHT GLASS / FUTURISTIC / NEON CITY / DIGITAL RAIN / GAMER PRO / STORM BREAKER로 바꿨습니다. 기존 프로필은 그대로입니다.',
+            '적용할 때 사용 중인 내장 테마의 최신 정의를 리비전에 함께 저장해, 구버전 태블릿도 새 테마를 표시할 수 있습니다.',
+          ],
+        },
+        {
+          title: 'themefx 엔진',
+          items: [
+            '배경 효과 24종(화면에 보이는 페이지만 실행, FPS·해상도 상한, 저전력·과열 시 감속), 터치 효과 8종, 타일 재질 9종, 모양 5종, 대기 모션 6종, 오버레이 6종, 페이지 전환 8종.',
+            '타일 순차 등장, 배경의 터치 반응, 대기 화면에도 테마 효과를 적용합니다.',
+          ],
+        },
+        {
+          title: '테마팩 · 확장',
+          items: [
+            '`.traytheme`는 테마 여러 개와 이미지·영상을 묶은 ZIP입니다. 가져오기·내보내기와 경로 순회·해시·크기·형식 검증을 지원합니다(엔진 IPC `theme.importPack` / `theme.exportPack`).',
+            'JSON Schema와 Theme Lab(브라우저 미리보기)을 제공하고, 모르는 필드는 보존하며 모르는 효과 이름은 경고 후 기본값으로 표시합니다.',
+          ],
+        },
+      ],
+    },
     {
       version: '1.1.0',
       date: '2026-11-28',
@@ -117,8 +205,96 @@ const en: ChangelogContent = {
   lead: 'Changes by version and the architecture decisions (ADRs) behind them. Unverified behaviour is never listed as complete.',
   releasesLabel: 'Releases',
   adrLabel: 'Architecture decision records (ADR)',
-  artifactsLabel: 'v1.1.0 build checksums',
+  artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '1.3.0',
+      date: '2026-11-28',
+      title: 'Theme studio · five widgets · performance guard',
+      summary:
+        'Studio gains a 36-theme studio and a visual macro editor; the tablet and phone apps gain five widget tiles, 3D tilt and confetti animations, and automatic FPS-based performance scaling.',
+      groups: [
+        {
+          title: 'Studio (PC)',
+          items: [
+            'Theme studio: a 36-theme gallery (hover plays the real animation), search and tag filters, 24 backgrounds, 8-colour palettes, overlays, image/video backdrops, 11 colours, 9 tile surfaces, 5 shapes, 6 fonts, 8 press effects, 6 idle motions and 8 page transitions.',
+            'Random generation, direct JSON editing, duplicate, `.traytheme` import/export, and applying to the current page, every page or the ambient screen — with the same engine as the tablet.',
+            'Editor tools: gradient, border, icon size, label position and badges; active-state styles; multi-tile editing; style copy/paste; edit history; phone preview.',
+            'New tile types (timer, memo, weather, calendar, photo slideshow) and Settings › Weather (Open-Meteo; coordinates rounded to about 1 km and sent only when enabled).',
+          ],
+        },
+        {
+          title: 'Tablet / phone app',
+          items: [
+            'Five widget tiles (timer, memo, weather, calendar, photo slideshow) that work while the PC is off.',
+            'Full animation set: 3D tilt toward the touch point, long-press charge ring, confetti on success and glitch on failure, page splash, gyro parallax and a cinematic ambient-screen transition.',
+            'Performance guard: real FPS and draw time drive best → balanced → saver → still, recovering when headroom returns; below 15% battery or on overheat it stays in saver. Settings › Graphics quality shows the current FPS.',
+            'The tablet APK is now `TRAY_Control_Deck_Tablet.apk`. The package (`com.tray.controldeck`) is unchanged, so it updates over an installed build.',
+          ],
+        },
+        {
+          title: 'Visual macro editor',
+          items: [
+            'A flowchart of steps as nodes; condition branches sit side by side and loops/groups become containers.',
+            'Drag to reorder and to move into another branch or loop; add with ＋ between nodes. Duplicate/delete shortcuts, zoom and quick field picking are supported.',
+            'The running step lights up live — the engine now sends the current step ID in macro.state events.',
+          ],
+        },
+        {
+          title: 'Fixes · distribution',
+          items: [
+            'Fixed the device-disconnect reason sometimes being lost (receive cancellation token split; ten consecutive passes under CPU load).',
+            'Fixed the Android app treating slideshow photos and theme backdrop files as unused and deleting them.',
+            'The eight official video theme packs (`.traytheme`, 1920×1080 H.264, 20 s seamless loop, CC BY 4.0) are an optional download that ships separately — they are not attached to this release.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138' },
+        { name: 'SHA256SUMS.txt', sha: '7a76bb640b13ea495307c0500f208929571261d2f40ee3f108dbb4d2572687e1' },
+      ],
+    },
+    {
+      version: '1.2.0',
+      date: '2026-11-28',
+      title: 'Theme engine v2 · 36 original themes',
+      summary:
+        'Adds a phone-only APK, 36 original themes, the themefx animation engine and `.traytheme` packs. Theme definitions and the runtime are plain JSON and JS so anyone can change them.',
+      groups: [
+        {
+          title: 'Apps',
+          items: [
+            'New phone-only APK `TRAY_Control_Deck_Phone.apk` — package `com.tray.controldeck.phone`, app name “TRAY Deck Phone”, so it installs beside the tablet app and pairs separately.',
+            'The phone app is portrait-only: tiles reflow into three columns (five when rotated) and pages scroll vertically.',
+            'The tablet APK (`TRAY_Control_Deck.apk`) keeps `com.tray.controldeck` and updates over an installed build.',
+          ],
+        },
+        {
+          title: '36 themes',
+          items: [
+            'Every theme is original and one `themes/builtin/*.json` file is one theme (NEON CITY, DIGITAL RAIN, NORTHERN AURORA, SAKURA, MOLTEN CORE, HOLOGRAM, GOLD LUXE, DRAGON FIRE and more).',
+            'New default profiles use MIDNIGHT GLASS / FUTURISTIC / NEON CITY / DIGITAL RAIN / GAMER PRO / STORM BREAKER. Existing profiles are untouched.',
+            'Applying a built-in theme stores its latest definition in the revision, so older tablets can still render a new theme.',
+          ],
+        },
+        {
+          title: 'themefx engine',
+          items: [
+            '24 backgrounds (only the visible page runs; FPS and resolution caps; slower on low power or heat), 8 press effects, 9 tile surfaces, 5 shapes, 6 idle motions, 6 overlays and 8 page transitions.',
+            'Staggered tile entrance, background touch response, and theme effects on the ambient screen too.',
+          ],
+        },
+        {
+          title: 'Packs · extensibility',
+          items: [
+            'A `.traytheme` is a ZIP of themes plus images and video, with import/export and path, hash, size and format validation (engine IPC `theme.importPack` / `theme.exportPack`).',
+            'A JSON Schema and Theme Lab browser preview are provided; unknown fields are preserved and unknown effects warn and fall back to defaults.',
+          ],
+        },
+      ],
+    },
     {
       version: '1.1.0',
       date: '2026-11-28',

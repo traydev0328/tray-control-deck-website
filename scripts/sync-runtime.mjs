@@ -2,7 +2,7 @@
 /**
  * TRAY Control Deck 본체 → 사이트 런타임 동기화
  *
- * 본체(v1.1.0)에서 가져오는 것
+ * 본체(v1.3.0)에서 가져오는 것
  *   android/app/src/main/assets/ui/icons.js  → src/generated/icons.js (사이트 아이콘과 병합)
  *   protocol/fixtures/default-profile.json   → src/generated/themes.json (4종 내장 테마)
  *   evidence/studio-preview, ui-preview       → public/evidence (이미 변환된 WebP 확인)
@@ -14,12 +14,13 @@
  *
  * 본체 경로 우선순위
  *   1) TRAY_CONTROL_DECK_DIR 환경변수
- *   2) 이 저장소의 ../source-v1.2.0/TRAY-CONTROL-DECK (본체 v1.2.0)
+ *   2) 이 저장소의 ../source-v1.3.0/TRAY-CONTROL-DECK (본체 v1.3.0)
+ *   2b) 이 저장소의 ../source-v1.2.0/TRAY-CONTROL-DECK (본체 v1.2.0, 이전 체크아웃)
  *   3) 이 저장소의 ../source/TRAY-CONTROL-DECK (이전 본체 체크아웃)
  *   4) 이 저장소의 형제 폴더 ../tray-control-deck
  *   5) 부모 폴더 .. (본체 저장소 안 website/ 로 체크아웃한 경우)
  *
- * 테마 스토어(theme kit) 동기화 — 본체 v1.2.0 의 themes/ 폴더
+ * 테마 스토어(theme kit) 동기화 — 본체 v1.3.0 의 themes/ 폴더
  *   themes/builtin/*.json            → src/generated/builtin-themes.json (내장 36종 전체 정의)
  *                                    → functions/_lib/builtin-themes.json (GET /api/themes 응답용)
  *   themes/runtime/themefx.js|css    → src/generated/themefx.js|css (페이지가 그대로 import)
@@ -56,6 +57,7 @@ async function findBodyDir() {
   if (process.env.TRAY_CONTROL_DECK_DIR) {
     candidates.push(path.resolve(process.env.TRAY_CONTROL_DECK_DIR));
   }
+  candidates.push(path.resolve(ROOT, '..', 'source-v1.3.0', 'TRAY-CONTROL-DECK'));
   candidates.push(path.resolve(ROOT, '..', 'source-v1.2.0', 'TRAY-CONTROL-DECK'));
   candidates.push(path.resolve(ROOT, '..', 'source', 'TRAY-CONTROL-DECK'));
   candidates.push(path.resolve(ROOT, '..', 'tray-control-deck'));
@@ -208,7 +210,7 @@ async function syncThemes(bodyDir, builtin) {
   return {
     payload: {
       source: 'builtin',
-      note: '본체 v1.2.0 themes/builtin/*.json 의 내장 테마에서 생성',
+      note: '본체 v1.3.0 themes/builtin/*.json 의 내장 테마에서 생성',
       themes,
     },
     count: builtin.length,
@@ -225,7 +227,7 @@ async function syncThemeKit(bodyDir, builtin) {
   const themes = builtin ?? [];
   const payload = {
     generatedAt: new Date().toISOString(),
-    source: builtin ? 'themes/builtin (body v1.2.0)' : 'fallback (본체 미연결)',
+    source: builtin ? 'themes/builtin (body v1.3.0)' : 'fallback (본체 미연결)',
     count: themes.length,
     themes,
   };
@@ -390,7 +392,7 @@ async function main() {
     sources: {
       icons: icons.source,
       themes: themes.source,
-      themeKit: builtin ? 'themes/builtin + themes/runtime (body v1.2.0)' : 'fallback (본체 미연결)',
+      themeKit: builtin ? 'themes/builtin + themes/runtime (body v1.3.0)' : 'fallback (본체 미연결)',
       evidence: bodyDir ? 'evidence/ (WebP, scripts/optimize-evidence.py)' : 'public/evidence (미리 생성됨)',
     },
     themeCount: themes.count,

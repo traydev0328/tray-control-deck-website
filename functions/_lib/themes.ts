@@ -3,7 +3,7 @@
  *
  * Storage is a single free Cloudflare KV namespace (`THEMES_KV`):
  *   theme:<themeId>  →  StoredTheme (ThemeDef + meta), one key per community theme
- * Built-in themes come from the body v1.2.0 `themes/builtin/*.json` bundle that
+ * Built-in themes come from the body v1.3.0 `themes/builtin/*.json` bundle that
  * `scripts/sync-runtime.mjs` copies to `functions/_lib/builtin-themes.json`.
  *
  * No paid services (R2/D1) are used. Uploads are validated against

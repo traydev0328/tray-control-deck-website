@@ -21,7 +21,8 @@
     "verify": "node tests/verify.mjs",
     "verify:live": "node tests/live.mjs",
     "test:api": "node tests/api.mjs",
-    "test:themes": "node tests/themes-ui.mjs"
+    "test:themes": "node tests/themes-ui.mjs",
+    "test:downloads": "node tests/downloads.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

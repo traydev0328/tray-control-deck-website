@@ -218,7 +218,7 @@ export interface StoreCopy {
 const ko: StoreCopy = {
   eyebrow: 'THEME STORE',
   title: '36가지 분위기, 그리고 당신의 것.',
-  lead: '본체 v1.2.0의 오리지널 테마 36종을 실제 애니메이션 엔진(themefx)으로 미리 보고, .traytheme 한 파일로 내려받아 Windows Studio에 바로 적용하세요. 직접 만들거나 올린 테마는 여기 갤러리에 쌓입니다.',
+  lead: '본체 v1.3.0의 오리지널 테마 36종을 실제 애니메이션 엔진(themefx)으로 미리 보고, .traytheme 한 파일로 내려받아 Windows Studio에 바로 적용하세요. 직접 만들거나 올린 테마는 여기 갤러리에 쌓입니다.',
   stats: { builtin: '공식 내장', community: '커뮤니티', effects: '배경 효과' },
   search: '테마 검색',
   searchHint: '이름 · 작성자 · 태그',
@@ -312,7 +312,7 @@ const ko: StoreCopy = {
 const en: StoreCopy = {
   eyebrow: 'THEME STORE',
   title: '36 moods — and yours.',
-  lead: 'Preview the 36 original themes shipped with body v1.2.0 on the real animation engine (themefx), download one .traytheme file and apply it in Windows Studio. Themes you build or upload land in this gallery.',
+  lead: 'Preview the 36 original themes shipped with body v1.3.0 on the real animation engine (themefx), download one .traytheme file and apply it in Windows Studio. Themes you build or upload land in this gallery.',
   stats: { builtin: 'Built-in', community: 'Community', effects: 'Effects' },
   search: 'Search themes',
   searchHint: 'Name · author · tag',
