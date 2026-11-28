@@ -16,13 +16,18 @@
 import { RELEASES_URL } from './site';
 import {
   EDITIONS,
+  HOSTS,
+  HOST_ORDER,
+  INSTALLER_COUNT,
   PLATFORMS,
   PRODUCT_RELEASE,
   PUBLISHED_RELEASE,
   TARGET_ORDER,
   assetUrl,
   expectedAssetName,
+  expectedHostAssetName,
   type Edition,
+  type HostId,
   type TargetId,
   type UpdateMode,
 } from '../../functions/_lib/release';
@@ -223,12 +228,17 @@ function findAsset(release: ReleaseInfo, platform: TargetId, edition: Edition): 
 }
 
 /**
- * 이미 게시된 v1.3.0 릴리스의 사실(크기·SHA-256·URL). GitHub API 가 없거나 digest 를 주지 않아도
+ * 이미 게시된 v1.5.0 릴리스의 사실(크기·SHA-256·URL). GitHub API 가 없거나 digest 를 주지 않아도
  * 확인된 값을 그대로 쓴다. 게시된 파일과 다른 이름이면 손대지 않는다.
  */
-function withVerifiedFacts(asset: ReleaseAsset, platform: TargetId, release: ReleaseInfo): ReleaseAsset {
+function withVerifiedFacts(
+  asset: ReleaseAsset,
+  platform: TargetId,
+  edition: Edition,
+  release: ReleaseInfo,
+): ReleaseAsset {
   if (release.tag !== PUBLISHED_RELEASE.tag) return asset;
-  const fact = PUBLISHED_RELEASE.assets[platform];
+  const fact = PUBLISHED_RELEASE.assets[platform]?.[edition];
   if (!fact || fact.name.toLowerCase() !== asset.name.toLowerCase()) return asset;
   return {
     name: asset.name,
@@ -238,17 +248,29 @@ function withVerifiedFacts(asset: ReleaseAsset, platform: TargetId, release: Rel
   };
 }
 
-/** GitHub API 없이도 v1.3.0 카드를 실제 다운로드로 보여 주기 위한 확인된 릴리스 스냅샷. */
+/** GitHub API 없이도 v1.5.0 카드를 실제 다운로드로 보여 주기 위한 확인된 릴리스 스냅샷(8종 + 체크섬). */
 export function pinnedRelease(): ReleaseInfo {
-  const assets: ReleaseAsset[] = TARGET_ORDER.map((id) => {
-    const fact = PUBLISHED_RELEASE.assets[id];
-    return {
+  const assets: ReleaseAsset[] = [];
+  for (const id of TARGET_ORDER) {
+    for (const edition of EDITIONS) {
+      const fact = PUBLISHED_RELEASE.assets[id][edition.id];
+      assets.push({
+        name: fact.name,
+        size: fact.size,
+        sha256: fact.sha256,
+        url: assetUrl(fact.name, PUBLISHED_RELEASE.tag),
+      });
+    }
+  }
+  for (const host of HOST_ORDER) {
+    const fact = PUBLISHED_RELEASE.hosts[host];
+    assets.push({
       name: fact.name,
       size: fact.size,
       sha256: fact.sha256,
       url: assetUrl(fact.name, PUBLISHED_RELEASE.tag),
-    };
-  });
+    });
+  }
   assets.push({
     name: PUBLISHED_RELEASE.checksums.name,
     size: PUBLISHED_RELEASE.checksums.size,
@@ -287,7 +309,7 @@ export function resolveTargets(releases: ReleaseInfo[] | null): ResolvedTarget[]
       for (const release of sorted) {
         const found = findAsset(release, target.id, fact.id);
         if (found) {
-          const asset = withVerifiedFacts(found, target.id, release);
+          const asset = withVerifiedFacts(found, target.id, fact.id, release);
           return {
             edition: fact.id,
             label: fact.label,
@@ -334,29 +356,123 @@ export function resolveTargets(releases: ReleaseInfo[] | null): ResolvedTarget[]
   });
 }
 
+/** 호스트 자산(Linux·macOS)을 릴리스 목록에서 해석한다. 에디션 구분이 없어 파일 하나씩이다. */
+export interface ResolvedHost {
+  id: HostId;
+  appName: string;
+  platform: 'Linux' | 'macOS';
+  requirement: { ko: string; en: string };
+  run: string;
+  filename: string;
+  state: 'ready' | 'pending';
+  name: string;
+  size: number | null;
+  sha256: string | null;
+  url: string | null;
+  version: string | null;
+  releaseUrl: string;
+  publishedAt: string | null;
+}
+
+function findHostAsset(release: ReleaseInfo, host: HostId): ReleaseAsset | null {
+  const expected = expectedHostAssetName(host).toLowerCase();
+  return release.assets.find((asset) => asset.name.toLowerCase() === expected) ?? null;
+}
+
+function hostVerifiedFact(asset: ReleaseAsset, host: HostId, release: ReleaseInfo): ReleaseAsset {
+  if (release.tag !== PUBLISHED_RELEASE.tag) return asset;
+  const fact = PUBLISHED_RELEASE.hosts[host];
+  if (!fact || fact.name.toLowerCase() !== asset.name.toLowerCase()) return asset;
+  return {
+    name: asset.name,
+    size: fact.size,
+    sha256: asset.sha256 ?? fact.sha256,
+    url: asset.url || assetUrl(fact.name, release.tag),
+  };
+}
+
+export function resolveHosts(releases: ReleaseInfo[] | null): ResolvedHost[] {
+  const sorted = sortedReleases(releases);
+  return HOST_ORDER.map((id) => {
+    const fact = HOSTS[id];
+    for (const release of sorted) {
+      const found = findHostAsset(release, id);
+      if (found) {
+        const asset = hostVerifiedFact(found, id, release);
+        return {
+          id,
+          appName: fact.appName,
+          platform: fact.platform,
+          requirement:
+            id === 'linux'
+              ? { ko: 'Linux x64 · glibc 2.28+', en: 'Linux x64 · glibc 2.28+' }
+              : { ko: 'macOS 12+ (Apple Silicon)', en: 'macOS 12+ (Apple Silicon)' },
+          run: fact.run,
+          filename: expectedHostAssetName(id),
+          state: 'ready' as const,
+          name: asset.name,
+          size: asset.size || null,
+          sha256: asset.sha256,
+          url: asset.url,
+          version: release.version,
+          releaseUrl: release.url || RELEASES_URL,
+          publishedAt: release.publishedAt || null,
+        };
+      }
+    }
+    return {
+      id,
+      appName: fact.appName,
+      platform: fact.platform,
+      requirement:
+        id === 'linux'
+          ? { ko: 'Linux x64 · glibc 2.28+', en: 'Linux x64 · glibc 2.28+' }
+          : { ko: 'macOS 12+ (Apple Silicon)', en: 'macOS 12+ (Apple Silicon)' },
+      run: fact.run,
+      filename: expectedHostAssetName(id),
+      state: 'pending' as const,
+      name: expectedHostAssetName(id),
+      size: null,
+      sha256: null,
+      url: null,
+      version: null,
+      releaseUrl: RELEASES_URL,
+      publishedAt: null,
+    };
+  });
+}
+
 /** 지금 내려받을 수 있는 가장 높은 릴리스(자산이 하나라도 있는 릴리스). */
 export function availableRelease(releases: ReleaseInfo[] | null): ReleaseInfo | null {
   const sorted = sortedReleases(releases);
-  return sorted.find((release) => TARGET_ORDER.some((id) => EDITIONS.some((edition) => findAsset(release, id, edition.id)))) ?? null;
-}
-
-/** 특정 릴리스에 6개 설치 파일이 모두 올라왔는지(관리·검증용). */
-export function releaseComplete(release: ReleaseInfo | null): boolean {
-  if (!release) return false;
-  return TARGET_ORDER.every((id) => EDITIONS.every((edition) => findAsset(release, id, edition.id) !== null));
-}
-
-/** 릴리스 하나에서 확인되는 설치 파일 수(0~6). */
-export function releaseAssetCount(release: ReleaseInfo | null): number {
-  if (!release) return 0;
-  return TARGET_ORDER.reduce(
-    (total, id) => total + EDITIONS.filter((edition) => findAsset(release, id, edition.id)).length,
-    0,
+  return (
+    sorted.find(
+      (release) =>
+        TARGET_ORDER.some((id) => EDITIONS.some((edition) => findAsset(release, id, edition.id))) ||
+        HOST_ORDER.some((host) => findHostAsset(release, host) !== null),
+    ) ?? null
   );
 }
 
-/** v1.5.0 릴리스가 GitHub 에 있으면 그 릴리스, 없으면 null. */
+/** 특정 릴리스에 8종 설치 파일이 모두 올라왔는지(관리·검증용). */
+export function releaseComplete(release: ReleaseInfo | null): boolean {
+  if (!release) return false;
+  return releaseAssetCount(release) === INSTALLER_COUNT;
+}
+
+/** 릴리스 하나에서 확인되는 설치 파일 수(0~8). */
+export function releaseAssetCount(release: ReleaseInfo | null): number {
+  if (!release) return 0;
+  const deck = TARGET_ORDER.reduce(
+    (total, id) => total + EDITIONS.filter((edition) => findAsset(release, id, edition.id)).length,
+    0,
+  );
+  const hosts = HOST_ORDER.filter((host) => findHostAsset(release, host) !== null).length;
+  return deck + hosts;
+}
+
+/** v1.5.0 릴리스가 GitHub 에 있으면 그 릴리스, 조회가 실패하면 확인된 v1.5.0 스냅샷. */
 export function productReleaseIn(releases: ReleaseInfo[] | null): ReleaseInfo | null {
-  if (!releases) return null;
+  if (!releases || releases.length === 0) return pinnedRelease();
   return releases.find((release) => release.tag === PRODUCT_RELEASE.tag) ?? null;
 }

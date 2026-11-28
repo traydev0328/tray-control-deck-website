@@ -1,12 +1,13 @@
 ---
 import Icon from './Icon.astro';
 import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT, IOS_PWA } from '../../functions/_lib/release';
 import {
   AVAILABLE_RELEASE,
   availableRelease,
   productReleaseIn,
   releaseAssetCount,
+  resolveHosts,
   resolveTargets,
 } from '../lib/downloads';
 import type { Lang } from '../lib/i18n';
@@ -20,36 +21,54 @@ interface Props {
 const { lang, releases = null } = Astro.props;
 const ko = lang === 'ko';
 
-/** 3 플랫폼 × 2 에디션 = 6개 설치 파일의 해석 결과. */
+/** 3 플랫폼 × 2 에디션 + 호스트 2종(Linux·macOS) = 8개 설치 파일의 해석 결과. */
 const resolved = resolveTargets(releases);
-/** 지금 실제로 내려받을 수 있는 배포본(자산이 있는 가장 높은 버전). GitHub 조회 실패 시 v1.3.0. */
+const hosts = resolveHosts(releases);
+/** 지금 실제로 내려받을 수 있는 배포본(자산이 있는 가장 높은 버전). GitHub 조회 실패 시 v1.5.0. */
 const available = availableRelease(releases);
 /** GitHub 에 v1.5.0 릴리스가 있으면 그 릴리스. */
 const product = productReleaseIn(releases);
 const productCount = product ? releaseAssetCount(product) : 0;
-const readyCount = resolved.reduce(
+const deckReady = resolved.reduce(
   (total, entry) => total + entry.editions.filter((edition) => edition.state === 'ready').length,
   0,
 );
-const complete = productCount === 6;
+const hostReady = hosts.filter((host) => host.state === 'ready').length;
+const readyCount = deckReady + hostReady;
+const totalCount = INSTALLER_COUNT;
+const complete = productCount === totalCount;
 const latestLabel = `v${PRODUCT_RELEASE.version}`;
 const availableLabel = `v${available?.version ?? AVAILABLE_RELEASE.version}`;
 
-/** 해시 표·체크섬 표에 쓰는 6행. */
-const files = resolved.flatMap((entry) =>
-  entry.editions.map((edition) => ({
-    key: `${entry.target.id}-${edition.edition}`,
-    name: edition.name,
-    platform: entry.target.platform,
-    edition: edition.edition,
-    editionLabel: edition.label[lang],
-    size: edition.size,
-    sha256: edition.sha256,
-    state: edition.state,
-    url: edition.url,
-    version: edition.version,
+/** 해시 표·체크섬 표에 쓰는 8행(설치 파일 6 + 호스트 2). */
+const files = [
+  ...resolved.flatMap((entry) =>
+    entry.editions.map((edition) => ({
+      key: `${entry.target.id}-${edition.edition}`,
+      name: edition.name,
+      platform: entry.target.platform as string,
+      edition: edition.edition as string | null,
+      editionLabel: edition.label[lang],
+      size: edition.size,
+      sha256: edition.sha256,
+      state: edition.state,
+      url: edition.url,
+      version: edition.version,
+    })),
+  ),
+  ...hosts.map((host) => ({
+    key: host.id,
+    name: host.name,
+    platform: host.platform as string,
+    edition: null as string | null,
+    editionLabel: ko ? '에디션 구분 없음' : 'single build',
+    size: host.size,
+    sha256: host.sha256,
+    state: host.state,
+    url: host.url,
+    version: host.version,
   })),
-);
+];
 
 /** 월 표기용 — 릴리스 이력 표. */
 const history = [
@@ -57,10 +76,10 @@ const history = [
     version: PRODUCT_RELEASE.version,
     tag: PRODUCT_RELEASE.tag,
     when: ko ? '준비 중' : 'In preparation',
-    files: productCount > 0 ? `${productCount}/6` : ko ? '0/6 (업로드 대기)' : '0/6 (pending upload)',
+    files: productCount > 0 ? `${productCount}/${totalCount}` : ko ? `0/${totalCount} (업로드 대기)` : `0/${totalCount} (pending upload)`,
     note: ko
-      ? '앱 내 자동 업데이트 · 4개 언어 100% · OBS·디스코드·미디어 실시간 연동 · 사운드 반응형 테마와 햅틱'
-      : 'In-app auto-update · 100% four languages · live OBS, Discord and media · sound-reactive themes and haptics',
+      ? '앱 내 자동 업데이트 · 4개 언어 100% · OBS·디스코드·미디어 실시간 연동 · 사운드 반응형 테마와 햅틱 · Linux/macOS 호스트 · iOS PWA'
+      : 'In-app auto-update · 100% four languages · live OBS, Discord and media · sound-reactive themes and haptics · Linux/macOS hosts · iOS PWA',
     state: productCount > 0 ? 'ready' : 'pending',
   },
   {
@@ -77,10 +96,10 @@ const history = [
     version: PUBLISHED_RELEASE.version,
     tag: PUBLISHED_RELEASE.tag,
     when: formatDate(PUBLISHED_RELEASE.publishedAt, lang),
-    files: '3/6',
+    files: '3/8 (v1.3.0)',
     note: ko
-      ? '테마 스튜디오 · 위젯 5종 · 매크로 비주얼 편집기 (한국어 기본 3종, 지금 내려받기 가능)'
-      : 'Theme studio · five widgets · visual macro editor (three Korean installers, downloadable now)',
+      ? '테마 스튜디오 · 위젯 5종 · 매크로 비주얼 편집기 (한국어 기본 3종, 지금은 v1.5.0 8종 사용)'
+      : 'Theme studio · five widgets · visual macro editor (three Korean installers; use the v1.5.0 eight today)',
     state: 'ready',
   },
 ];
@@ -97,18 +116,18 @@ const archived = [
 const copy = ko
   ? {
       title: '다운로드',
-      eyebrow: '설치 파일 6종 · 4개 언어',
-      lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 한국어 기본판과 English 에디션으로 냅니다. 두 에디션은 같은 앱이라 설정과 페어링을 그대로 둔 채 서로 덮어쓸 수 있습니다.',
+      eyebrow: '설치 파일 8종 · 4개 언어 · Linux/macOS 호스트',
+      lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 한국어 기본판과 English 에디션으로, 그리고 Linux·macOS 호스트를 함께 냅니다. 두 에디션은 같은 앱이라 설정과 페어링을 그대로 둔 채 서로 덮어쓸 수 있습니다. iPhone/iPad는 설치 파일 없이 웹 덱 PWA로 씁니다.',
       readyChip: '다운로드 가능',
       pendingChip: '업로드 대기',
       preparing: '설치 파일 준비 중',
-      headlineReady: `${latestLabel} · 여섯 파일 모두 준비됨`,
-      headlinePartial: `${latestLabel} · 설치 파일 ${productCount}/6 업로드됨`,
+      headlineReady: `${latestLabel} · 여덟 파일 모두 준비됨`,
+      headlinePartial: `${latestLabel} · 설치 파일 ${productCount}/${totalCount} 업로드됨`,
       headlinePending: `${latestLabel} 준비 중 · 지금은 ${availableLabel} 한국어 기본 3종`,
-      leadReady: '여섯 파일이 모두 릴리스에 있습니다. 에디션별 SHA-256을 대조한 뒤 설치하세요.',
-      leadPartial: '이 릴리스에 아직 올라오지 않은 에디션이 있습니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.',
+      leadReady: '여덟 파일이 모두 릴리스에 있습니다. 각 파일의 SHA-256을 SHA256SUMS.txt 또는 아래 표와 대조한 뒤 설치하세요.',
+      leadPartial: '이 릴리스에 아직 올라오지 않은 파일이 있습니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.',
       leadPending:
-        'v1.5.0 설치 파일이 아직 GitHub Release에 게시되지 않았습니다. 아래 카드에서 지금 받을 수 있는 파일(한국어 기본 3종)과 준비 중인 에디션을 구분해 보여 드립니다.',
+        'v1.5.0 설치 파일이 아직 GitHub Release에 게시되지 않았습니다. 아래 카드에서 지금 받을 수 있는 파일(한국어 기본 3종)과 준비 중인 항목을 구분해 보여 드립니다.',
       pendingBody:
         'GitHub Releases에 아래 이름으로 파일을 올리면 다음 빌드부터 각 에디션 버튼이 실제 다운로드로 바뀌고, 앱의 자동 업데이트도 /api/version에서 같은 사실을 받습니다.',
       releasesLink: 'GitHub Releases 열기',
@@ -199,47 +218,56 @@ const copy = ko
       sourceHeading: '소스에서 직접 빌드하기',
       sourceBody: '바이너리를 기다리지 않고 직접 빌드하려면 저장소의 문서를 따르세요. Windows는 .NET 10 SDK, Android는 JDK 17과 Android SDK가 필요합니다.',
       sourceLink: '빌드 문서 보기',
-      allTargets: '6개 설치 파일',
+      allTargets: '8종 설치 파일',
+      hostsHeading: 'Linux · macOS 호스트',
+      hostsLead:
+        '같은 엔진 코어를 자체 포함 콘솔 호스트로 묶은 tar.gz입니다. 압축을 풀고 실행하면 브라우저 Studio(https://<LAN IP>:43728/studio/)와 웹 덱이 열립니다. 실기기 시험은 아직 마치지 않았습니다.',
+      hostsRun: '압축을 풀고 실행',
+      hostsPending: '업로드 후 기록',
+      iosTitle: 'iPhone · iPad (PWA)',
+      iosNote: IOS_PWA.note.ko,
+      iosStep: '엔진 주소의 /deck/을 Safari로 열고 [홈 화면에 추가]',
       downloadPageAria: '다운로드',
       copyShort: '복사',
       recommend: '내 기기',
       detectLabel: '이 기기 감지',
       detectJump: '카드로 이동',
       platformsHeading: '지원 플랫폼',
-      platformsLead: '지금 받을 수 있는 파일과 v1.5.0에서 확장되는 범위를 구분해 적었습니다. 설치 파일이 없는 플랫폼은 “없음”으로 표시합니다.',
+      platformsLead: 'v1.5.0 릴리스에 8종 설치 파일이 모두 있습니다. 설치 파일이 없는 iOS/iPadOS는 웹 덱 PWA로 설치합니다.',
       colPlatform: '플랫폼',
-      colNow: '지금 받을 수 있는 것',
-      colNext: 'v1.5.0 (준비 중)',
+      colNow: 'v1.5.0 다운로드',
+      colNext: '내용',
       platformRows: [
-        ['Windows 11 x64 (10 1903+)', 'v1.3.0 Setup.exe (한국어)', '한국어·English 설치 파일 2종 + 앱 내 자동 업데이트'],
-        ['Android 10+ (태블릿·폰)', 'v1.3.0 Tablet / Phone APK (한국어)', '한국어·English APK 4종, 햅틱, 사운드 반응 테마'],
-        ['Linux (x64)', '없음', '자체 포함 콘솔 호스트 tar.gz + 브라우저 Studio — 실기기 미검증'],
-        ['macOS (Apple Silicon·Intel)', '없음', '자체 포함 콘솔 호스트 tar.gz + 브라우저 Studio — 실기기 미검증'],
+        ['Windows 11 x64 (10 1903+)', 'v1.5.0 Setup.exe 2종 (한국어·English)', '앱 내 자동 업데이트 · 4개 언어'],
+        ['Android 10+ (태블릿·폰)', 'v1.5.0 Tablet / Phone APK 4종', '햅틱 · 사운드 반응 테마 · 덮어쓰기 업데이트'],
+        ['Linux (x64)', 'v1.5.0 Linux 호스트 tar.gz', '자체 포함 콘솔 호스트 + 브라우저 Studio — 실기기 미검증'],
+        ['macOS (Apple Silicon)', 'v1.5.0 macOS arm64 호스트 tar.gz', '자체 포함 콘솔 호스트 + 브라우저 Studio — 실기기 미검증'],
         ['iOS · iPadOS', '없음 (.ipa 없음)', 'Safari에서 /deck/을 홈 화면에 추가하는 PWA 웹 덱 — 미검증'],
       ],
       platformsNote:
-        'Linux·macOS·iOS 지원은 v1.5.0 소스에 포함된 범위이며, 설치 파일은 아직 GitHub Release에 없습니다. Apple 개발자 인증서가 없어 .ipa는 만들지 않습니다.',
+        '설치 파일 8종이 모두 v1.5.0 릴리스에 있습니다. Linux·macOS 지원은 소스에 들어 있고 실기기 시험은 아직이며, Apple 개발자 인증서가 없어 iOS는 .ipa 대신 PWA로 설치합니다.',
       osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: '이 기기' },
       osReady: '지금 받을 수 있는 파일이 있습니다',
       detectDownload: '내 기기용 파일 내려받기',
       osPending: '한국어 기본판은 지금, English 에디션은 업로드 대기',
       osUnsupported:
-        '이 기기용 네이티브 앱은 아직 없습니다. v1.5.0에서 Linux·macOS 호스트와 iOS용 PWA 웹 덱을 준비 중이며, 지금은 Windows·Android 설치 파일만 있습니다.',
+        '이 기기용 설치 파일은 없습니다. Windows·태블릿·폰 설치 파일과 Linux·macOS 호스트 8종은 위에서, iPhone/iPad는 Safari에서 /deck/을 홈 화면에 추가하는 웹 덱 PWA로 씁니다.',
+      osHostReady: '이 기기용 호스트 빌드가 릴리스에 있습니다',
     }
   : {
       title: 'Download',
-      eyebrow: 'Six installers · four languages',
-      lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition. Both editions are the same app, so either one installs over the other and keeps your settings and pairing.',
+      eyebrow: 'Eight installers · four languages · Linux/macOS hosts',
+      lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition, together with Linux and macOS hosts. Both editions are the same app, so either one installs over the other and keeps your settings and pairing. iPhone and iPad use a PWA web deck instead of an installer.',
       readyChip: 'Available',
       pendingChip: 'Pending upload',
       preparing: 'installers pending',
-      headlineReady: `${latestLabel} · all six files ready`,
-      headlinePartial: `${latestLabel} · ${productCount}/6 installers uploaded`,
+      headlineReady: `${latestLabel} · all eight files ready`,
+      headlinePartial: `${latestLabel} · ${productCount}/${totalCount} installers uploaded`,
       headlinePending: `${latestLabel} in preparation · ${availableLabel} Korean installers available today`,
-      leadReady: 'All six files are on the release. Compare each edition’s SHA-256 before installing.',
-      leadPartial: 'Some editions are missing from this release. We never build a download button for a file that does not exist.',
+      leadReady: 'All eight files are on the release. Compare each SHA-256 with SHA256SUMS.txt or the table below before installing.',
+      leadPartial: 'Some files are missing from this release. We never build a download button for a file that does not exist.',
       leadPending:
-        'The v1.5.0 installers are not on GitHub Releases yet. The cards below separate the files you can download today (three Korean installers) from the editions still being prepared.',
+        'The v1.5.0 installers are not on GitHub Releases yet. The cards below separate the files you can download today (three Korean installers) from the items still being prepared.',
       pendingBody:
         'Publish files with the names below on GitHub Releases and the next build turns every edition button into a real download — the app’s auto-update reads the same facts from /api/version.',
       releasesLink: 'Open GitHub Releases',
@@ -330,32 +358,41 @@ const copy = ko
       sourceHeading: 'Build it yourself',
       sourceBody: 'To build instead of waiting: Windows needs the .NET 10 SDK, Android needs JDK 17 and the Android SDK. Follow the documents in the repository.',
       sourceLink: 'Read the build docs',
-      allTargets: 'Six installers',
+      allTargets: 'Eight installers',
+      hostsHeading: 'Linux and macOS hosts',
+      hostsLead:
+        'The same engine core packaged as a self-contained console host. Unpack it and run it; the browser Studio (https://<LAN IP>:43728/studio/) and the web deck open from there. Not yet tested on real hardware.',
+      hostsRun: 'Unpack and run',
+      hostsPending: 'Recorded after upload',
+      iosTitle: 'iPhone and iPad (PWA)',
+      iosNote: IOS_PWA.note.en,
+      iosStep: 'Open /deck/ on the engine address in Safari, then Add to Home Screen',
       downloadPageAria: 'Download',
       copyShort: 'Copy',
       recommend: 'This device',
       detectLabel: 'Detected',
       detectJump: 'Jump to card',
       platformsHeading: 'Supported platforms',
-      platformsLead: 'What you can download today, kept separate from what v1.5.0 expands to. Platforms without an installer say “none”.',
+      platformsLead: 'All eight installers are in the v1.5.0 release. iOS and iPadOS have no installer and use the web deck PWA instead.',
       colPlatform: 'Platform',
-      colNow: 'Available now',
-      colNext: 'v1.5.0 (in preparation)',
+      colNow: 'v1.5.0 download',
+      colNext: 'Details',
       platformRows: [
-        ['Windows 11 x64 (10 1903+)', 'v1.3.0 Setup.exe (Korean)', 'Korean and English installers + in-app auto-update'],
-        ['Android 10+ (tablet · phone)', 'v1.3.0 Tablet / Phone APK (Korean)', 'Four Korean/English APKs, haptics, sound-reactive themes'],
-        ['Linux (x64)', 'None', 'Self-contained console host tar.gz + browser Studio — not yet verified on a device'],
-        ['macOS (Apple Silicon · Intel)', 'None', 'Self-contained console host tar.gz + browser Studio — not yet verified on a device'],
+        ['Windows 11 x64 (10 1903+)', 'v1.5.0 Setup.exe × 2 (Korean, English)', 'In-app auto-update · four languages'],
+        ['Android 10+ (tablet · phone)', 'v1.5.0 Tablet / Phone APK × 4', 'Haptics · sound-reactive themes · in-place update'],
+        ['Linux (x64)', 'v1.5.0 Linux host tar.gz', 'Self-contained console host + browser Studio — not yet verified on a device'],
+        ['macOS (Apple Silicon)', 'v1.5.0 macOS arm64 host tar.gz', 'Self-contained console host + browser Studio — not yet verified on a device'],
         ['iOS · iPadOS', 'None (no .ipa)', 'PWA web deck added to the Safari home screen from /deck/ — not yet verified'],
       ],
       platformsNote:
-        'Linux, macOS and iOS are part of the v1.5.0 source but no installer is on GitHub Releases yet. Without an Apple developer certificate no .ipa is built.',
+        'All eight installers are on the v1.5.0 release. The Linux and macOS support is in the source but has not been tested on real hardware, and without an Apple developer certificate iOS installs as a PWA, not an .ipa.',
       osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: 'This device' },
       osReady: 'A file for this device is ready',
       detectDownload: 'Download for this device',
       osPending: 'The Korean build is ready; the English edition is pending upload',
       osUnsupported:
-        'There is no native app for this device yet. v1.5.0 adds Linux and macOS hosts and a PWA web deck for iOS; for now only the Windows and Android installers exist.',
+        'There is no installer for this device. The eight Windows, tablet, phone, Linux and macOS builds are above; on iPhone and iPad use the web deck PWA by adding /deck/ to the Safari home screen.',
+      osHostReady: 'A host build for this device is in the release',
     };
 
 const headline = complete ? copy.headlineReady : product && productCount > 0 ? copy.headlinePartial : copy.headlinePending;
@@ -376,7 +413,11 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
     jump: copy.detectJump,
     label: copy.detectLabel,
     download: copy.detectDownload,
+    hostReady: copy.osHostReady,
   })}
+  data-hosts={JSON.stringify(
+    hosts.map((host) => ({ id: host.id, label: host.platform, url: host.url, size: host.size })),
+  )}
 >
   <div class="page-head">
     <div class="container">
@@ -433,7 +474,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
             <span aria-hidden="true">·</span>
             <span>{copy.published} <strong>{availableLabel}</strong> {available ? formatDate(available.publishedAt, lang) : formatDate(PUBLISHED_RELEASE.publishedAt, lang)}</span>
             <span aria-hidden="true">·</span>
-            <span>{copy.files} <strong>{readyCount}/6</strong></span>
+            <span>{copy.files} <strong>{readyCount}/{totalCount}</strong></span>
           </div>
           <a class="btn btn--ghost btn--sm" href={RELEASES_URL} rel="noopener">
             {copy.releasesLink}
@@ -443,8 +484,18 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
 
         <div class="release-state__assets" aria-hidden="true">
           {files.map((file) => (
-            <div class="asset-row">
-              <Icon name={file.platform === 'Windows' ? 'windows' : 'android'} />
+            <div class="asset-row" data-platform={file.platform}>
+              <Icon
+                name={
+                  file.platform === 'Windows'
+                    ? 'windows'
+                    : file.platform === 'Linux'
+                      ? 'terminal'
+                      : file.platform === 'macOS'
+                        ? 'monitor'
+                        : 'android'
+                }
+              />
               <code>{file.name}</code>
               <span class="asset-row__state">
                 {file.state === 'ready' ? `v${file.version}` : copy.pendingChip}
@@ -568,6 +619,67 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
             </div>
           </article>
         ))}
+      </div>
+
+      <div class="hosts" id="hosts">
+        <div class="hosts__head reveal">
+          <h2>{copy.hostsHeading}</h2>
+          <p>{copy.hostsLead}</p>
+        </div>
+        <div class="hosts__grid">
+          {hosts.map((host) => (
+            <article class="host-card reveal" data-state={host.state} id={`dl-${host.id}`}>
+              <div class="host-card__top">
+                <span class="host-card__platform">
+                  <Icon name={host.id === 'linux' ? 'terminal' : 'monitor'} />
+                  {host.platform}
+                </span>
+                <span class="host-card__chip" data-state={host.state}>
+                  {host.state === 'ready' ? copy.readyChip : copy.pendingChip}
+                </span>
+              </div>
+              <h3>{host.appName}</h3>
+              <p class="host-card__req">{host.requirement[lang]}</p>
+              <code class="host-card__file">{host.name}</code>
+              <p class="host-card__run">
+                <span>{copy.hostsRun}</span> <code>{host.run}</code>
+              </p>
+              <dl class="host-card__facts">
+                <div>
+                  <dt>{copy.hashSize}</dt>
+                  <dd>{host.size ? formatBytes(host.size) : copy.hostsPending}</dd>
+                </div>
+                <div>
+                  <dt>SHA-256</dt>
+                  <dd>{host.sha256 ? shortHash(host.sha256) : copy.hostsPending}</dd>
+                </div>
+              </dl>
+              {host.state === 'ready' && host.url ? (
+                <a class="btn btn--primary btn--sm" href={host.url} rel="noopener">
+                  <Icon name="download" class="btn__icon" />
+                  {copy.download}
+                </a>
+              ) : (
+                <a class="btn btn--ghost btn--sm" href={RELEASES_URL} rel="noopener">
+                  {copy.releasesLink}
+                  <Icon name="arrowRight" class="btn__icon" />
+                </a>
+              )}
+            </article>
+          ))}
+          <article class="host-card host-card--ios reveal" data-state="pwa" id="dl-ios">
+            <div class="host-card__top">
+              <span class="host-card__platform">
+                <Icon name="globe" />
+                {copy.iosTitle}
+              </span>
+              <span class="host-card__chip" data-state="pwa">PWA</span>
+            </div>
+            <h3>{copy.iosStep}</h3>
+            <p class="host-card__req">{copy.iosNote}</p>
+            <code class="host-card__file">{IOS_PWA.path}</code>
+          </article>
+        </div>
       </div>
 
       <div class="platforms reveal" id="platforms">
@@ -773,6 +885,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
       jump: string;
       label: string;
       download: string;
+      hostReady: string;
     };
     const cfg = JSON.parse(page.dataset.osStrings ?? '{}') as OsStrings;
 
@@ -799,8 +912,16 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
               ? 'linux'
               : 'other';
 
+    type HostEntry = { id: string; label: string; url: string | null; size: number | null };
+    const hostList = JSON.parse(page.dataset.hosts ?? '[]') as HostEntry[];
+    const hostEntry = hostList.find((entry) => entry.id === os && entry.url) ?? null;
+
     const platformId = os === 'android' ? 'tablet' : os === 'windows' ? 'windows' : null;
-    const card = platformId ? page.querySelector<HTMLElement>(`[data-target-platform="${platformId}"]`) : null;
+    const card = platformId
+      ? page.querySelector<HTMLElement>(`[data-target-platform="${platformId}"]`)
+      : hostEntry
+        ? page.querySelector<HTMLElement>(`#dl-${hostEntry.id}`)
+        : null;
 
     if (bar && osEl && msgEl && primary && primaryLabel && jump) {
       osEl.textContent = cfg.name[os] ?? cfg.name.other;
@@ -816,6 +937,15 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
         primary.rel = 'noopener';
         primaryLabel.textContent = cfg.download;
         primary.hidden = false;
+      } else if (hostEntry) {
+        msgEl.textContent = cfg.hostReady;
+        primary.href = hostEntry.url ?? '#';
+        primary.rel = 'noopener';
+        primaryLabel.textContent = cfg.download;
+        primary.hidden = false;
+        jump.href = `#dl-${hostEntry.id}`;
+        jump.textContent = cfg.jump;
+        jump.hidden = false;
       } else if (card) {
         msgEl.textContent = cfg.pending;
         jump.href = `#dl-${platformId}`;
@@ -1837,6 +1967,135 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
   /* ── 지원 플랫폼 표 ── */
   .platforms {
     margin-top: clamp(48px, 6vw, 76px);
+  }
+
+  /* ── Linux · macOS 호스트 + iOS PWA ── */
+  .hosts {
+    margin-top: clamp(48px, 6vw, 76px);
+  }
+
+  .hosts__head h2 {
+    font-size: var(--fs-h3);
+  }
+
+  .hosts__head p {
+    margin-top: 10px;
+    max-width: 70ch;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+
+  .hosts__grid {
+    margin-top: 22px;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .host-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1, var(--bg-2));
+  }
+
+  .host-card h3 {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    font-weight: 650;
+  }
+
+  .host-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .host-card__platform {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-xs, 0.78rem);
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    color: var(--text-1);
+    text-transform: uppercase;
+  }
+
+  .host-card__platform :global(.icon) {
+    width: 16px;
+    height: 16px;
+    color: var(--accent, var(--text-2));
+  }
+
+  .host-card__chip {
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    border: 1px solid var(--line);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .host-card__chip[data-state='ready'] {
+    color: var(--accent, #4ade80);
+    border-color: color-mix(in srgb, var(--accent, #4ade80) 45%, transparent);
+  }
+
+  .host-card__req,
+  .host-card__run {
+    color: var(--text-2);
+    font-size: var(--fs-xs, 0.8rem);
+    line-height: 1.6;
+  }
+
+  .host-card__run code {
+    font-size: 0.74rem;
+  }
+
+  .host-card__file {
+    display: block;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm, 8px);
+    background: var(--bg-3, rgba(127, 127, 127, 0.1));
+    font-size: 0.74rem;
+    overflow-wrap: anywhere;
+  }
+
+  .host-card__facts {
+    display: flex;
+    gap: 18px;
+    margin: 0;
+  }
+
+  .host-card__facts div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .host-card__facts dt {
+    color: var(--text-3, var(--text-2));
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .host-card__facts dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+  }
+
+  .host-card .btn {
+    margin-top: auto;
+    align-self: flex-start;
   }
 
   .platforms__head h2 {

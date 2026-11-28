@@ -10,7 +10,7 @@
  *   3) POST /api/themes — JSON 업로드 → 목록 반영 → 다운로드 왕복
  *   4) POST /api/themes — .traytheme(ZIP) 업로드
  *   5) 거부 경로 — 잘못된 색/ID(400), 중복 ID(409)
- *   6) GET /api/version — 스키마 3(6개 대상·에디션·pending 정직 표기)·CORS·ETag
+ *   6) GET /api/version — 스키마 3(8개 대상 = 설치 파일 6 + 호스트 2)·에디션·pending 정직 표기·CORS·ETag
  *
  * 테스트로 만든 커뮤니티 테마 ID 를 출력하므로, 라이브에서는 KV 에서 지운다.
  * (기본값은 정리까지 하지 않는다 — 쓰기 권한이 있는 도구가 따로 있기 때문.)
@@ -254,7 +254,11 @@ check(
 check('출시일 형식', /^\d{4}-\d{2}-\d{2}$/.test(versionBody.releasedAt ?? ''), String(versionBody.releasedAt));
 check('releaseNotesUrl', /\/releases(\/tag\/v[\d.]+)?$/.test(versionBody.releaseNotesUrl ?? ''), versionBody.releaseNotesUrl ?? '');
 check('4개 언어', Array.isArray(versionBody.languages) && versionBody.languages.join(',') === 'ko,en,ja,zh-CN', String(versionBody.languages));
-check('대상 6개 (3 플랫폼 × 2 에디션)', versionTargets.length === 6, versionTargets.map((entry) => entry.id).join(','));
+check(
+  '대상 8개 (3 플랫폼 × 2 에디션 + 호스트 2)',
+  versionTargets.length === 8,
+  versionTargets.map((entry) => entry.id).join(','),
+);
 check(
   '여섯 대상 필드',
   ['windows', 'tablet', 'phone', 'windows-en', 'tablet-en', 'phone-en'].every((id) =>
@@ -283,10 +287,10 @@ check(
   versionTargets.filter((entry) => entry.status === 'pending').map((entry) => entry.id).join(','),
 );
 check(
-  '한국어 v1.3.0 실측 해시',
-  byId.windows?.sha256 === 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' &&
-    byId.tablet?.sha256 === 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' &&
-    byId.phone?.sha256 === '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138',
+  '한국어 v1.5.0 실측 해시(Setup·태블릿·폰)',
+  byId.windows?.sha256 === '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4' &&
+    byId.tablet?.sha256 === '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755' &&
+    byId.phone?.sha256 === '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d',
   `${String(byId.windows?.sha256).slice(0, 8)} / ${String(byId.tablet?.sha256).slice(0, 8)}`,
 );
 

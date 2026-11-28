@@ -3,7 +3,7 @@ import Icon from './Icon.astro';
 import LiveBuild from './LiveBuild.astro';
 import { pathFor, type Lang } from '../lib/i18n';
 import { formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT } from '../../functions/_lib/release';
 import { availableRelease, productReleaseIn, releaseAssetCount } from '../lib/downloads';
 import type { ReleaseInfo } from '../lib/releases';
 
@@ -22,13 +22,13 @@ const productReady = product ? releaseAssetCount(product) : 0;
 
 // v1.5.0 설치 파일이 아직 없으면 "준비 중"과 함께 지금 받을 수 있는 버전을 밝힌다.
 const status = product && productReady > 0
-  ? productReady === 6
+  ? productReady === INSTALLER_COUNT
     ? ko
-      ? `v${PRODUCT_RELEASE.version} 배포됨 · 설치 파일 6종`
-      : `v${PRODUCT_RELEASE.version} released · six installers`
+      ? `v${PRODUCT_RELEASE.version} 배포됨 · 설치 파일 8종`
+      : `v${PRODUCT_RELEASE.version} released · eight installers`
     : ko
-      ? `v${PRODUCT_RELEASE.version} 릴리스 · 설치 파일 ${productReady}/6 업로드됨`
-      : `v${PRODUCT_RELEASE.version} release · ${productReady}/6 installers uploaded`
+      ? `v${PRODUCT_RELEASE.version} 릴리스 · 설치 파일 ${productReady}/${INSTALLER_COUNT} 업로드됨`
+      : `v${PRODUCT_RELEASE.version} release · ${productReady}/${INSTALLER_COUNT} installers uploaded`
   : ko
     ? `v${PRODUCT_RELEASE.version} 준비 중 · 지금은 v${available?.version ?? PUBLISHED_RELEASE.version} 배포본`
     : `v${PRODUCT_RELEASE.version} in preparation · v${available?.version ?? PUBLISHED_RELEASE.version} available now`;
@@ -41,7 +41,7 @@ const copy = ko
       lead: 'Windows PC의 모든 버튼과 센서를 Android 태블릿으로. 같은 네트워크에서만, 서버 없이.',
       primary: '다운로드',
       secondary: '문서 보기',
-      meta: ['Windows 11 x64', 'Android 10+', '4개 언어', '테마 36종', 'MIT License', '설치 파일 6종'],
+      meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4개 언어', 'MIT License', '설치 파일 8종'],
       caption: '개발 스튜디오 미리보기 — Chromium에서 모의 데이터로 렌더링한 화면이며 실기기 캡처가 아닙니다.',
     }
   : {
@@ -51,7 +51,7 @@ const copy = ko
       lead: 'Every button and sensor of your Windows PC, on an Android tablet. Same network only. No server.',
       primary: 'Download',
       secondary: 'Read the docs',
-      meta: ['Windows 11 x64', 'Android 10+', '4 languages', '36 themes', 'MIT License', 'Six installers'],
+      meta: ['Windows 11 x64', 'Android 10+', 'Linux and macOS', '4 languages', 'MIT License', 'Eight installers'],
       caption: 'Development Studio preview — rendered in Chromium with mock data, not a real-device capture.',
     };
 ---

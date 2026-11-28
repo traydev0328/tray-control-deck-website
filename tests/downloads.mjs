@@ -26,21 +26,33 @@ function check(name, condition, detail = '') {
 const EXPECTED = {
   windows: {
     fileName: 'TRAY_Control_Deck_Setup.exe',
-    size: 66040442,
-    sha256: 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708',
+    size: 66277758,
+    sha256: '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4',
     updateMode: 'in_place',
   },
   tablet: {
     fileName: 'TRAY_Control_Deck_Tablet.apk',
-    size: 3338570,
-    sha256: 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f',
+    size: 3451758,
+    sha256: '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755',
     updateMode: 'in_place',
   },
   phone: {
     fileName: 'TRAY_Control_Deck_Phone.apk',
-    size: 3338578,
-    sha256: '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138',
+    size: 3451802,
+    sha256: '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d',
     updateMode: 'separate_app',
+  },
+  linux: {
+    fileName: 'TRAY_Control_Deck_Linux_x64.tar.gz',
+    size: 49593182,
+    sha256: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48',
+    updateMode: 'in_place',
+  },
+  macos: {
+    fileName: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
+    size: 45983717,
+    sha256: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d',
+    updateMode: 'in_place',
   },
 };
 
@@ -60,7 +72,7 @@ check(
   `${version.version}/${version.tag}`,
 );
 check('releasedAt 2026-11-28', version.releasedAt === '2026-11-28', String(version.releasedAt));
-check('6개 대상', targets.length === 6, targets.map((entry) => entry.id).join(','));
+check('8개 대상(설치 파일 6 + 호스트 2)', targets.length === 8, targets.map((entry) => entry.id).join(','));
 check(
   'English 에디션 대기 표기',
   ['windows-en', 'tablet-en', 'phone-en'].every(
@@ -77,7 +89,7 @@ for (const id of Object.keys(EXPECTED)) {
     entry.size === expected.size &&
       entry.sha256 === expected.sha256 &&
       entry.updateMode === expected.updateMode &&
-      String(entry.downloadUrl).endsWith(`/v1.3.0/${expected.fileName}`),
+      String(entry.downloadUrl).endsWith(`/v1.5.0/${expected.fileName}`),
     `${entry.size} ${String(entry.sha256).slice(0, 12)} ${entry.updateMode}`,
   );
 }
@@ -86,7 +98,7 @@ for (const id of Object.keys(EXPECTED)) {
 for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/downloads']) {
   const page = await fetch(`${BASE}${path}`);
   const html = await page.text();
-  const codes = ['fa60552bd636', 'e620cb39a2f8', '6eb62747b245'];
+  const codes = ['659ffc41c70e', '5e269b76ef9b', '2299847534c9', 'b924ad82832c', '3dee9d4030ed'];
   const links = [
     'TRAY_Control_Deck_Setup.exe',
     'TRAY_Control_Deck_Setup_EN.exe',
@@ -94,11 +106,13 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
     'TRAY_Control_Deck_Tablet_EN.apk',
     'TRAY_Control_Deck_Phone.apk',
     'TRAY_Control_Deck_Phone_EN.apk',
+    'TRAY_Control_Deck_Linux_x64.tar.gz',
+    'TRAY_Control_Deck_macOS_arm64.tar.gz',
+    'SHA256SUMS.txt',
   ];
   const ok =
     page.status === 200 &&
     html.includes('v1.5.0') &&
-    html.includes('v1.3.0') &&
     codes.every((code) => html.includes(code)) &&
     links.every((name) => html.includes(name)) &&
     html.includes('/api/version');
@@ -111,11 +125,21 @@ check(
   ['v1.5.0', 'v1.4.0', 'v1.3.0'].every((tag) => changelog.includes(tag)),
   ['v1.5.0', 'v1.4.0', 'v1.3.0'].map((tag) => `${tag}:${changelog.includes(tag)}`).join(' '),
 );
-check('변경 기록 v1.5.0 6종 자산 이름', changelog.includes('TRAY_Control_Deck_Setup_EN.exe') && changelog.includes('TRAY_Control_Deck_Phone_EN.apk'));
-check('변경 기록 v1.3.0 해시', changelog.includes('fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708'));
+check(
+  '변경 기록 v1.5.0 8종 자산 이름',
+  [
+    'TRAY_Control_Deck_Setup_EN.exe',
+    'TRAY_Control_Deck_Phone_EN.apk',
+    'TRAY_Control_Deck_Linux_x64.tar.gz',
+    'TRAY_Control_Deck_macOS_arm64.tar.gz',
+    'SHA256SUMS.txt',
+  ].every((name) => changelog.includes(name)),
+);
+check('변경 기록 v1.5.0 해시', changelog.includes('659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4'));
 
-/* 3 ─ 실제 파일 */
-for (const [id, expected] of Object.entries(EXPECTED)) {
+/* 3 ─ 실제 파일(내려받아 SHA-256 대조 — 66MB Setup.exe + APK 2종) */
+for (const id of ['windows', 'tablet', 'phone']) {
+  const expected = EXPECTED[id];
   const url = byId[id]?.downloadUrl ?? '';
   const started = Date.now();
   try {
@@ -147,6 +171,20 @@ for (const [id, expected] of Object.entries(EXPECTED)) {
   } catch (error) {
     check(`${id} 다운로드`, false, error.message);
   }
+}
+
+/* 4 ─ 호스트 2종 메타(내려받지 않고 크기·해시만) */
+for (const id of ['linux', 'macos']) {
+  const expected = EXPECTED[id];
+  const entry = byId[id] ?? {};
+  check(
+    `${id} 메타`,
+    entry.status === 'available' &&
+      entry.size === expected.size &&
+      entry.sha256 === expected.sha256 &&
+      String(entry.downloadUrl).endsWith(`/v1.5.0/${expected.fileName}`),
+    `${entry.status} ${entry.size} ${String(entry.sha256).slice(0, 12)}`,
+  );
 }
 
 const checksums = await fetch(`${BASE}/api/version`).then((response) => response.json());

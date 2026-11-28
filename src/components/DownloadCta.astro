@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 import { pathFor, type Lang } from '../lib/i18n';
 import { RELEASES_URL, formatBytes, formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT } from '../../functions/_lib/release';
 import { availableRelease, releaseAssetCount, resolveTargets } from '../lib/downloads';
 import type { ReleaseInfo } from '../lib/releases';
 
@@ -19,14 +19,14 @@ const productReady = releases?.find((release) => release.tag === PRODUCT_RELEASE
 const productCount = productReady ? releaseAssetCount(productReady) : 0;
 
 const pendingText = ko
-  ? `지금 내려받을 수 있는 배포본은 v${available?.version ?? PUBLISHED_RELEASE.version} 한국어 기본 3종입니다. v${PRODUCT_RELEASE.version} 설치 파일 6종은 GitHub Release 업로드 대기 중이며, 없는 파일 링크는 만들지 않습니다.`
-  : `The newest files you can download today are the three Korean v${available?.version ?? PUBLISHED_RELEASE.version} installers. The six v${PRODUCT_RELEASE.version} installers are waiting for their GitHub Release upload — we never link to a file that does not exist.`;
+  ? `지금 내려받을 수 있는 배포본은 v${available?.version ?? PUBLISHED_RELEASE.version} 한국어 기본 3종입니다. v${PRODUCT_RELEASE.version} 설치 파일 8종은 GitHub Release 업로드 대기 중이며, 없는 파일 링크는 만들지 않습니다.`
+  : `The newest files you can download today are the three Korean v${available?.version ?? PUBLISHED_RELEASE.version} installers. The eight v${PRODUCT_RELEASE.version} installers are waiting for their GitHub Release upload — we never link to a file that does not exist.`;
 
 const copy = ko
   ? {
       eyebrow: '다운로드',
-      title: '여섯 가지 설치 파일.',
-      lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 각각 한국어 기본판과 English 에디션으로 냅니다. 파일은 GitHub Releases에서만 배포하며, 설정과 페어링은 그대로 두고 덮어쓰면 됩니다.',
+      title: '여덟 가지 설치 파일.',
+      lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 각각 한국어 기본판과 English 에디션으로, Linux·macOS 호스트와 함께 냅니다. 파일은 GitHub Releases에서만 배포하며, 설정과 페어링은 그대로 두고 덮어쓰면 됩니다.',
       primary: '다운로드 페이지',
       secondary: '변경 기록',
 
@@ -37,8 +37,8 @@ const copy = ko
     }
   : {
       eyebrow: 'Download',
-      title: 'Six installers.',
-      lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition. Files ship only on GitHub Releases; install over the old build to keep your settings and pairing.',
+      title: 'Eight installers.',
+      lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition, along with Linux and macOS hosts. Files ship only on GitHub Releases; install over the old build to keep your settings and pairing.',
       primary: 'Download page',
       secondary: 'Changelog',
 
@@ -68,10 +68,10 @@ const copy = ko
         {copy.facts.map((fact) => <li>{fact}</li>)}
       </ul>
 
-      {productCount >= 6 && productReady ? (
+      {productCount >= INSTALLER_COUNT && productReady ? (
         <p class="download__release">
           v{productReady.version} <span aria-hidden="true">·</span> {formatDate(productReady.publishedAt, lang)}
-          <span aria-hidden="true">·</span> {productCount}/6
+          <span aria-hidden="true">·</span> {productCount}/{INSTALLER_COUNT}
         </p>
       ) : (
         <p class="download__pending">{pendingText}</p>

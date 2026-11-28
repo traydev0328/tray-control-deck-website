@@ -33,6 +33,9 @@ import {
   API_RELEASES_URL,
   EDITIONS,
   EDITION_ORDER,
+  HOST_ORDER,
+  HOSTS,
+  INSTALLER_COUNT,
   PLATFORMS,
   PRODUCT_RELEASE,
   PUBLISHED_RELEASE,
@@ -41,7 +44,9 @@ import {
   TARGET_ORDER,
   assetUrl,
   expectedAssetName,
+  expectedHostAssetName,
   type Edition,
+  type HostId,
   type TargetId,
 } from '../_lib/release';
 
@@ -156,28 +161,42 @@ async function loadReleases(): Promise<ReleaseFact[] | null> {
   }
 }
 
-/** 확인된 v1.3.0 사실로 만든 오프라인 기준선. */
+/** 확인된 v1.5.0 사실(8종 + 체크섬)로 만든 오프라인 기준선. */
 function fallbackReleases(): ReleaseFact[] {
+  const assets: AssetFact[] = [];
+  for (const platform of TARGET_ORDER) {
+    for (const edition of EDITION_ORDER) {
+      const fact = PUBLISHED_RELEASE.assets[platform][edition];
+      assets.push({
+        name: fact.name,
+        size: fact.size,
+        url: assetUrl(fact.name, PUBLISHED_RELEASE.tag),
+        sha256: fact.sha256 as string | null,
+      });
+    }
+  }
+  for (const host of HOST_ORDER) {
+    const fact = PUBLISHED_RELEASE.hosts[host];
+    assets.push({
+      name: fact.name,
+      size: fact.size,
+      url: assetUrl(fact.name, PUBLISHED_RELEASE.tag),
+      sha256: fact.sha256 as string | null,
+    });
+  }
+  assets.push({
+    name: PUBLISHED_RELEASE.checksums.name,
+    size: PUBLISHED_RELEASE.checksums.size,
+    url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
+    sha256: PUBLISHED_RELEASE.checksums.sha256 as string | null,
+  });
   return [
     {
       tag: PUBLISHED_RELEASE.tag,
       version: PUBLISHED_RELEASE.version,
       publishedAt: PUBLISHED_RELEASE.publishedAt,
       url: PUBLISHED_RELEASE.releaseUrl,
-      assets: [
-        ...TARGET_ORDER.map((id) => ({
-          name: PUBLISHED_RELEASE.assets[id].name,
-          size: PUBLISHED_RELEASE.assets[id].size,
-          url: assetUrl(PUBLISHED_RELEASE.assets[id].name, PUBLISHED_RELEASE.tag),
-          sha256: PUBLISHED_RELEASE.assets[id].sha256 as string | null,
-        })),
-        {
-          name: PUBLISHED_RELEASE.checksums.name,
-          size: PUBLISHED_RELEASE.checksums.size,
-          url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
-          sha256: PUBLISHED_RELEASE.checksums.sha256 as string | null,
-        },
-      ],
+      assets,
     },
   ];
 }
@@ -202,6 +221,11 @@ function findAsset(release: ReleaseFact, platform: TargetId, edition: Edition): 
   return null;
 }
 
+function findHostAsset(release: ReleaseFact, host: HostId): AssetFact | null {
+  const expected = expectedHostAssetName(host).toLowerCase();
+  return release.assets.find((asset) => asset.name.toLowerCase() === expected) ?? null;
+}
+
 function productIn(releases: ReleaseFact[]): ReleaseFact | null {
   return releases.find((release) => release.tag === PRODUCT_RELEASE.tag) ?? null;
 }
@@ -209,8 +233,10 @@ function productIn(releases: ReleaseFact[]): ReleaseFact | null {
 /** 자산이 하나라도 있는 가장 높은 버전의 릴리스 = 지금 내려받을 수 있는 배포본. */
 function availableIn(releases: ReleaseFact[]): ReleaseFact | null {
   return (
-    releases.find((release) =>
-      TARGET_ORDER.some((platform) => EDITION_ORDER.some((edition) => findAsset(release, platform, edition))),
+    releases.find(
+      (release) =>
+        TARGET_ORDER.some((platform) => EDITION_ORDER.some((edition) => findAsset(release, platform, edition))) ||
+        HOST_ORDER.some((host) => findHostAsset(release, host) !== null),
     ) ?? null
   );
 }
@@ -260,6 +286,39 @@ function targetPayload(
   };
 }
 
+/**
+ * Linux·macOS 호스트 타깃 — 에디션 구분 없이 파일 하나. targets[] 에 함께 넣어 8종을 한 배열로 알린다.
+ * (`kind: 'host'`, `edition/language: null`)
+ */
+function hostPayload(host: HostId, product: ReleaseFact | null, published: ReleaseFact | null) {
+  const productAsset = product ? findHostAsset(product, host) : null;
+  const asset = productAsset ?? (published ? findHostAsset(published, host) : null);
+  const owner = productAsset ? product : asset ? published : null;
+  const fact = HOSTS[host];
+
+  return {
+    id: host,
+    kind: 'host' as const,
+    platform: host,
+    platformName: fact.platform,
+    edition: null,
+    language: null,
+    appName: fact.appName,
+    packageId: null,
+    updateMode: 'in_place' as const,
+    status: asset ? ('available' as const) : ('pending' as const),
+    version: owner?.version ?? null,
+    fileName: expectedHostAssetName(host),
+    assetName: asset?.name ?? null,
+    size: asset?.size ?? null,
+    sizeLabel: asset ? sizeLabel(asset.size) : null,
+    sha256: asset?.sha256 ?? null,
+    downloadUrl: asset?.url ?? (product ? product.url : RELEASES_URL),
+    releaseUrl: owner?.url ?? PRODUCT_RELEASE.releaseUrl,
+    publishedAt: owner?.publishedAt ?? null,
+  };
+}
+
 async function body(request: Request): Promise<string> {
   const origin = new URL(request.url).origin;
   const remote = await loadReleases();
@@ -269,9 +328,11 @@ async function body(request: Request): Promise<string> {
   const product = productIn(releases);
   const published = availableIn(releases) ?? fallbackReleases()[0];
 
-  const targets = TARGET_ORDER.flatMap((platform) =>
+  const deckTargets = TARGET_ORDER.flatMap((platform) =>
     EDITIONS.map((edition) => targetPayload(platform, edition, product, published)),
   );
+  const hostTargets = HOST_ORDER.map((host) => hostPayload(host, product, published));
+  const targets = [...deckTargets, ...hostTargets];
   const installers = targets.filter((target) => target.status === 'available').length;
 
   // 제품 버전(v1.5.0)의 릴리스가 있으면 그 상태를, 없으면 "업로드 대기"로 정직하게 알린다.
@@ -314,9 +375,10 @@ async function body(request: Request): Promise<string> {
       // 릴리스가 아직 없으면 태그 페이지(404) 대신 릴리스 목록으로 보낸다.
       releaseUrl: product?.url ?? RELEASES_URL,
       androidVersionCode: PRODUCT_RELEASE.androidVersionCode,
-      expectedAssets: TARGET_ORDER.flatMap((platform) =>
-        EDITIONS.map((edition) => expectedAssetName(platform, edition.id)),
-      ),
+      expectedAssets: [
+        ...TARGET_ORDER.flatMap((platform) => EDITIONS.map((edition) => expectedAssetName(platform, edition.id))),
+        ...HOST_ORDER.map((host) => expectedHostAssetName(host)),
+      ],
     },
     latestPublished: published
       ? {
@@ -325,6 +387,9 @@ async function body(request: Request): Promise<string> {
           publishedAt: published.publishedAt,
           releaseUrl: published.url,
         } : null,
+    /** 설치 파일 수(6 설치파일 + 2 호스트 = 8). */
+    installerCount: INSTALLER_COUNT,
+    installerAvailableCount: installers,
     targets,
     checksums: checksum
       ? {
@@ -334,7 +399,7 @@ async function body(request: Request): Promise<string> {
           downloadUrl: checksum.url,
         } : null,
     notes:
-      'targets[].status=available 이면 downloadUrl·sha256 이 실제 파일이다. status=pending 이면 파일이 아직 GitHub Release 에 없으므로 downloadUrl 은 릴리스 페이지이고 size·sha256 은 null 이다.',
+      'targets[].status=available 이면 downloadUrl·sha256 이 실제 파일이다. status=pending 이면 파일이 아직 GitHub Release 에 없으므로 downloadUrl 은 릴리스 페이지이고 size·sha256 은 null 이다. kind=host 인 항목(Linux·macOS)은 에디션 구분 없이 파일 하나이며, iOS/iPadOS 는 설치 파일 없이 웹 덱 PWA(/deck/)로 쓴다.',
   });
 }
 

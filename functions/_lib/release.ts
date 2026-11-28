@@ -7,22 +7,24 @@
  *
  * 두 가지 사실을 구분한다. 이 구분이 이 파일의 핵심이다.
  *
- *   1) PRODUCT_RELEASE — v1.5.0. 기능은 확정되었지만 **설치 파일이 아직 GitHub Release 에
- *      업로드되지 않았다.** 그래서 크기·SHA-256 을 모르며, 여기에는 기대 파일 이름만 둔다.
- *      (거짓 용량·거짓 해시·거짓 직링크를 만들지 않는다.)
- *   2) PUBLISHED_RELEASE — v1.3.0. 실제로 게시된 릴리스이고, 아래 크기·SHA-256 은
- *      GitHub Release `v1.3.0` 자산의 실제 값이다. 지금 사용자가 내려받을 수 있는 배포본이며
- *      GitHub API 조회가 실패해도 카드가 "업로드 대기"로 되돌아가지 않게 하는 근거다.
+ *   1) PRODUCT_RELEASE — v1.5.0. 제품 버전과 지원 범위(언어·플랫폼·타깃 이름).
+ *   2) PUBLISHED_RELEASE — v1.5.0. **8종 설치 파일이 모두 GitHub Release 에 게시된** 릴리스의
+ *      실제 크기·SHA-256. GitHub API 조회가 실패해도 카드가 "업로드 대기"로 되돌아가지 않게
+ *      하는 근거이며, `SHA256SUMS.txt` 와 릴리스 노트의 값과 같다.
  *
- *   v1.4.0(4개 언어 i18n)은 소스만 완성되었고 바이너리를 배포하지 않았다 →
- *   v1.5.0 릴리스에 6종 설치 파일과 함께 올라간다.
+ * 8종 = 3 플랫폼 × 2 에디션(Windows·태블릿·폰, 한국어 기본·English) + 호스트 2종(Linux x64·macOS arm64).
+ * iOS/iPadOS 는 설치 파일이 없다 — Safari 에서 엔진의 `/deck` 을 홈 화면에 추가하는 PWA 다.
  *
- * 값의 출처: GitHub Release `v1.3.0` 자산의 실제 크기와 SHA-256(digest).
- *   TRAY_Control_Deck_Setup.exe   66,040,442 B  fa60552b…
- *   TRAY_Control_Deck_Tablet.apk   3,338,570 B  e620cb39…
- *   TRAY_Control_Deck_Phone.apk    3,338,578 B  6eb62747…
- *   SHA256SUMS.txt                       283 B  7a76bb64…
- * 릴리스 노트의 표·`SHA256SUMS.txt`와 같은 값이다.
+ * 값의 출처: GitHub Release `v1.5.0` 자산의 실제 크기와 SHA-256(digest), 2026-11-28 18:47 KST 확인.
+ *   TRAY_Control_Deck_Setup.exe       66,277,758 B  659ffc41…
+ *   TRAY_Control_Deck_Setup_EN.exe    66,248,105 B  0da6eed2…
+ *   TRAY_Control_Deck_Linux_x64.tar.gz 49,593,182 B  b924ad82…
+ *   TRAY_Control_Deck_macOS_arm64.tar.gz 45,983,717 B 3dee9d40…
+ *   TRAY_Control_Deck_Tablet.apk        3,451,758 B  5e269b76…
+ *   TRAY_Control_Deck_Tablet_EN.apk     3,451,758 B  88ee696b…
+ *   TRAY_Control_Deck_Phone.apk         3,451,802 B  22998475…
+ *   TRAY_Control_Deck_Phone_EN.apk      3,451,802 B  a6cae80b…
+ *   SHA256SUMS.txt                            779 B  4397c327…
  *
  * 이 파일은 Astro(Vite)와 Pages Functions(esbuild) 양쪽에서 읽히므로
  * import.meta.env 같은 빌드 도구 전용 값이나 다른 모듈 의존을 두지 않는다.
@@ -32,13 +34,19 @@ export const REPO_URL = 'https://github.com/traydev0328/tray-control-deck';
 export const RELEASES_URL = `${REPO_URL}/releases`;
 
 export type TargetId = 'windows' | 'tablet' | 'phone';
+/** 설치 파일이 하나뿐인 호스트(Linux·macOS). 에디션 구분이 없다. */
+export type HostId = 'linux' | 'macos';
 export type Edition = 'ko' | 'en';
 
 /** 덮어쓰기로 업데이트되는 앱(in_place)과 따로 설치하는 앱(separate_app)을 구분한다. */
 export type UpdateMode = 'in_place' | 'separate_app';
 
 export const TARGET_ORDER: TargetId[] = ['windows', 'tablet', 'phone'];
+export const HOST_ORDER: HostId[] = ['linux', 'macos'];
 export const EDITION_ORDER: Edition[] = ['ko', 'en'];
+
+/** GitHub Release 에 올라간 설치 파일 수 — 3 플랫폼 × 2 에디션 + 호스트 2종 = 8종. */
+export const INSTALLER_COUNT = TARGET_ORDER.length * EDITION_ORDER.length + HOST_ORDER.length;
 
 export interface PlatformFact {
   id: TargetId;
@@ -77,6 +85,30 @@ export const PLATFORMS: Record<TargetId, PlatformFact> = {
   },
 };
 
+export interface HostFact {
+  id: HostId;
+  appName: string;
+  platform: 'Linux' | 'macOS';
+  /** 압축을 풀면 나오는 실행 파일과 Studio 주소. */
+  run: string;
+}
+
+/** Linux·macOS 는 같은 엔진 코어의 자체 포함 콘솔 호스트 — 브라우저 Studio + 웹 덱. */
+export const HOSTS: Record<HostId, HostFact> = {
+  linux: {
+    id: 'linux',
+    appName: 'TRAY Control Deck Host (Linux x64)',
+    platform: 'Linux',
+    run: './TrayControlDeck.Engine --studio',
+  },
+  macos: {
+    id: 'macos',
+    appName: 'TRAY Control Deck Host (macOS arm64)',
+    platform: 'macOS',
+    run: './TrayControlDeck.Engine --studio',
+  },
+};
+
 export interface EditionFact {
   id: Edition;
   /** 다운로드 카드·API 에 표시하는 이름. */
@@ -103,10 +135,8 @@ export const EDITIONS: EditionFact[] = [
 ];
 
 /**
- * v1.5.0 — 기능 확정, 설치 파일 업로드 전.
- *
- * 릴리스가 실제로 게시되면 `functions/api/version.ts` 가 GitHub API 에서 자산 URL·크기·SHA-256 을
- * 읽어 이 정적 메타데이터를 대체한다(정적 값은 오프라인·API 실패 시의 기준선).
+ * v1.5.0 — 제품이 약속하는 버전과 자산 이름.
+ * 크기·SHA-256 은 아래 PUBLISHED_RELEASE(실제 게시된 사실)에 있다.
  */
 export const PRODUCT_RELEASE = {
   product: 'TRAY Control Deck',
@@ -117,20 +147,29 @@ export const PRODUCT_RELEASE = {
   /** 프로그램이 지원하는 UI 언어 4개 */
   languages: ['ko', 'en', 'ja', 'zh-CN'],
   releaseUrl: `${REPO_URL}/releases/tag/v1.5.0`,
-  /** v1.5.0 개발 상태 — 릴리스가 게시되면 `published` 가 된다. */
-  status: 'pending_upload' as 'pending_upload' | 'published',
-  /** 기대 자산 이름(플랫폼 × 에디션). 업로드 전이므로 여기에는 이름만 있다. */
+  /** v1.5.0 은 8종 설치 파일과 함께 게시되었다. */
+  status: 'published' as 'pending_upload' | 'partial' | 'published',
+  /** 설치 파일 8종의 자산 이름(플랫폼 × 에디션, 그리고 호스트). */
   assets: {
     windows: { ko: 'TRAY_Control_Deck_Setup.exe', en: 'TRAY_Control_Deck_Setup_EN.exe' },
     tablet: { ko: 'TRAY_Control_Deck_Tablet.apk', en: 'TRAY_Control_Deck_Tablet_EN.apk' },
     phone: { ko: 'TRAY_Control_Deck_Phone.apk', en: 'TRAY_Control_Deck_Phone_EN.apk' },
   } satisfies Record<TargetId, Record<Edition, string>>,
+  hosts: {
+    linux: 'TRAY_Control_Deck_Linux_x64.tar.gz',
+    macos: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
+  } satisfies Record<HostId, string>,
   checksums: { name: 'SHA256SUMS.txt' },
 } as const;
 
 /** 기대 자산 이름을 돌려준다. 예: expectedAssetName('tablet','en') → 'TRAY_Control_Deck_Tablet_EN.apk' */
 export function expectedAssetName(platform: TargetId, edition: Edition): string {
   return PRODUCT_RELEASE.assets[platform][edition];
+}
+
+/** 호스트 자산 이름. 예: expectedHostAssetName('linux') → 'TRAY_Control_Deck_Linux_x64.tar.gz' */
+export function expectedHostAssetName(host: HostId): string {
+  return PRODUCT_RELEASE.hosts[host];
 }
 
 export interface ReleaseAssetFact {
@@ -145,50 +184,120 @@ export interface ReleaseAssetFact {
   updateMode: UpdateMode;
 }
 
-/** 실제로 배포된 최신 릴리스 — GitHub Release v1.3.0 의 확인된 자산 사실. */
+export interface HostAssetFact {
+  name: string;
+  appName: string;
+  platform: 'Linux' | 'macOS';
+  size: number;
+  sha256: string;
+}
+
+/**
+ * 실제로 게시된 최신 릴리스 — GitHub Release v1.5.0 의 확인된 자산 사실(8종 + 체크섬).
+ * GitHub API 가 없거나 digest 를 주지 않아도 이 값으로 카드를 채운다.
+ */
 export const PUBLISHED_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '1.3.0',
-  tag: 'v1.3.0',
+  version: '1.5.0',
+  tag: 'v1.5.0',
   /** 릴리스 노트에 적힌 출시일(Asia/Seoul). */
   releasedAt: '2026-11-28',
   /** GitHub 가 기록한 게시 시각(UTC). */
-  publishedAt: '2026-11-28T06:19:39Z',
-  releaseUrl: `${REPO_URL}/releases/tag/v1.3.0`,
+  publishedAt: '2026-11-28T09:39:12Z',
+  releaseUrl: `${REPO_URL}/releases/tag/v1.5.0`,
   checksums: {
     name: 'SHA256SUMS.txt',
-    size: 283,
-    sha256: '7a76bb640b13ea495307c0500f208929571261d2f40ee3f108dbb4d2572687e1',
+    size: 779,
+    sha256: '4397c32748fbf8f7b4363dd9db54dee88157928d64b64aea6bc598707002bf61',
   },
   assets: {
     windows: {
-      name: 'TRAY_Control_Deck_Setup.exe',
-      appName: 'TRAY Control Deck Engine + Studio',
-      platform: 'Windows',
-      packageId: null,
-      size: 66040442,
-      sha256: 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708',
-      updateMode: 'in_place',
+      ko: {
+        name: 'TRAY_Control_Deck_Setup.exe',
+        appName: 'TRAY Control Deck Engine + Studio',
+        platform: 'Windows',
+        packageId: null,
+        size: 66277758,
+        sha256: '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4',
+        updateMode: 'in_place',
+      },
+      en: {
+        name: 'TRAY_Control_Deck_Setup_EN.exe',
+        appName: 'TRAY Control Deck Engine + Studio',
+        platform: 'Windows',
+        packageId: null,
+        size: 66248105,
+        sha256: '0da6eed21a68077c73a3c5f1de2d42e8ed3a96a20ee0f8dce6b28b30031f81c7',
+        updateMode: 'in_place',
+      },
     },
     tablet: {
-      name: 'TRAY_Control_Deck_Tablet.apk',
-      appName: 'TRAY Control Deck (Tablet)',
-      platform: 'Android',
-      packageId: 'com.tray.controldeck',
-      size: 3338570,
-      sha256: 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f',
-      updateMode: 'in_place',
+      ko: {
+        name: 'TRAY_Control_Deck_Tablet.apk',
+        appName: 'TRAY Control Deck (Tablet)',
+        platform: 'Android',
+        packageId: 'com.tray.controldeck',
+        size: 3451758,
+        sha256: '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755',
+        updateMode: 'in_place',
+      },
+      en: {
+        name: 'TRAY_Control_Deck_Tablet_EN.apk',
+        appName: 'TRAY Control Deck (Tablet)',
+        platform: 'Android',
+        packageId: 'com.tray.controldeck',
+        size: 3451758,
+        sha256: '88ee696b797973ba1e73279a4583f427c5edbbcba25a357509adf4dd8e0e3cad',
+        updateMode: 'in_place',
+      },
     },
     phone: {
-      name: 'TRAY_Control_Deck_Phone.apk',
-      appName: 'TRAY Deck Phone',
-      platform: 'Android',
-      packageId: 'com.tray.controldeck.phone',
-      size: 3338578,
-      sha256: '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138',
-      updateMode: 'separate_app',
+      ko: {
+        name: 'TRAY_Control_Deck_Phone.apk',
+        appName: 'TRAY Deck Phone',
+        platform: 'Android',
+        packageId: 'com.tray.controldeck.phone',
+        size: 3451802,
+        sha256: '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d',
+        updateMode: 'separate_app',
+      },
+      en: {
+        name: 'TRAY_Control_Deck_Phone_EN.apk',
+        appName: 'TRAY Deck Phone',
+        platform: 'Android',
+        packageId: 'com.tray.controldeck.phone',
+        size: 3451802,
+        sha256: 'a6cae80b531684fd5131134f0f6c084e42039581632e8fa303f06eb6c6c3a5e5',
+        updateMode: 'separate_app',
+      },
     },
-  } satisfies Record<TargetId, ReleaseAssetFact>,
+  } satisfies Record<TargetId, Record<Edition, ReleaseAssetFact>>,
+  hosts: {
+    linux: {
+      name: 'TRAY_Control_Deck_Linux_x64.tar.gz',
+      appName: 'TRAY Control Deck Host (Linux x64)',
+      platform: 'Linux',
+      size: 49593182,
+      sha256: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48',
+    },
+    macos: {
+      name: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
+      appName: 'TRAY Control Deck Host (macOS arm64)',
+      platform: 'macOS',
+      size: 45983717,
+      sha256: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d',
+    },
+  } satisfies Record<HostId, HostAssetFact>,
+} as const;
+
+/** iOS/iPadOS — 설치 파일 없이 Safari 에서 웹 덱을 홈 화면에 추가하는 PWA. */
+export const IOS_PWA = {
+  name: 'PWA (no .ipa)',
+  path: '/deck/',
+  note: {
+    ko: '엔진이 켜진 PC의 주소에서 /deck/ 을 Safari로 열고 인증서를 한 번 받아들인 뒤 [홈 화면에 추가]를 고릅니다. 전체 화면으로 실행되고 PC의 짧은 코드로 페어링합니다. Apple 개발자 인증서가 없어 .ipa 는 만들지 않습니다.',
+    en: 'Open /deck/ on the engine PC in Safari, accept the certificate once and choose Add to Home Screen. It runs full screen and pairs with the PC’s short code. There is no .ipa because there is no Apple developer certificate.',
+  },
 } as const;
 
 /** v1.4.0 은 소스만 완성되었고 설치 파일을 배포하지 않았다 — 이력 표시용. */
