@@ -14,13 +14,21 @@
  *
  * 본체 경로 우선순위
  *   1) TRAY_CONTROL_DECK_DIR 환경변수
- *   2) 이 저장소의 ../source/TRAY-CONTROL-DECK (이 작업 공간의 구조)
- *   3) 이 저장소의 형제 폴더 ../tray-control-deck
- *   4) 부모 폴더 .. (본체 저장소 안 website/ 로 체크아웃한 경우)
+ *   2) 이 저장소의 ../source-v1.2.0/TRAY-CONTROL-DECK (본체 v1.2.0)
+ *   3) 이 저장소의 ../source/TRAY-CONTROL-DECK (이전 본체 체크아웃)
+ *   4) 이 저장소의 형제 폴더 ../tray-control-deck
+ *   5) 부모 폴더 .. (본체 저장소 안 website/ 로 체크아웃한 경우)
+ *
+ * 테마 스토어(theme kit) 동기화 — 본체 v1.2.0 의 themes/ 폴더
+ *   themes/builtin/*.json            → src/generated/builtin-themes.json (내장 36종 전체 정의)
+ *                                    → functions/_lib/builtin-themes.json (GET /api/themes 응답용)
+ *   themes/runtime/themefx.js|css    → src/generated/themefx.js|css (페이지가 그대로 import)
+ *                                    → public/theme-runtime/ (EXE·서드파티가 받아 쓰는 사본)
+ *   themes/schema/theme.schema.json  → public/theme-runtime/theme.schema.json (무료 공개 스키마)
  *
  * 사용: node scripts/sync-runtime.mjs [--quiet]
  */
-import { access, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { constants as FS } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,11 +56,13 @@ async function findBodyDir() {
   if (process.env.TRAY_CONTROL_DECK_DIR) {
     candidates.push(path.resolve(process.env.TRAY_CONTROL_DECK_DIR));
   }
+  candidates.push(path.resolve(ROOT, '..', 'source-v1.2.0', 'TRAY-CONTROL-DECK'));
   candidates.push(path.resolve(ROOT, '..', 'source', 'TRAY-CONTROL-DECK'));
   candidates.push(path.resolve(ROOT, '..', 'tray-control-deck'));
   candidates.push(path.resolve(ROOT, '..'));
 
   const markers = [
+    path.join('themes', 'builtin'),
     path.join('android', 'app', 'src', 'main', 'assets', 'ui', 'icons.js'),
     path.join('protocol', 'fixtures', 'default-profile.json'),
     path.join('evidence', 'studio-preview'),
@@ -157,34 +167,98 @@ function toThemeCard(theme, index) {
   };
 }
 
-async function syncThemes(bodyDir) {
-  const fallback = JSON.parse(await readFile(path.join(FALLBACK, 'themes.json'), 'utf8'));
-  if (!bodyDir) return { payload: fallback, count: fallback.themes.length, source: 'fallback' };
+/** 홈페이지 테마 섹션에 보여 줄 대표 테마 4종(본체 내장 36종 중). */
+const SHOWCASE_IDS = ['aurora', 'digital-rain', 'sakura', 'neon-city'];
 
-  const profilePath = path.join(bodyDir, 'protocol', 'fixtures', 'default-profile.json');
-  if (!(await exists(profilePath))) {
-    return { payload: fallback, count: fallback.themes.length, source: 'fallback' };
-  }
-
-  try {
-    const profile = JSON.parse(await readFile(profilePath, 'utf8'));
-    const themes = Array.isArray(profile.themes) ? profile.themes.map(toThemeCard) : [];
-    if (themes.length === 0) {
-      return { payload: fallback, count: fallback.themes.length, source: 'fallback' };
+/** 본체 themes/builtin/*.json 을 파일명 순서로 읽는다. */
+async function readBuiltinThemes(bodyDir) {
+  if (!bodyDir) return null;
+  const dir = path.join(bodyDir, 'themes', 'builtin');
+  if (!(await exists(dir))) return null;
+  const files = (await readdir(dir)).filter((file) => file.endsWith('.json')).sort();
+  const themes = [];
+  for (const file of files) {
+    try {
+      const theme = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
+      if (theme && typeof theme.themeId === 'string') themes.push({ ...theme, file });
+    } catch (error) {
+      log(`내장 테마 건너뜀: ${file} — ${error.message}`);
     }
-    return {
-      payload: {
-        source: 'builtin',
-        note: '본체 protocol/fixtures/default-profile.json 의 기본 테마에서 생성',
-        themes,
-      },
-      count: themes.length,
-      source: 'builtin',
-    };
-  } catch (error) {
-    log('기본 프로필 테마를 읽지 못해 폴백 프리셋을 사용합니다:', error.message);
-    return { payload: fallback, count: fallback.themes.length, source: 'fallback' };
   }
+  return themes.length ? themes : null;
+}
+
+async function syncThemes(bodyDir, builtin) {
+  const fallback = JSON.parse(await readFile(path.join(FALLBACK, 'themes.json'), 'utf8'));
+  if (!builtin || builtin.length === 0) {
+    return { payload: fallback, count: fallback.themes.length, source: 'fallback', themes: fallback.themes };
+  }
+
+  const showcase = [];
+  for (const id of SHOWCASE_IDS) {
+    const match = builtin.find((theme) => theme.themeId === id);
+    if (match) showcase.push(match);
+  }
+  for (const theme of builtin) {
+    if (showcase.length >= 4) break;
+    if (!showcase.includes(theme)) showcase.push(theme);
+  }
+
+  const themes = showcase.slice(0, 4).map(toThemeCard);
+  return {
+    payload: {
+      source: 'builtin',
+      note: '본체 v1.2.0 themes/builtin/*.json 의 내장 테마에서 생성',
+      themes,
+    },
+    count: builtin.length,
+    source: 'builtin',
+    themes,
+  };
+}
+
+/**
+ * 테마 킷(테마 스토어의 원본) 동기화.
+ * 내장 테마 정의 · themefx 런타임 · 스키마를 사이트·Pages Functions 에 배포한다.
+ */
+async function syncThemeKit(bodyDir, builtin) {
+  const themes = builtin ?? [];
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    source: builtin ? 'themes/builtin (body v1.2.0)' : 'fallback (본체 미연결)',
+    count: themes.length,
+    themes,
+  };
+  const json = JSON.stringify(payload, null, 2) + '\n';
+
+  await writeFile(path.join(OUT, 'builtin-themes.json'), json, 'utf8');
+
+  // Pages Functions 번들 — functions/ 밖을 import 하면 배포 번들에 포함되지 않으므로 같은 파일을 하나 더 둔다.
+  const functionsData = path.join(ROOT, 'functions', '_lib');
+  await mkdir(functionsData, { recursive: true });
+  await writeFile(path.join(functionsData, 'builtin-themes.json'), json, 'utf8');
+
+  if (!bodyDir) return { count: themes.length, runtime: false };
+
+  const runtimeDir = path.join(bodyDir, 'themes', 'runtime');
+  const schemaPath = path.join(bodyDir, 'themes', 'schema', 'theme.schema.json');
+  const publicRuntime = path.join(ROOT, 'public', 'theme-runtime');
+  await mkdir(publicRuntime, { recursive: true });
+
+  let runtime = false;
+  for (const file of ['themefx.js', 'themefx.css']) {
+    const source = path.join(runtimeDir, file);
+    if (!(await exists(source))) continue;
+    await copyFile(source, path.join(OUT, file));
+    await copyFile(source, path.join(publicRuntime, file));
+    runtime = true;
+  }
+  if (await exists(schemaPath)) {
+    await copyFile(schemaPath, path.join(OUT, 'theme.schema.json'));
+    await copyFile(schemaPath, path.join(publicRuntime, 'theme.schema.json'));
+  }
+
+  return { count: themes.length, runtime };
 }
 
 /** 본체 icons.js 는 `const P = { name: '<path/>', ... }` 형태다. export 가 없으므로 리터럴을 읽는다. */
@@ -292,8 +366,11 @@ async function main() {
   const mode = hasThemefx ? 'runtime' : 'fallback';
   await writeEffectsModule(mode);
 
-  const themes = await syncThemes(bodyDir);
+  const builtin = await readBuiltinThemes(bodyDir);
+  const themes = await syncThemes(bodyDir, builtin);
   await writeFile(path.join(OUT, 'themes.json'), JSON.stringify(themes.payload, null, 2) + '\n', 'utf8');
+
+  const themeKit = await syncThemeKit(bodyDir, builtin);
 
   const icons = await syncIcons(bodyDir);
 
@@ -313,9 +390,12 @@ async function main() {
     sources: {
       icons: icons.source,
       themes: themes.source,
+      themeKit: builtin ? 'themes/builtin + themes/runtime (body v1.2.0)' : 'fallback (본체 미연결)',
       evidence: bodyDir ? 'evidence/ (WebP, scripts/optimize-evidence.py)' : 'public/evidence (미리 생성됨)',
     },
     themeCount: themes.count,
+    builtinThemeCount: themeKit.count,
+    themeRuntime: themeKit.runtime,
     iconCount: icons.count,
     evidenceImages: evidenceFiles.filter((file) => file.endsWith('.webp')).length,
   };
@@ -323,6 +403,7 @@ async function main() {
 
   log(`mode=${mode}`, bodyDir ? `body=${bodyDir}` : 'body=없음(폴백)');
   log(`themes=${themes.count} (${themes.source}), icons=${icons.count} (${icons.source})`);
+  log(`theme-kit=${themeKit.count} 내장 테마, themefx=${themeKit.runtime ? '연결' : '없음'}`);
 }
 
 main().catch((error) => {

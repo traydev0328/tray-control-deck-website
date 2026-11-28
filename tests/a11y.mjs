@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:4321';
-const targets = ['/', '/download', '/docs', '/changelog', '/open-source', '/privacy', '/en/', '/en/docs'];
+const targets = ['/', '/downloads', '/themes', '/docs', '/changelog', '/open-source', '/privacy', '/en/', '/en/downloads', '/en/themes', '/en/docs'];
 
 const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 let violations = 0;

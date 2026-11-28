@@ -1,0 +1,2396 @@
+---
+/**
+ * 테마 스토어 — /themes, /en/themes.
+ *
+ * · 내장 테마 36종은 서버에서 카드로 렌더해 첫 페인트에 바로 보인다(JS 없이도 읽을 수 있음).
+ * · 커뮤니티 테마는 GET /api/themes 로 화면 유휴 시간에 가져와 같은 카드로 붙인다.
+ * · 카드의 캔버스는 본체 themefx.js 를 그대로 import 해서 실제 엔진으로 재생한다.
+ *   동시에 살아 있는 캔버스 수를 제한하고(IntersectionObserver), 화면을 벗어나면 즉시 정리한다.
+ */
+import Icon from './Icon.astro';
+import '../generated/themefx.css';
+import bundle from '../generated/builtin-themes.json';
+import { storeCopy, EFFECT_LABELS, EFFECT_ORDER, TAG_LABELS, tagLabel } from '../lib/content/theme-store';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const copy = storeCopy(lang);
+const ko = lang === 'ko';
+
+interface ThemeDef {
+  themeId?: string;
+  name?: string;
+  author?: string | null;
+  description?: string | null;
+  tags?: string[];
+  tokens?: Record<string, unknown>;
+  fx?: Record<string, unknown>;
+  motion?: Record<string, unknown>;
+  tile?: Record<string, unknown>;
+  file?: string;
+}
+
+const builtin = ((bundle as { themes?: ThemeDef[] }).themes ?? []).filter(
+  (theme) => typeof theme.themeId === 'string' && typeof theme.name === 'string',
+);
+
+const effects = Array.from(
+  new Set(builtin.map((theme) => String(theme.fx?.background ?? 'none'))),
+).sort((a, b) => EFFECT_ORDER.indexOf(a) - EFFECT_ORDER.indexOf(b));
+
+/** 미리보기에 필요한 부분만 카드에 싣는다. */
+function previewTheme(theme: ThemeDef) {
+  return JSON.stringify({
+    themeId: theme.themeId,
+    name: theme.name,
+    tokens: theme.tokens ?? {},
+    fx: theme.fx ?? {},
+    motion: theme.motion ?? {},
+    tile: theme.tile ?? {},
+  });
+}
+
+/** JS 가 붙기 전에도 타일이 테마 색으로 보이도록 핵심 CSS 변수를 미리 계산한다. */
+function presetVars(theme: ThemeDef): string {
+  const t = theme.tokens ?? {};
+  const pick = (key: string, fallback: string) => (typeof t[key] === 'string' ? (t[key] as string) : fallback);
+  const accent = pick('accent', '#4F7EFF');
+  const radius = typeof t.radius === 'number' ? t.radius : 18;
+  const border = typeof theme.tile?.border === 'number' ? theme.tile.border : 1;
+  return [
+    `--td-bg:${pick('background', '#11151F')}`,
+    `--td-surface:${pick('surface', '#1A2030')}`,
+    `--td-surface2:${pick('surfaceAlt', '#232B3E')}`,
+    `--td-text:${pick('text', '#F2F5FA')}`,
+    `--td-dim:${pick('textDim', '#98A3B8')}`,
+    `--td-accent:${accent}`,
+    `--td-accent2:${pick('accent2', accent)}`,
+    `--td-accent3:${pick('accent3', accent)}`,
+    `--td-r:${radius}px`,
+    `--td-border:${border}px`,
+    `--td-line:rgba(255,255,255,.10)`,
+    `--td-accent-soft:rgba(143,176,255,.16)`,
+    `--td-accent-a:rgba(143,176,255,.55)`,
+  ].join(';');
+}
+
+const stats = [
+  { value: String(builtin.length), label: copy.stats.builtin },
+  { value: '·', label: copy.stats.community, community: true },
+  { value: String(effects.length), label: copy.stats.effects },
+];
+
+// 카드 안의 타일 목업 아이콘(본체 대기 화면과 비슷한 구성).
+const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
+---
+
+<div
+  class="store"
+  data-theme-store
+  data-lang={lang}
+  data-copy={JSON.stringify(copy)}
+  data-tag-labels={lang === 'en' ? JSON.stringify(TAG_LABELS) : '{}'}
+>
+  <header class="page-head store__head">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label={ko ? '위치' : 'Breadcrumb'}>
+        <a href={ko ? '/' : '/en/'}>{ko ? '홈' : 'Home'}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{ko ? '테마' : 'Themes'}</span>
+      </nav>
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h1>{copy.title}</h1>
+      <p class="lead">{copy.lead}</p>
+
+      <div class="store__stats">
+        {stats.map((stat) => (
+          <div class="store__stat" data-stat={stat.community ? 'community' : undefined}>
+            <strong data-stat-value={stat.community ? 'community' : undefined}>{stat.value}</strong>
+            <span>{stat.label}</span>
+          </div>
+        ))}
+        <div class="store__head-action">
+          <button class="btn btn--primary" type="button" data-open-upload>
+            <Icon name="bolt" class="btn__icon" />
+            {copy.upload}
+          </button>
+        </div>
+      </div>
+
+      <p class="store__note">
+        <Icon name="info" />
+        {copy.liveNote}
+      </p>
+    </div>
+  </header>
+
+  <section class="store__body" aria-label={ko ? '테마 갤러리' : 'Theme gallery'}>
+    <div class="container">
+      <div class="toolbar" data-toolbar>
+        <div class="toolbar__search">
+          <Icon name="search" class="toolbar__icon" />
+          <label class="sr-only" for="theme-search">{copy.search}</label>
+          <input
+            id="theme-search"
+            type="search"
+            inputmode="search"
+            autocomplete="off"
+            placeholder={`${copy.search} — ${copy.searchHint}`}
+            data-search
+          />
+          <button class="toolbar__clear" type="button" data-clear-search aria-label={copy.clear} hidden>
+            <Icon name="x" />
+          </button>
+        </div>
+
+        <div class="toolbar__filters">
+          <label class="field-inline">
+            <span>{copy.source}</span>
+            <select data-filter-source>
+              <option value="all">{copy.sourceAll}</option>
+              <option value="builtin">{copy.sourceBuiltin}</option>
+              <option value="community">{copy.sourceCommunity}</option>
+            </select>
+          </label>
+
+          <label class="field-inline">
+            <span>{copy.effect}</span>
+            <select data-filter-effect>
+              <option value="all">{copy.effectAll}</option>
+              {EFFECT_ORDER.map((effect) => (
+                <option value={effect}>{EFFECT_LABELS[effect][lang]}</option>
+              ))}
+            </select>
+          </label>
+
+          <label class="field-inline">
+            <span>{copy.sort}</span>
+            <select data-sort>
+              <option value="new">{copy.sortNew}</option>
+              <option value="name">{copy.sortName}</option>
+            </select>
+          </label>
+
+          <button class="toolbar__reset" type="button" data-reset>{copy.clear}</button>
+        </div>
+      </div>
+
+      <p class="count" aria-live="polite">
+        <strong data-count>{builtin.length}</strong> <span data-count-label>{copy.results}</span>
+        <span class="count__load" data-loading hidden>{copy.loading}</span>
+      </p>
+
+      <p class="store__error" data-offline hidden>
+        <Icon name="warn" />
+        <span>{copy.offline}</span>
+      </p>
+
+      <div class="grid" data-grid>
+        {builtin.map((theme, index) => (
+          <article
+            class="tc"
+            data-theme-card
+            data-id={theme.themeId}
+            data-name={theme.name}
+            data-author={theme.author ?? ''}
+            data-tags={JSON.stringify(theme.tags ?? [])}
+            data-effect={String(theme.fx?.background ?? 'none')}
+            data-source="builtin"
+            data-created={bundle.generatedAt ?? ''}
+            data-description={theme.description ?? ''}
+            data-theme={previewTheme(theme)}
+            data-download={`/api/themes/${theme.themeId}/download`}
+            data-json={`/api/themes/${theme.themeId}/download?format=json`}
+            style={`--reveal-delay:${(index % 8) * 40}ms`}
+          >
+            <div class="tc__stage" data-preview-host style={presetVars(theme)}>
+              <div class="tc__deck" aria-hidden="true">
+                {tileIcons.map((icon, tileIndex) => (
+                  <span class:list={['tdt', 'tc__tile', tileIndex === 0 && 'tc__tile--wide']}>
+                    <Icon name={icon} class="tdi" />
+                  </span>
+                ))}
+              </div>
+              <span class="tc__badge">{copy.builtinBadge}</span>
+            </div>
+
+            <div class="tc__body">
+              <h2 class="tc__name">{theme.name}</h2>
+              <p class="tc__sub">
+                <span>{theme.author || 'TRAY'}</span>
+                <span aria-hidden="true">·</span>
+                <span class="tc__effect">{EFFECT_LABELS[String(theme.fx?.background ?? 'none')]?.[lang] ?? theme.fx?.background}</span>
+              </p>
+              {theme.tags && theme.tags.length > 0 && (
+                <ul class="tc__tags">
+                  {theme.tags.slice(0, 3).map((tag) => <li>{tagLabel(tag, lang)}</li>)}
+                </ul>
+              )}
+              <div class="tc__actions">
+                <button class="tc__preview" type="button" data-action="preview">
+                  <Icon name="play" />
+                  {copy.preview}
+                </button>
+                <a class="tc__download" href={`/api/themes/${theme.themeId}/download`} download aria-label={`${theme.name} ${copy.downloadPack}`}>
+                  <Icon name="download" />
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div class="empty" data-empty hidden>
+        <p>{copy.empty}</p>
+        <p class="empty__hint">{copy.emptyHint}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 미리보기 모달 -->
+  <dialog class="modal" id="theme-preview" aria-labelledby="preview-title">
+    <div class="modal__panel modal__panel--wide">
+      <header class="modal__head">
+        <div>
+          <p class="eyebrow" data-preview-source></p>
+          <h2 id="preview-title" data-preview-name></h2>
+          <p class="modal__sub" data-preview-sub></p>
+        </div>
+        <button class="modal__close" type="button" data-close aria-label={copy.close}>
+          <Icon name="x" />
+        </button>
+      </header>
+
+      <div class="modal__main">
+      <div class="preview-stage" data-preview-stage>
+        <div class="tc__deck tc__deck--big" aria-hidden="true">
+          {tileIcons.map((icon, tileIndex) => (
+            <span class:list={['tdt', 'tc__tile', tileIndex === 0 && 'tc__tile--wide']}>
+              <Icon name={icon} class="tdi" />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div class="modal__body">
+        <p class="preview__desc" data-preview-desc></p>
+        <ul class="tc__tags tc__tags--big" data-preview-tags></ul>
+
+        <dl class="facts" data-preview-facts></dl>
+
+        <div class="swatches" data-preview-swatches></div>
+
+        <details class="studio">
+          <summary>{copy.studio}</summary>
+          <p>{copy.studioBody}</p>
+          <ol>{copy.studioSteps.map((step) => <li>{step}</li>)}</ol>
+        </details>
+      </div>
+      </div>
+
+      <footer class="modal__foot">
+        <a class="btn btn--primary btn--sm" data-download-pack download>
+          <Icon name="download" class="btn__icon" />
+          {copy.downloadPack}
+        </a>
+        <a class="btn btn--ghost btn--sm" data-download-json download>
+          {copy.downloadJson}
+        </a>
+        <button class="btn btn--ghost btn--sm" type="button" data-close>{copy.close}</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 업로드 모달 -->
+  <dialog class="modal" id="theme-upload" aria-labelledby="upload-title">
+    <div class="modal__panel modal__panel--wide">
+      <header class="modal__head">
+        <div>
+          <p class="eyebrow">{copy.eyebrow}</p>
+          <h2 id="upload-title">{copy.uploadTitle}</h2>
+          <p class="modal__sub">{copy.uploadLead}</p>
+        </div>
+        <button class="modal__close" type="button" data-close aria-label={copy.close}>
+          <Icon name="x" />
+        </button>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label={copy.uploadTitle}>
+        <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="file">{copy.tabFile}</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="build">{copy.tabBuild}</button>
+      </div>
+
+      <div class="modal__body upload">
+        <section class="upload__pane" data-pane="file">
+          <div class="drop" data-drop>
+            <Icon name="download" class="drop__icon" />
+            <p class="drop__title">{copy.dropTitle}</p>
+            <p class="drop__hint">{copy.dropHint}</p>
+            <label class="btn btn--ghost btn--sm">
+              {copy.chooseFile}
+              <input type="file" accept=".json,.traytheme,application/json,application/zip" data-file hidden />
+            </label>
+            <p class="drop__file" data-file-name hidden></p>
+          </div>
+          <p class="upload__hint">{copy.packPending}</p>
+          <ul class="issues" data-file-issues hidden></ul>
+        </section>
+
+        <section class="upload__pane" data-pane="build" hidden>
+          <div class="build">
+            <form class="build__form" data-build-form>
+              <div class="grid-2">
+                <label class="field">
+                  <span>{copy.fields.themeId}</span>
+                  <input type="text" name="themeId" maxlength="64" pattern="[A-Za-z0-9._\-]{1,64}" placeholder={copy.placeholder.themeId} value={lang === 'ko' ? 'my-theme' : 'my-theme'} required />
+                </label>
+                <label class="field">
+                  <span>{copy.fields.name}</span>
+                  <input type="text" name="name" maxlength="60" placeholder={copy.placeholder.name} value="MY THEME" required />
+                </label>
+                <label class="field">
+                  <span>{copy.fields.author}</span>
+                  <input type="text" name="author" maxlength="80" placeholder={copy.placeholder.author} />
+                </label>
+                <label class="field">
+                  <span>{copy.fields.tags}</span>
+                  <input type="text" name="tags" maxlength="120" placeholder={copy.placeholder.tags} />
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <label class="field field--color">
+                  <span>{copy.fields.background}</span>
+                  <input type="color" name="background" value="#0B1020" />
+                </label>
+                <label class="field field--color">
+                  <span>{copy.fields.surface}</span>
+                  <input type="color" name="surface" value="#141B2E" />
+                </label>
+                <label class="field field--color">
+                  <span>{copy.fields.text}</span>
+                  <input type="color" name="text" value="#F2F5FA" />
+                </label>
+                <label class="field field--color">
+                  <span>{copy.fields.accent}</span>
+                  <input type="color" name="accent" value="#4F7EFF" />
+                </label>
+                <label class="field field--color">
+                  <span>{copy.fields.accent2}</span>
+                  <input type="color" name="accent2" value="#B26BFF" />
+                </label>
+                <label class="field">
+                  <span>{copy.fields.effect}</span>
+                  <select name="effect">
+                    {EFFECT_ORDER.map((effect) => (
+                      <option value={effect} selected={effect === 'aurora'}>{EFFECT_LABELS[effect][lang]}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <label class="field field--range">
+                  <span>{copy.fields.intensity} <output data-out="intensity">0.75</output></span>
+                  <input type="range" name="intensity" min="0" max="1" step="0.05" value="0.75" />
+                </label>
+                <label class="field field--range">
+                  <span>{copy.fields.speed} <output data-out="speed">1</output></span>
+                  <input type="range" name="speed" min="0" max="4" step="0.1" value="1" />
+                </label>
+                <label class="field">
+                  <span>{copy.fields.tileSurface}</span>
+                  <select name="tileSurface">
+                    <option value="solid">Solid</option>
+                    <option value="glass" selected>Glass</option>
+                    <option value="gradient">Gradient</option>
+                    <option value="outline">Outline</option>
+                    <option value="neon">Neon</option>
+                    <option value="holo">Holo</option>
+                    <option value="metal">Metal</option>
+                    <option value="paper">Paper</option>
+                    <option value="comic">Comic</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>{copy.fields.shape}</span>
+                  <select name="shape">
+                    <option value="rounded" selected>Rounded</option>
+                    <option value="pill">Pill</option>
+                    <option value="cut">Cut</option>
+                    <option value="sharp">Sharp</option>
+                    <option value="blob">Blob</option>
+                  </select>
+                </label>
+                <label class="field field--range">
+                  <span>{copy.fields.radius} <output data-out="radius">22</output></span>
+                  <input type="range" name="radius" min="0" max="48" step="1" value="22" />
+                </label>
+                <label class="field">
+                  <span>{copy.fields.press}</span>
+                  <select name="press">
+                    <option value="ripple" selected>Ripple</option>
+                    <option value="scale">Scale</option>
+                    <option value="burst">Burst</option>
+                    <option value="shockwave">Shockwave</option>
+                    <option value="glitch">Glitch</option>
+                    <option value="web">Web</option>
+                    <option value="spark">Spark</option>
+                    <option value="pixel">Pixel</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>{copy.fields.idle}</span>
+                  <select name="idle">
+                    <option value="none" selected>None</option>
+                    <option value="float">Float</option>
+                    <option value="breathe">Breathe</option>
+                    <option value="shimmer">Shimmer</option>
+                    <option value="scan">Scan</option>
+                    <option value="pulse">Pulse</option>
+                  </select>
+                </label>
+              </div>
+              <p class="rules">{copy.rules}</p>
+            </form>
+
+            <div class="build__preview">
+              <div class="preview-stage preview-stage--build" data-build-stage>
+                <div class="tc__deck tc__deck--big" aria-hidden="true">
+                  {tileIcons.map((icon, tileIndex) => (
+                    <span class:list={['tdt', 'tc__tile', tileIndex === 0 && 'tc__tile--wide']}>
+                      <Icon name={icon} class="tdi" />
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <p class="build__caption">
+                <span data-build-effect>aurora</span>
+                <span aria-hidden="true">·</span>
+                <span data-build-name>MY THEME</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div class="upload__status" data-upload-status hidden>
+          <p class="upload__status-title" data-upload-title-text></p>
+          <p class="upload__status-body" data-upload-body-text></p>
+          <ul class="issues" data-upload-issues></ul>
+        </div>
+      </div>
+
+      <footer class="modal__foot">
+        <button class="btn btn--primary btn--sm" type="button" data-submit>
+          <Icon name="bolt" class="btn__icon" />
+          {copy.submit}
+        </button>
+        <button class="btn btn--ghost btn--sm" type="button" data-close>{copy.cancel}</button>
+      </footer>
+    </div>
+  </dialog>
+</div>
+
+<style>
+  .store {
+    --store-pad: clamp(20px, 4.4vw, 52px);
+  }
+
+  .store__head {
+    padding-top: clamp(28px, 4vw, 52px);
+  }
+
+  .store__head h1 {
+    max-width: 22ch;
+  }
+
+  .store__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 18px clamp(20px, 3vw, 44px);
+    margin-top: 30px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .store__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .store__stat strong {
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .store__stat span {
+    color: var(--text-3);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .store__head-action {
+    margin-left: auto;
+  }
+
+  .store__note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  .store__note :global(svg) {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+
+  /* ───────── toolbar ───────── */
+  .store__body {
+    padding-top: clamp(28px, 4vw, 48px);
+    padding-bottom: clamp(64px, 9vw, 120px);
+  }
+
+  .toolbar {
+    position: sticky;
+    top: calc(var(--nav-h) + 6px);
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .toolbar__search {
+    position: relative;
+    display: flex;
+    flex: 1 1 260px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .toolbar__icon {
+    position: absolute;
+    left: 12px;
+    width: 16px;
+    height: 16px;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+
+  .toolbar__search input {
+    width: 100%;
+    padding: 10px 38px 10px 36px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--bg-soft);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-sm);
+    transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+  }
+
+  .toolbar__search input:focus {
+    border-color: var(--line-strong);
+    background: var(--bg-elev);
+    outline: none;
+  }
+
+  .toolbar__search input::placeholder {
+    color: var(--text-3);
+  }
+
+  .toolbar__clear {
+    position: absolute;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    color: var(--text-3);
+  }
+
+  .toolbar__clear:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .toolbar__clear :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .toolbar__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+
+  .field-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-3);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+  }
+
+  .field-inline select {
+    padding: 7px 26px 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background-color: var(--bg-soft);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.78rem;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+
+  .toolbar__reset {
+    color: var(--text-3);
+    font-size: 0.72rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .toolbar__reset:hover {
+    color: var(--text);
+  }
+
+  .count {
+    margin-top: 20px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  .count strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .count__load {
+    margin-left: 10px;
+    color: var(--text-3);
+  }
+
+  .store__error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border: 1px solid rgba(251, 191, 36, 0.24);
+    border-radius: var(--r-sm);
+    background: rgba(251, 191, 36, 0.06);
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+  }
+
+  .store__error :global(svg) {
+    width: 15px;
+    height: 15px;
+    color: var(--warn);
+    flex: none;
+  }
+
+  /* ───────── grid & cards ───────── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(14px, 1.8vw, 22px);
+    margin-top: 18px;
+  }
+
+  .tc {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    content-visibility: auto;
+    contain-intrinsic-size: 320px;
+    transition: border-color var(--dur-1) var(--ease), transform var(--dur-2) var(--ease);
+  }
+
+  .tc:hover {
+    transform: translateY(-3px);
+    border-color: var(--line-strong);
+  }
+
+  .tc[hidden] {
+    display: none;
+  }
+
+  .tc__stage {
+    position: relative;
+    aspect-ratio: 16 / 11;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--td-bg, #11151f);
+  }
+
+  .tc__stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.35));
+  }
+
+  .tc__deck {
+    position: absolute;
+    inset: 12% 10% 14%;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr 0.85fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .tc__deck--big {
+    inset: 9% 8% 11%;
+    gap: 12px;
+  }
+
+  .tc__tile {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--td-r, 18px);
+    font-size: 0;
+  }
+
+  .tc__tile--wide {
+    grid-row: span 2;
+  }
+
+  .tc__tile :global(svg) {
+    width: 42%;
+    max-width: 26px;
+    height: auto;
+    color: var(--td-accent, #4f7eff);
+  }
+
+  .tc__deck--big .tc__tile :global(svg) {
+    max-width: 44px;
+  }
+
+  .tc__badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 4;
+    padding: 3px 8px;
+    border-radius: var(--r-pill);
+    background: rgba(5, 6, 7, 0.55);
+    backdrop-filter: blur(6px);
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .tc__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 14px 12px;
+  }
+
+  .tc__name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tc__sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: var(--text-3);
+    font-size: 0.7rem;
+  }
+
+  .tc__effect {
+    color: var(--text-2);
+  }
+
+  .tc__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .tc__tags :global(li) {
+    padding: 2px 7px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    font-size: 0.62rem;
+    line-height: 1.5;
+  }
+
+  .tc__tags--big :global(li) {
+    font-size: 0.7rem;
+    padding: 3px 9px;
+  }
+
+  .tc__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
+  }
+
+  .tc__preview {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-size: 0.72rem;
+    transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease),
+      background var(--dur-1) var(--ease);
+  }
+
+  .tc__preview:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+
+  .tc__preview :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+
+  .tc__download {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--text-3);
+    transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+  }
+
+  .tc__download:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  .tc__download :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .empty {
+    padding: 64px 0;
+    text-align: center;
+    color: var(--text-2);
+  }
+
+  .empty__hint {
+    margin-top: 8px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  /* ───────── modal ───────── */
+  .modal {
+    width: min(940px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: var(--bg-soft);
+    color: var(--text);
+    overflow: auto;
+  }
+
+  .modal::backdrop {
+    background: rgba(2, 3, 5, 0.72);
+    backdrop-filter: blur(6px);
+  }
+
+  .modal__panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px 24px 16px;
+  }
+
+  .modal__head h2 {
+    font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.7rem);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .modal__sub {
+    margin-top: 8px;
+    max-width: 62ch;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .modal__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--text-2);
+  }
+
+  .modal__close:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  .modal__close :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  .modal__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 22px;
+    padding: 0 24px;
+    align-items: start;
+  }
+
+  .preview-stage {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    max-height: 58vh;
+    margin: 0;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--td-bg, #11151f);
+  }
+
+  .preview-stage--build {
+    margin: 0;
+    aspect-ratio: 16 / 10;
+  }
+
+  .modal__body {
+    padding: 20px 24px 8px;
+  }
+
+  /* 미리보기 모달은 좌우 2단(스테이지 + 정보)이라 본문 패딩을 .modal__main 이 맡는다. */
+  #theme-preview .modal__body {
+    padding: 0;
+    max-height: 58vh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .build__form {
+    max-height: calc(100vh - 420px);
+    min-height: 220px;
+    overflow: auto;
+    padding-right: 6px;
+  }
+
+  .modal__foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 18px 24px 22px;
+    border-top: 1px solid var(--line-soft);
+    margin-top: 16px;
+  }
+
+  .preview__desc {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px 20px;
+    margin-top: 18px;
+  }
+
+  .facts :global(div) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .facts :global(dt) {
+    color: var(--text-3);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .facts :global(dd) {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+  }
+
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .swatches :global(.swatch) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 6px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    font-size: 0.66rem;
+  }
+
+  .swatches :global(.swatch i) {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .studio {
+    margin-top: 22px;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+  }
+
+  .studio summary {
+    cursor: pointer;
+    color: var(--text-3);
+  }
+
+  .studio p {
+    margin-top: 10px;
+    line-height: 1.7;
+  }
+
+  .studio ol {
+    margin-top: 8px;
+    padding-left: 18px;
+    color: var(--text-3);
+    line-height: 1.7;
+  }
+
+  /* ───────── upload ───────── */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 24px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    width: fit-content;
+  }
+
+  .tab {
+    padding: 7px 16px;
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    font-size: 0.78rem;
+  }
+
+  .tab.is-active {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .upload {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: clamp(26px, 5vw, 44px);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    text-align: center;
+    transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+  }
+
+  .drop.is-over {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .drop__icon {
+    width: 26px;
+    height: 26px;
+    color: var(--text-3);
+  }
+
+  .drop__title {
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  .drop__hint {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  .drop .btn {
+    margin-top: 6px;
+  }
+
+  .drop__file {
+    margin-top: 4px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .upload__hint {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .build {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(20px, 3vw, 32px);
+    align-items: start;
+  }
+
+  .build__form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text-3);
+    font-size: 0.72rem;
+  }
+
+  .field input[type='text'],
+  .field select {
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    background: var(--bg-soft);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+  }
+
+  .field input[type='text']:focus,
+  .field select:focus {
+    border-color: var(--line-strong);
+    outline: none;
+  }
+
+  .field--color {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    background: var(--bg-soft);
+    font-size: 0.72rem;
+    color: var(--text-2);
+  }
+
+  .field--color input[type='color'] {
+    width: 34px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+  }
+
+  .field--range {
+    gap: 8px;
+  }
+
+  .field--range output {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  .field--range input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .rules {
+    color: var(--text-3);
+    font-size: 0.68rem;
+    line-height: 1.6;
+  }
+
+  .build__caption {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    color: var(--text-3);
+    font-size: 0.72rem;
+  }
+
+  .upload__status {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+  }
+
+  .upload__status[data-state='ok'] {
+    border-color: rgba(74, 222, 128, 0.35);
+    background: rgba(74, 222, 128, 0.06);
+  }
+
+  .upload__status[data-state='error'] {
+    border-color: rgba(248, 113, 113, 0.35);
+    background: rgba(248, 113, 113, 0.06);
+  }
+
+  .upload__status-title {
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  .upload__status-body {
+    margin-top: 6px;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .issues {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 10px;
+    padding-left: 16px;
+    list-style: disc;
+    color: var(--text-2);
+    font-size: 0.72rem;
+    line-height: 1.6;
+  }
+
+  .issues :global(li) {
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1180px) {
+    .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .toolbar {
+      position: static;
+    }
+
+    .toolbar__filters {
+      width: 100%;
+    }
+
+    .build {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .build__preview {
+      order: -1;
+    }
+
+    .modal__head,
+    .modal__foot,
+    .modal__body {
+      padding-inline: 18px;
+    }
+
+    .build__form {
+      max-height: none;
+      overflow: visible;
+      padding-right: 0;
+    }
+
+    .modal__main {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: 18px;
+    }
+
+    .preview-stage {
+      aspect-ratio: 16 / 9;
+    }
+
+    .modal__body {
+      max-height: none;
+    }
+
+    .tabs {
+      margin-inline: 18px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .grid-2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .store__head-action {
+      width: 100%;
+      margin-left: 0;
+    }
+
+    .store__head-action .btn {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .toolbar__filters {
+      gap: 8px;
+    }
+
+    .field-inline {
+      flex: 1 1 auto;
+    }
+
+    .field-inline select {
+      flex: 1;
+    }
+
+    .modal {
+      width: 100vw;
+      max-height: 100vh;
+      border-radius: 0;
+    }
+  }
+</style>
+
+<script>
+  import { createFx, applyTheme } from '../generated/themefx.js';
+
+  type Dict = Record<string, unknown>;
+  type Entry = {
+    id: string;
+    name: string;
+    author: string;
+    description: string;
+    tags: string[];
+    effect: string;
+    source: 'builtin' | 'community';
+    createdAt: string;
+    theme: Dict;
+    download: string;
+    json: string;
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-theme-store]');
+  if (root) {
+    const copy = JSON.parse(root.dataset.copy ?? '{}') as Record<string, unknown>;
+    const lang = root.dataset.lang === 'en' ? 'en' : 'ko';
+
+    const grid = root.querySelector<HTMLElement>('[data-grid]');
+    const search = root.querySelector<HTMLInputElement>('[data-search]');
+    const clearSearch = root.querySelector<HTMLButtonElement>('[data-clear-search]');
+    const sourceFilter = root.querySelector<HTMLSelectElement>('[data-filter-source]');
+    const effectFilter = root.querySelector<HTMLSelectElement>('[data-filter-effect]');
+    const sortSelect = root.querySelector<HTMLSelectElement>('[data-sort]');
+    const resetButton = root.querySelector<HTMLButtonElement>('[data-reset]');
+    const countEl = root.querySelector<HTMLElement>('[data-count]');
+    const loadingEl = root.querySelector<HTMLElement>('[data-loading]');
+    const offlineEl = root.querySelector<HTMLElement>('[data-offline]');
+    const emptyEl = root.querySelector<HTMLElement>('[data-empty]');
+    const communityStat = root.querySelector<HTMLElement>('[data-stat-value="community"]');
+    const uploadDialog = root.querySelector<HTMLDialogElement>('#theme-upload');
+    const previewDialog = root.querySelector<HTMLDialogElement>('#theme-preview');
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // 서버에서 넘긴 태그 번역표(영어 페이지에서만 사용).
+    const tagLabels = JSON.parse(root.dataset.tagLabels ?? '{}') as Record<string, string>;
+    const displayTag = (tag: string) => (lang === 'en' ? tagLabels[tag] ?? tag : tag);
+
+    /* ── entries ── */
+    const entries: Entry[] = [];
+    const cards = new Map<string, HTMLElement>();
+
+    const parseJson = (value: string | undefined, fallback: unknown) => {
+      if (!value) return fallback;
+      try {
+        return JSON.parse(value);
+      } catch {
+        return fallback;
+      }
+    };
+
+    const seed = grid?.querySelector<HTMLElement>('[data-theme-card]') ?? null;
+
+    function entryFromCard(card: HTMLElement): Entry {
+      return {
+        id: card.dataset.id ?? '',
+        name: card.dataset.name ?? '',
+        author: card.dataset.author ?? '',
+        description: card.dataset.description ?? '',
+        tags: parseJson(card.dataset.tags, []) as string[],
+        effect: card.dataset.effect ?? 'none',
+        source: card.dataset.source === 'community' ? 'community' : 'builtin',
+        createdAt: card.dataset.created ?? '',
+        theme: parseJson(card.dataset.theme, {}),
+        download: card.dataset.download ?? '',
+        json: card.dataset.json ?? '',
+      };
+    }
+
+    grid?.querySelectorAll<HTMLElement>('[data-theme-card]').forEach((card, index) => {
+      const entry = entryFromCard(card);
+      entries.push(entry);
+      cards.set(entry.id, card);
+      card.dataset.index = String(index);
+    });
+
+    /** 같은 카드 마크업을 복제해 커뮤니티 테마 카드를 만든다(스타일·구조가 100% 같다). */
+    function createCard(entry: Entry, index: number): HTMLElement | null {
+      if (!seed || !grid) return null;
+      const card = seed.cloneNode(true) as HTMLElement;
+      const stage = card.querySelector<HTMLElement>('[data-preview-host]');
+      card.dataset.id = entry.id;
+      card.dataset.name = entry.name;
+      card.dataset.author = entry.author;
+      card.dataset.tags = JSON.stringify(entry.tags);
+      card.dataset.effect = entry.effect;
+      card.dataset.source = entry.source;
+      card.dataset.created = entry.createdAt;
+      card.dataset.description = entry.description;
+      card.dataset.theme = JSON.stringify(entry.theme);
+      card.dataset.download = entry.download;
+      card.dataset.json = entry.json;
+      card.dataset.index = String(index);
+      card.style.setProperty('--reveal-delay', `${(index % 8) * 40}ms`);
+
+      const name = card.querySelector<HTMLElement>('.tc__name');
+      if (name) name.textContent = entry.name;
+      const author = card.querySelector<HTMLElement>('.tc__sub > span:first-child');
+      if (author) author.textContent = entry.author || 'TRAY';
+      const effect = card.querySelector<HTMLElement>('.tc__effect');
+      if (effect) {
+        const option = [...(effectFilter?.options ?? [])].find((item) => item.value === entry.effect);
+        effect.textContent = option?.textContent ?? entry.effect;
+      }
+      const badge = card.querySelector<HTMLElement>('.tc__badge');
+      if (badge) badge.textContent = String(copy.communityBadge ?? 'Community');
+      const tags = card.querySelector<HTMLElement>('.tc__tags');
+      if (tags) {
+        tags.replaceChildren(
+          ...entry.tags.slice(0, 3).map((tag) => {
+            const li = document.createElement('li');
+            li.textContent = displayTag(tag);
+            return li;
+          }),
+        );
+        if (!entry.tags.length) tags.remove();
+      }
+      const download = card.querySelector<HTMLAnchorElement>('.tc__download');
+      if (download) {
+        download.setAttribute('href', entry.download);
+        download.setAttribute('aria-label', `${entry.name} ${String(copy.downloadPack ?? '')}`.trim());
+      }
+      if (stage) {
+        stage.setAttribute('style', '');
+        applyTheme(stage, entry.theme);
+      }
+      return card;
+    }
+
+    /* ── live canvas scheduler (visible cards only, capped) ── */
+    const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
+    const maxLive = () => {
+      if (isMobile()) return 3;
+      const cores = navigator.hardwareConcurrency ?? 4;
+      return cores <= 4 ? 4 : 8;
+    };
+
+    const wanted = new Set<HTMLElement>();
+    const live = new Map<HTMLElement, { api: { start(): void; stop(): void; destroy(): void; setTheme(t: Dict): void }; at: number }>();
+    const hostTheme = new WeakMap<HTMLElement, Dict>();
+
+    function evictOldest() {
+      let oldest: HTMLElement | null = null;
+      let time = Infinity;
+      for (const [host, handle] of live) {
+        if (handle.at < time) {
+          time = handle.at;
+          oldest = host;
+        }
+      }
+      if (oldest) {
+        live.get(oldest)?.api.destroy();
+        live.delete(oldest);
+      }
+    }
+
+    function activate(host: HTMLElement) {
+      const theme = hostTheme.get(host);
+      if (!theme || live.has(host)) return;
+      if (live.size >= maxLive()) evictOldest();
+      try {
+        const api = createFx(host, theme, {
+          maxFps: 30,
+          dpr: 1,
+          reduced: reduceMotion.matches,
+        }) as unknown as { start(): void; stop(): void; destroy(): void; setTheme(t: Dict): void };
+        api.start();
+        live.set(host, { api, at: performance.now() });
+      } catch (error) {
+        console.warn('[themes] preview failed', error);
+      }
+    }
+
+    function deactivate(host: HTMLElement) {
+      const handle = live.get(host);
+      if (!handle) return;
+      handle.api.destroy();
+      live.delete(host);
+    }
+
+    let io: IntersectionObserver | null = null;
+    function bindHost(host: HTMLElement) {
+      const theme = entryForHost(host)?.theme ?? {};
+      hostTheme.set(host, theme);
+      if (Object.keys(theme).length) applyTheme(host, theme);
+      if (!io) {
+        io = new IntersectionObserver(
+          (records) => {
+            for (const record of records) {
+              const element = record.target as HTMLElement;
+              if (record.isIntersecting) {
+                wanted.add(element);
+                activate(element);
+              } else {
+                wanted.delete(element);
+                deactivate(element);
+              }
+            }
+          },
+          { rootMargin: '160px 0px', threshold: 0.01 },
+        );
+      }
+      io.observe(host);
+    }
+
+    function entryForHost(host: HTMLElement): Entry | undefined {
+      const card = host.closest<HTMLElement>('[data-theme-card]');
+      return card ? entries.find((entry) => entry.id === card.dataset.id) : undefined;
+    }
+
+    grid?.querySelectorAll<HTMLElement>('[data-preview-host]').forEach(bindHost);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        for (const handle of live.values()) handle.api.stop();
+      } else {
+        for (const host of wanted) {
+          const handle = live.get(host);
+          if (handle) handle.api.start();
+          else activate(host);
+        }
+      }
+    });
+
+    /* ── filtering ── */
+    const normalize = (value: string) => value.normalize('NFC').toLowerCase();
+
+    function currentFilters() {
+      return {
+        query: normalize(search?.value.trim() ?? ''),
+        source: sourceFilter?.value ?? 'all',
+        effect: effectFilter?.value ?? 'all',
+        sort: sortSelect?.value ?? 'new',
+      };
+    }
+
+    function matches(entry: Entry, filters: ReturnType<typeof currentFilters>) {
+      if (filters.source !== 'all' && entry.source !== filters.source) return false;
+      if (filters.effect !== 'all' && entry.effect !== filters.effect) return false;
+      if (!filters.query) return true;
+      const haystack = normalize([entry.name, entry.author, entry.id, entry.description, ...entry.tags].join(' '));
+      return filters.query.split(/\s+/).every((token) => haystack.includes(token));
+    }
+
+    function syncUrl() {
+      const filters = currentFilters();
+      const url = new URL(window.location.href);
+      if (filters.query) url.searchParams.set('q', filters.query);
+      else url.searchParams.delete('q');
+      if (filters.source !== 'all') url.searchParams.set('source', filters.source);
+      else url.searchParams.delete('source');
+      if (filters.effect !== 'all') url.searchParams.set('effect', filters.effect);
+      else url.searchParams.delete('effect');
+      if (filters.sort !== 'new') url.searchParams.set('sort', filters.sort);
+      else url.searchParams.delete('sort');
+      window.history.replaceState(null, '', url);
+    }
+
+    function applyFilters() {
+      if (!grid) return;
+      const filters = currentFilters();
+      const visible = entries.filter((entry) => matches(entry, filters));
+
+      visible.sort((a, b) => {
+        if (filters.sort === 'name') return a.name.localeCompare(b.name, lang === 'ko' ? 'ko' : 'en');
+        const left = Date.parse(a.createdAt) || 0;
+        const right = Date.parse(b.createdAt) || 0;
+        if (right !== left) return right - left;
+        return a.name.localeCompare(b.name, lang === 'ko' ? 'ko' : 'en');
+      });
+
+      const visibleIds = new Set(visible.map((entry) => entry.id));
+      for (const entry of entries) {
+        const card = cards.get(entry.id);
+        if (!card) continue;
+        const show = visibleIds.has(entry.id);
+        card.hidden = !show;
+        if (!show) {
+          const host = card.querySelector<HTMLElement>('[data-preview-host]');
+          if (host) {
+            wanted.delete(host);
+            deactivate(host);
+          }
+        }
+      }
+
+      // DOM 순서를 정렬 결과에 맞춘다(기존 노드를 옮기므로 다시 그리지 않는다).
+      for (const entry of visible) {
+        const card = cards.get(entry.id);
+        if (card) grid.append(card);
+      }
+
+      if (countEl) countEl.textContent = String(visible.length);
+      if (emptyEl) emptyEl.hidden = visible.length !== 0;
+      if (clearSearch) clearSearch.hidden = !(search?.value ?? '').length;
+      syncUrl();
+    }
+
+    const debounce = <T extends (...args: never[]) => void>(fn: T, wait = 120) => {
+      let timer = 0;
+      return (...args: Parameters<T>) => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => fn(...args), wait);
+      };
+    };
+
+    const onFilterChange = debounce(applyFilters, 90);
+    search?.addEventListener('input', onFilterChange);
+    sourceFilter?.addEventListener('change', applyFilters);
+    effectFilter?.addEventListener('change', applyFilters);
+    sortSelect?.addEventListener('change', applyFilters);
+    clearSearch?.addEventListener('click', () => {
+      if (search) search.value = '';
+      applyFilters();
+      search?.focus();
+    });
+    resetButton?.addEventListener('click', () => {
+      if (search) search.value = '';
+      if (sourceFilter) sourceFilter.value = 'all';
+      if (effectFilter) effectFilter.value = 'all';
+      if (sortSelect) sortSelect.value = 'new';
+      applyFilters();
+    });
+
+    // URL 필터 복원
+    {
+      const params = new URLSearchParams(window.location.search);
+      if (search && params.get('q')) search.value = params.get('q') ?? '';
+      if (sourceFilter && params.get('source')) sourceFilter.value = params.get('source') ?? 'all';
+      if (effectFilter && params.get('effect')) effectFilter.value = params.get('effect') ?? 'all';
+      if (sortSelect && params.get('sort')) sortSelect.value = params.get('sort') ?? 'new';
+    }
+
+    /* ── community themes ── */
+    async function loadCommunity() {
+      if (loadingEl) loadingEl.hidden = false;
+      try {
+        const response = await fetch('/api/themes', { headers: { accept: 'application/json' } });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = (await response.json()) as {
+          themes?: Array<Record<string, unknown>>;
+          counts?: { community?: number };
+        };
+        const list = (payload.themes ?? []).filter((theme) => theme.source === 'community');
+        if (communityStat) communityStat.textContent = String(payload.counts?.community ?? list.length);
+
+        let added = 0;
+        for (const raw of list) {
+          const id = String(raw.themeId ?? '');
+          if (!id || cards.has(id)) continue;
+          const entry: Entry = {
+            id,
+            name: String(raw.name ?? id),
+            author: typeof raw.author === 'string' ? raw.author : '',
+            description: typeof raw.description === 'string' ? raw.description : '',
+            tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+            effect: typeof raw.effect === 'string' ? raw.effect : 'none',
+            source: 'community',
+            createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : '',
+            theme: {
+              themeId: id,
+              name: raw.name,
+              tokens: raw.tokens ?? {},
+              fx: raw.fx ?? {},
+              motion: raw.motion ?? {},
+              tile: raw.tile ?? {},
+            },
+            download: String(raw.downloadUrl ?? `/api/themes/${id}/download`),
+            json: String(raw.jsonUrl ?? `/api/themes/${id}/download?format=json`),
+          };
+          entries.push(entry);
+          const card = createCard(entry, entries.length - 1);
+          if (!card) continue;
+          grid?.prepend(card);
+          cards.set(id, card);
+          const host = card.querySelector<HTMLElement>('[data-preview-host]');
+          if (host) bindHost(host);
+          added += 1;
+        }
+        if (communityStat && !payload.counts) communityStat.textContent = String(added);
+        applyFilters();
+      } catch (error) {
+        console.warn('[themes] community fetch failed', error);
+        if (offlineEl) offlineEl.hidden = false;
+      } finally {
+        if (loadingEl) loadingEl.hidden = true;
+      }
+    }
+
+    const startCommunity = () => {
+      // 첫 페인트·입력 반응을 먼저 끝낸 뒤 커뮤니티 목록을 가져온다.
+      const run = () => void loadCommunity();
+      if ('requestIdleCallback' in window) {
+        (window as unknown as { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(run, { timeout: 1800 });
+      } else {
+        window.setTimeout(run, 400);
+      }
+    };
+
+    /* ── preview modal ── */
+    const previewStage = root.querySelector<HTMLElement>('[data-preview-stage]');
+    let previewFx: { destroy(): void; setTheme(t: Dict): void } | null = null;
+
+    function fillFacts(entry: Entry) {
+      const facts = root.querySelector<HTMLElement>('[data-preview-facts]');
+      if (!facts) return;
+      const rows: [string, string][] = [
+        [String(copy.authorLabel ?? 'Author'), entry.author || 'TRAY'],
+        [String(copy.sourceLabel ?? 'Source'), entry.source === 'community' ? String(copy.communityBadge) : String(copy.builtinBadge)],
+        [String(copy.effectLabel ?? 'Effect'), entry.effect],
+        [String(copy.surfaceLabel ?? 'Surface'), String((entry.theme.tile as Dict)?.surface ?? 'solid')],
+        [String(copy.shapeLabel ?? 'Shape'), String((entry.theme.tile as Dict)?.shape ?? 'rounded')],
+        [String(copy.pressLabel ?? 'Press'), String((entry.theme.motion as Dict)?.press ?? 'ripple')],
+        [String(copy.idleLabel ?? 'Idle'), String((entry.theme.motion as Dict)?.idle ?? 'none')],
+      ];
+      if (entry.createdAt) rows.push([String(copy.createdLabel ?? 'Added'), entry.createdAt.slice(0, 10)]);
+      facts.replaceChildren(
+        ...rows.map(([label, value]) => {
+          const wrap = document.createElement('div');
+          const dt = document.createElement('dt');
+          dt.textContent = label;
+          const dd = document.createElement('dd');
+          dd.textContent = value;
+          wrap.append(dt, dd);
+          return wrap;
+        }),
+      );
+
+      const swatches = root.querySelector<HTMLElement>('[data-preview-swatches]');
+      if (swatches) {
+        const tokens = (entry.theme.tokens ?? {}) as Dict;
+        const keys = ['background', 'surface', 'text', 'accent', 'accent2'];
+        const labels: Record<string, string> = {
+          background: lang === 'ko' ? '배경' : 'Background',
+          surface: lang === 'ko' ? '표면' : 'Surface',
+          text: lang === 'ko' ? '글자' : 'Text',
+          accent: lang === 'ko' ? '강조' : 'Accent',
+          accent2: lang === 'ko' ? '강조 2' : 'Accent 2',
+        };
+        swatches.replaceChildren(
+          ...keys
+            .filter((key) => typeof tokens[key] === 'string')
+            .map((key) => {
+              const span = document.createElement('span');
+              span.className = 'swatch';
+              const dot = document.createElement('i');
+              dot.style.background = String(tokens[key]);
+              const text = document.createElement('span');
+              text.textContent = `${labels[key]} ${String(tokens[key]).toUpperCase()}`;
+              span.append(dot, text);
+              return span;
+            }),
+        );
+      }
+    }
+
+    function openPreview(entry: Entry) {
+      if (!previewDialog || !previewStage) return;
+      const title = root.querySelector<HTMLElement>('[data-preview-name]');
+      if (title) title.textContent = entry.name;
+      const source = root.querySelector<HTMLElement>('[data-preview-source]');
+      if (source) {
+        source.textContent = entry.source === 'community' ? String(copy.communityBadge) : String(copy.builtinBadge);
+      }
+      const sub = root.querySelector<HTMLElement>('[data-preview-sub]');
+      if (sub) sub.textContent = `${entry.author || 'TRAY'} · ${entry.effect}`;
+      const desc = root.querySelector<HTMLElement>('[data-preview-desc]');
+      if (desc) {
+        desc.textContent = entry.description || '';
+        desc.hidden = !entry.description;
+      }
+      const tags = root.querySelector<HTMLElement>('[data-preview-tags]');
+      if (tags) {
+        tags.replaceChildren(
+          ...entry.tags.map((tag) => {
+            const li = document.createElement('li');
+            li.textContent = displayTag(tag);
+            return li;
+          }),
+        );
+        tags.hidden = entry.tags.length === 0;
+      }
+      fillFacts(entry);
+
+      const draft = entry.download === '#';
+      const pack = root.querySelector<HTMLAnchorElement>('[data-download-pack]');
+      if (pack) {
+        pack.href = entry.download;
+        pack.hidden = draft;
+      }
+      const json = root.querySelector<HTMLAnchorElement>('[data-download-json]');
+      if (json) {
+        json.href = entry.json;
+        json.hidden = draft;
+      }
+
+      applyTheme(previewStage, entry.theme);
+      if (!previewDialog.open) previewDialog.showModal();
+      // 모달이 화면에 올라온 뒤에 만들어야 캔버스 크기가 0 이 아니다.
+      if (!previewFx) {
+        const fx = createFx(previewStage, entry.theme, { maxFps: 45, dpr: 1, reduced: reduceMotion.matches }) as unknown as {
+          destroy(): void;
+          setTheme(t: Dict): void;
+          start(): void;
+        };
+        fx.start();
+        previewFx = fx;
+      } else {
+        previewFx.setTheme(entry.theme);
+        (previewFx as unknown as { start(): void }).start();
+      }
+    }
+
+    function closePreview() {
+      if (previewDialog?.open) previewDialog.close();
+    }
+
+    grid?.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      const card = target.closest<HTMLElement>('[data-theme-card]');
+      if (!card) return;
+      const entry = entries.find((item) => item.id === card.dataset.id);
+      if (!entry) return;
+      const button = target.closest<HTMLElement>('[data-action="preview"]');
+      if (button) {
+        event.preventDefault();
+        openPreview(entry);
+        return;
+      }
+      if (target.closest('.tc__download')) return;
+      if (target.closest('.tc__stage')) openPreview(entry);
+    });
+
+    /* ── upload dialog ── */
+    const fileInput = root.querySelector<HTMLInputElement>('[data-file]');
+    const drop = root.querySelector<HTMLElement>('[data-drop]');
+    const fileNameEl = root.querySelector<HTMLElement>('[data-file-name]');
+    const fileIssues = root.querySelector<HTMLElement>('[data-file-issues]');
+    const buildForm = root.querySelector<HTMLFormElement>('[data-build-form]');
+    const buildStage = root.querySelector<HTMLElement>('[data-build-stage]');
+    const statusBox = root.querySelector<HTMLElement>('[data-upload-status]');
+    const statusTitle = root.querySelector<HTMLElement>('[data-upload-title-text]');
+    const statusBody = root.querySelector<HTMLElement>('[data-upload-body-text]');
+    const statusIssues = root.querySelector<HTMLElement>('[data-upload-issues]');
+    const submitButton = root.querySelector<HTMLButtonElement>('[data-submit]');
+
+    let activeTab: 'file' | 'build' = 'file';
+    let pendingFile: File | null = null;
+    let pendingJson: Dict | null = null;
+    let buildFx: { setTheme(t: Dict): void; destroy(): void } | null = null;
+
+    const THEME_ID = /^[A-Za-z0-9._-]{1,64}$/;
+    const HEX = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
+
+    function showStatus(state: 'ok' | 'error', title: string, body: string, issues: string[] = []) {
+      if (!statusBox) return;
+      statusBox.hidden = false;
+      statusBox.dataset.state = state;
+      if (statusTitle) statusTitle.textContent = title;
+      if (statusBody) statusBody.textContent = body;
+      if (statusIssues) {
+        statusIssues.replaceChildren(
+          ...issues.map((issue) => {
+            const li = document.createElement('li');
+            li.textContent = issue;
+            return li;
+          }),
+        );
+        statusIssues.hidden = issues.length === 0;
+      }
+    }
+
+    function clearStatus() {
+      if (statusBox) statusBox.hidden = true;
+    }
+
+    function setTab(tab: 'file' | 'build') {
+      activeTab = tab;
+      root.querySelectorAll<HTMLElement>('[data-tab]').forEach((button) => {
+        const active = button.dataset.tab === tab;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-selected', String(active));
+      });
+      root.querySelectorAll<HTMLElement>('[data-pane]').forEach((pane) => {
+        pane.hidden = pane.dataset.pane !== tab;
+      });
+      clearStatus();
+      if (tab === 'build') initBuildPreview();
+    }
+
+    function initBuildPreview() {
+      if (!buildStage) return;
+      const theme = readBuildTheme();
+      applyTheme(buildStage, theme);
+      if (!buildFx) {
+        const fx = createFx(buildStage, theme, { maxFps: 30, dpr: 1, reduced: reduceMotion.matches }) as unknown as {
+          setTheme(t: Dict): void;
+          destroy(): void;
+          start(): void;
+        };
+        fx.start();
+        buildFx = fx;
+      } else {
+        buildFx.setTheme(theme);
+      }
+    }
+
+    function readBuildTheme(): Dict {
+      const data = new FormData(buildForm ?? undefined);
+      const get = (key: string) => String(data.get(key) ?? '');
+      const tags = get('tags')
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+      return {
+        themeId: get('themeId') || 'my-theme',
+        name: get('name') || 'MY THEME',
+        formatVersion: 2,
+        author: get('author') || null,
+        description: null,
+        tags,
+        tokens: {
+          background: get('background'),
+          surface: get('surface'),
+          surfaceAlt: get('surface'),
+          text: get('text'),
+          textDim: get('text'),
+          accent: get('accent'),
+          accent2: get('accent2'),
+          accent3: get('accent2'),
+          radius: Number(get('radius')) || 0,
+          spacing: 10,
+          shadow: 2,
+          glow: false,
+          rgb: false,
+          outline: false,
+          fontScale: 1,
+          light: false,
+          font: 'system',
+          labelCase: 'none',
+        },
+        motion: {
+          pageTransition: 'spring',
+          durationMs: 300,
+          pressScale: 0.96,
+          press: get('press'),
+          idle: get('idle'),
+          stagger: true,
+        },
+        fx: {
+          background: get('effect'),
+          intensity: Number(get('intensity')),
+          speed: Number(get('speed')),
+          colors: [],
+          overlay: 'none',
+          assetDim: 0.35,
+          interactive: true,
+        },
+        tile: {
+          surface: get('tileSurface'),
+          shape: get('shape'),
+          border: 1,
+          iconStyle: 'tint',
+          blur: 16,
+        },
+      };
+    }
+
+    function updateBuildPreview() {
+      if (!buildStage) return;
+      const theme = readBuildTheme();
+      applyTheme(buildStage, theme);
+      buildFx?.setTheme(theme);
+      const nameEl = root.querySelector<HTMLElement>('[data-build-name]');
+      if (nameEl) nameEl.textContent = String(theme.name);
+      const effectEl = root.querySelector<HTMLElement>('[data-build-effect]');
+      if (effectEl) effectEl.textContent = String((theme.fx as Dict).background);
+    }
+
+    buildForm?.addEventListener('input', (event) => {
+      const target = event.target as HTMLInputElement;
+      if (target.type === 'range') {
+        const out = root.querySelector<HTMLElement>(`[data-out="${target.name}"]`);
+        if (out) out.textContent = target.value;
+      }
+      updateBuildPreview();
+    });
+    buildForm?.addEventListener('change', updateBuildPreview);
+    buildForm?.addEventListener('submit', (event) => event.preventDefault());
+
+    function validateBuild(theme: Dict): string[] {
+      const problems: string[] = [];
+      if (!THEME_ID.test(String(theme.themeId))) problems.push(`themeId: ${String(copy.rules ?? '')}`);
+      const name = String(theme.name ?? '');
+      if (name.trim().length < 1 || name.length > 60) problems.push('name: 1–60 characters');
+      const tokens = (theme.tokens ?? {}) as Dict;
+      for (const key of ['background', 'surface', 'text', 'accent']) {
+        if (!HEX.test(String(tokens[key] ?? ''))) problems.push(`tokens.${key}: #RRGGBB`);
+      }
+      return problems;
+    }
+
+    function readFile(file: File) {
+      clearStatus();
+      pendingFile = file;
+      pendingJson = null;
+      if (fileNameEl) {
+        fileNameEl.hidden = false;
+        fileNameEl.textContent = `${String(copy.fileSelected ?? '')}: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      }
+      if (fileIssues) fileIssues.hidden = true;
+
+      const isJson = /\.json$/i.test(file.name) || file.type === 'application/json';
+      if (!isJson) {
+        // ZIP 은 서버가 검증한다. 업로드 후 결과를 미리보기로 보여 준다.
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result)) as Dict;
+          const problems = validateBuild(parsed);
+          if (problems.length) {
+            if (fileIssues) {
+              fileIssues.hidden = false;
+              fileIssues.replaceChildren(
+                ...problems.map((problem) => {
+                  const li = document.createElement('li');
+                  li.textContent = problem;
+                  return li;
+                }),
+              );
+            }
+            pendingJson = null;
+            return;
+          }
+          pendingJson = parsed;
+          openPreview({
+            id: String(parsed.themeId),
+            name: String(parsed.name),
+            author: typeof parsed.author === 'string' ? parsed.author : '',
+            description: typeof parsed.description === 'string' ? parsed.description : '',
+            tags: Array.isArray(parsed.tags) ? (parsed.tags as string[]) : [],
+            effect: String((parsed.fx as Dict)?.background ?? 'none'),
+            source: 'community',
+            createdAt: '',
+            theme: {
+              themeId: parsed.themeId,
+              name: parsed.name,
+              tokens: parsed.tokens ?? {},
+              fx: parsed.fx ?? {},
+              motion: parsed.motion ?? {},
+              tile: parsed.tile ?? {},
+            },
+            download: '#',
+            json: '#',
+          });
+        } catch (error) {
+          if (fileIssues) {
+            fileIssues.hidden = false;
+            fileIssues.textContent = String((error as Error).message);
+          }
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (file) readFile(file);
+    });
+
+    ['dragenter', 'dragover'].forEach((type) => {
+      drop?.addEventListener(type, (event) => {
+        event.preventDefault();
+        drop.classList.add('is-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach((type) => {
+      drop?.addEventListener(type, (event) => {
+        event.preventDefault();
+        drop.classList.remove('is-over');
+      });
+    });
+    drop?.addEventListener('drop', (event) => {
+      const file = (event as DragEvent).dataTransfer?.files?.[0];
+      if (file) readFile(file);
+    });
+
+    async function submitUpload() {
+      if (!submitButton) return;
+      clearStatus();
+      let body: BodyInit;
+      let isForm = false;
+
+      if (activeTab === 'file') {
+        if (!pendingFile) {
+          showStatus('error', String(copy.errorTitle), String(copy.dropHint));
+          return;
+        }
+        if (pendingJson) {
+          body = JSON.stringify(pendingJson);
+        } else {
+          const form = new FormData();
+          form.append('file', pendingFile, pendingFile.name);
+          body = form;
+          isForm = true;
+        }
+      } else {
+        const theme = readBuildTheme();
+        const problems = validateBuild(theme);
+        if (problems.length) {
+          showStatus('error', String(copy.errorTitle), String(copy.rules), problems);
+          return;
+        }
+        body = JSON.stringify(theme);
+      }
+
+      submitButton.disabled = true;
+      const original = submitButton.innerHTML;
+      submitButton.textContent = String(copy.submitting ?? '…');
+      try {
+        const response = await fetch('/api/themes', {
+          method: 'POST',
+          headers: isForm ? undefined : { 'content-type': 'application/json' },
+          body,
+        });
+        const payload = (await response.json().catch(() => ({}))) as {
+          ok?: boolean;
+          theme?: Record<string, unknown>;
+          message?: string;
+          issues?: { path?: string; message?: string }[];
+          warnings?: string[];
+        };
+        if (!response.ok || !payload.ok) {
+          const issues = (payload.issues ?? []).map((issue) => `${issue.path ? `${issue.path}: ` : ''}${issue.message ?? ''}`);
+          showStatus('error', String(copy.errorTitle), payload.message ?? `HTTP ${response.status}`, issues);
+          return;
+        }
+        const summary = payload.theme ?? {};
+        const entry: Entry = {
+          id: String(summary.themeId),
+          name: String(summary.name),
+          author: typeof summary.author === 'string' ? summary.author : '',
+          description: typeof summary.description === 'string' ? summary.description : '',
+          tags: Array.isArray(summary.tags) ? (summary.tags as string[]) : [],
+          effect: String(summary.effect ?? 'none'),
+          source: 'community',
+          createdAt: String(summary.createdAt ?? new Date().toISOString()),
+          theme: {
+            themeId: summary.themeId,
+            name: summary.name,
+            tokens: summary.tokens ?? {},
+            fx: summary.fx ?? {},
+            motion: summary.motion ?? {},
+            tile: summary.tile ?? {},
+          },
+          download: String(summary.downloadUrl ?? `/api/themes/${summary.themeId}/download`),
+          json: String(summary.jsonUrl ?? `/api/themes/${summary.themeId}/download?format=json`),
+        };
+        if (!cards.has(entry.id)) {
+          entries.push(entry);
+          const card = createCard(entry, entries.length - 1);
+          if (card && grid) {
+            grid.prepend(card);
+            cards.set(entry.id, card);
+            const host = card.querySelector<HTMLElement>('[data-preview-host]');
+            if (host) bindHost(host);
+          }
+        }
+        if (communityStat) communityStat.textContent = String(Number(communityStat.textContent ?? '0') + 1);
+        applyFilters();
+        showStatus('ok', String(copy.success), String(copy.successBody));
+        pendingFile = null;
+        pendingJson = null;
+        if (fileInput) fileInput.value = '';
+        if (fileNameEl) fileNameEl.hidden = true;
+        // 업로드 창을 닫고 방금 올린 테마의 미리보기를 연다(두 모달이 겹치지 않게).
+        uploadDialog?.close();
+        openPreview(entry);
+      } catch (error) {
+        showStatus('error', String(copy.errorTitle), String((error as Error).message));
+      } finally {
+        submitButton.disabled = false;
+        if (original) submitButton.innerHTML = original;
+      }
+    }
+
+    submitButton?.addEventListener('click', () => void submitUpload());
+
+    root.querySelectorAll<HTMLElement>('[data-tab]').forEach((button) => {
+      button.addEventListener('click', () => setTab(button.dataset.tab === 'build' ? 'build' : 'file'));
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-open-upload]').forEach((button) => {
+      button.addEventListener('click', () => {
+        uploadDialog?.showModal();
+        setTab('file');
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-close]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dialog = button.closest('dialog');
+        if (dialog === previewDialog) closePreview();
+        else dialog?.close();
+      });
+    });
+
+    previewDialog?.addEventListener('close', () => {
+      previewFx?.destroy();
+      previewFx = null;
+    });
+
+    previewDialog?.addEventListener('click', (event) => {
+      if (event.target === previewDialog) closePreview();
+    });
+
+    uploadDialog?.addEventListener('close', () => {
+      buildFx?.destroy();
+      buildFx = null;
+      clearStatus();
+    });
+
+    /* ── deep link: ?theme=<id> ── */
+    {
+      const deepLink = new URLSearchParams(window.location.search).get('theme');
+      if (deepLink) {
+        const entry = entries.find((item) => item.id === deepLink);
+        if (entry) openPreview(entry);
+      }
+    }
+
+    applyFilters();
+    startCommunity();
+  }
+</script>

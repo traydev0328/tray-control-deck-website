@@ -48,7 +48,7 @@ const current = normalizePath(Astro.url.pathname);
         <Icon name="moon" class="theme-toggle__moon" />
       </button>
 
-      <a class="nav__cta" href={pathFor(lang, '/download')} aria-label={ui.downloadAria}>
+      <a class="nav__cta" href={pathFor(lang, '/downloads')} aria-label={ui.downloadAria}>
         {ui.download}
         <Icon name="arrowRight" />
       </a>
@@ -75,7 +75,7 @@ const current = normalizePath(Astro.url.pathname);
           </li>
         ))}
         <li>
-          <a href={pathFor(lang, '/download')}>{ui.download}</a>
+          <a href={pathFor(lang, '/downloads')}>{ui.download}</a>
         </li>
       </ul>
     </nav>

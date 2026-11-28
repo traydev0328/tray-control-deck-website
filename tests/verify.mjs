@@ -21,8 +21,10 @@ await mkdir(OUT, { recursive: true });
 const PAGES = [
   '/',
   '/en/',
-  '/download',
-  '/en/download',
+  '/downloads',
+  '/en/downloads',
+  '/themes',
+  '/en/themes',
   '/docs',
   '/en/docs',
   '/changelog',

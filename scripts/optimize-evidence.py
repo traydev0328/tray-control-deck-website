@@ -14,7 +14,10 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-BODY = Path(os.environ.get("TRAY_CONTROL_DECK_DIR", ROOT.parent / "source" / "TRAY-CONTROL-DECK"))
+_DEFAULT_BODY = ROOT.parent / "source-v1.2.0" / "TRAY-CONTROL-DECK"
+if not _DEFAULT_BODY.exists():
+    _DEFAULT_BODY = ROOT.parent / "source" / "TRAY-CONTROL-DECK"
+BODY = Path(os.environ.get("TRAY_CONTROL_DECK_DIR", _DEFAULT_BODY))
 SOURCE = BODY / "evidence"
 OUT = ROOT / "public" / "evidence"
 
@@ -26,6 +29,7 @@ MOBILE_CROPS = {
     "studio-editor": (240, 150, 1120, 880),
     "studio-sensors": (250, 150, 880, 770),
     "deck-main": (0, 0, 1250, 1200),
+    "phone-main": (0, 0, 820, 1780),
     "deck-media": (0, 0, 1250, 1200),
 }
 
@@ -40,6 +44,11 @@ ITEMS = [
     ("ui-preview/deck-power-tablet.png", "deck-power", 2000),
     ("ui-preview/deck-gaming-tablet.png", "deck-gaming", 2000),
     ("ui-preview/pair-phone.png", "pair-phone", 824),
+    ("ui-preview/phone-app-main.png", "phone-main", 900),
+    ("ui-preview/deck-main-phone.png", "deck-phone", 900),
+    ("theme-lab/big-aurora.png", "theme-aurora", 1400),
+    ("theme-lab/big-neon-city.png", "theme-neon-city", 1400),
+    ("theme-lab/big-hologram.png", "theme-hologram", 1400),
 ]
 
 

@@ -65,12 +65,16 @@ export interface NavItem {
 export const NAV: Record<Lang, NavItem[]> = {
   ko: [
     { href: '/#features', label: '기능', anchor: true },
+    { href: '/themes', label: '테마' },
+    { href: '/downloads', label: '다운로드' },
     { href: '/docs', label: '문서' },
     { href: '/changelog', label: '변경 기록' },
     { href: '/open-source', label: '오픈소스' },
   ],
   en: [
     { href: '/#features', label: 'Features', anchor: true },
+    { href: '/themes', label: 'Themes' },
+    { href: '/downloads', label: 'Download' },
     { href: '/docs', label: 'Docs' },
     { href: '/changelog', label: 'Changelog' },
     { href: '/open-source', label: 'Open source' },

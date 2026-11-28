@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import DownloadPage from '../../components/DownloadPage.astro';
+import { getReleases } from '../../lib/releases';
+
+const releases = await getReleases();
+---
+
+<Base
+  lang="en"
+  title="Download"
+  description="Windows 11 installer, Android tablet APK and Android phone APK, with the current GitHub Releases upload status and SHA-256 verification steps."
+>
+  <DownloadPage lang="en" releases={releases} />
+</Base>

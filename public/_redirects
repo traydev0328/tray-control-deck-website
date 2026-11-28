@@ -6,3 +6,7 @@
 #   /dl/android  https://github.com/traydev0328/tray-control-deck/releases/latest/download/TRAY_Control_Deck.apk          302
 #
 # 공개 릴리스가 아직 없으므로 지금은 규칙을 넣지 않는다(없는 파일로 보내지 않는다).
+
+# 이전 다운로드 경로 → 세 대상을 모은 새 페이지 (2026-11-28)
+/download      /downloads   301
+/en/download   /en/downloads 301

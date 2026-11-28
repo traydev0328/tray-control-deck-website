@@ -79,6 +79,8 @@ for (const file of htmlFiles) {
       continue;
     }
 
+    // /api/* 는 Pages Functions 라우트다(정적 파일이 아니다). tests/api.mjs 가 실제 응답을 검증한다.
+    if (/^\/api\//.test(value.split('?')[0])) continue;
     internalChecked += 1;
     const target = resolveInternal(value);
     if (!target) continue;

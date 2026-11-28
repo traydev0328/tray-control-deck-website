@@ -19,7 +19,9 @@
     "verify:shots": "node tests/verify.mjs",
     "fonts": "node scripts/sync-fonts.mjs",
     "verify": "node tests/verify.mjs",
-    "verify:live": "node tests/live.mjs"
+    "verify:live": "node tests/live.mjs",
+    "test:api": "node tests/api.mjs",
+    "test:themes": "node tests/themes-ui.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

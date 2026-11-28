@@ -1,189 +1,303 @@
-# TRAY Control Deck — 공식 홈페이지
+# TRAY Control Deck — website & theme store
 
-Windows PC를 Android 태블릿 스트림덱·실시간 모니터로 바꾸는 오픈소스(MIT) 앱 **TRAY Control Deck**의 공식 사이트입니다.
-Astro 정적 출력으로 만들고 Cloudflare Pages 무료 플랜에 배포합니다.
+**English** · [한국어 설명](./docs/README_KO.md)
 
-- **라이브**: <https://tray-control-deck.pages.dev> (2026-11-28 v2 디자인 재배포)
-- **제품 저장소**: <https://github.com/traydev0328/tray-control-deck>
-- **이 저장소**: <https://github.com/traydev0328/tray-control-deck-website>
-- **라이선스**: MIT License, Copyright (c) 2026 TRAY ([LICENSE](./LICENSE))
+The official site of **TRAY Control Deck**, an open-source (MIT) app that turns a Windows PC into a
+Stream Deck and live monitor on Android tablets and phones. Built with Astro (static output) and
+deployed on Cloudflare Pages (free plan), with Cloudflare Pages Functions providing the theme store backend.
 
-> 이 폴더는 사이트만 담는 **별도 저장소의 루트**입니다. 앱 본체(아이콘·테마·문서·스크린샷)는 제품 저장소에 있고,
-> 빌드할 때 `scripts/sync-runtime.mjs`가 본체 파일을 읽어 `src/generated/`와 `public/evidence/`에 반영합니다.
+- **Live**: <https://tray-control-deck.pages.dev>
+- **Product repository (body)**: <https://github.com/traydev0328/tray-control-deck>
+- **This repository (site)**: <https://github.com/traydev0328/tray-control-deck-website>
+- **License**: MIT, Copyright (c) 2026 TRAY ([LICENSE](./LICENSE))
+
+> This folder is the root of a separate repository that holds only the website. The app itself
+> (icons, themes, docs, screenshots) lives in the product repository. At build time
+> `scripts/sync-runtime.mjs` reads the body's files into `src/generated/`, `public/evidence/`,
+> `public/theme-runtime/` and `functions/_lib/`.
 
 ---
 
-## 1. 확정된 결정
+## 1. What is on the site
 
-| 항목 | 결정 | 상태 |
+| Path | Contents |
+|---|---|
+| `/`, `/en/` | Landing page: hero, features, how it works, security summary, theme showcase, three installers, FAQ |
+| `/themes`, `/en/themes` | **Theme store** — 36 built-in themes rendered on the real animation engine, search/filters, live preview modal, upload and a visual builder |
+| `/downloads`, `/en/downloads` | The three download targets (Windows setup, tablet APK, phone APK) with previews, requirements and the current GitHub Releases state |
+| `/docs`, `/changelog`, `/open-source`, `/privacy`, `/404` | Documentation, changelog, open-source/licence, privacy, error page (KO + EN) |
+| `/api/themes`, `/api/themes/:id`, `/api/themes/:id/download` | Theme store API (Pages Functions) |
+
+The old `/download` path redirects to `/downloads` (301, see `public/_redirects`).
+
+## 2. Theme store
+
+### 2.1 Architecture
+
+```
+body v1.2.0  themes/builtin/*.json ─┐
+             themes/runtime/themefx.js|css ─┤ scripts/sync-runtime.mjs
+             themes/schema/theme.schema.json ┘
+        │
+        ├─► src/generated/builtin-themes.json   → server-rendered cards (no fetch needed)
+        ├─► src/generated/themefx.js|css        → imported by the page, bundled as _astro/*.js
+        ├─► public/theme-runtime/               → downloadable runtime + JSON Schema for tooling
+        └─► functions/_lib/builtin-themes.json  → GET /api/themes for built-ins
+
+Uploads ─► POST /api/themes ─► validation (theme.schema.json) ─► KV `THEMES_KV` key `theme:<id>`
+        ◄─ GET /api/themes (list + ETag)   GET /api/themes/:id/download (.traytheme | ?format=json)
+```
+
+Only **one free Cloudflare KV namespace** is used. No R2, no D1, no paid features.
+`.traytheme` packs are generated on the fly from the stored JSON, so the server stores no binary files.
+
+### 2.2 Endpoints
+
+| Method | Path | Purpose | Notes |
+|---|---|---|---|
+| `GET` | `/api/themes` | Catalogue: 36 built-ins + community themes | Lightweight summaries, `ETag`, `304` on `If-None-Match`, `Access-Control-Allow-Origin: *`, `Cache-Control: public, max-age=15, s-maxage=15, stale-while-revalidate=60`, `?source=builtin\|community` |
+| `POST` | `/api/themes` | Upload one theme | `multipart/form-data` field `file` (`.traytheme`/`.json`), raw `application/json`, or `application/zip`. `201` + created summary, `400` + `issues[]`, `409 id_taken`, `413 file_too_large`, `429 rate_limited` |
+| `GET` | `/api/themes/:id` | One theme with its full ThemeDef | For tooling and deep links |
+| `GET` | `/api/themes/:id/download` | `.traytheme` (ZIP: `pack.json` + `themes/<id>.json` + `README.md`) | `Content-Type: application/zip`, `Content-Disposition: attachment` |
+| `GET` | `/api/themes/:id/download?format=json` | ThemeDef JSON | `Content-Disposition: attachment; filename="<id>.json"` |
+
+Example summary object (what `GET /api/themes` returns per theme — nothing else is sent, so the list stays small):
+
+```json
+{
+  "themeId": "aurora",
+  "name": "NORTHERN AURORA",
+  "author": "TRAY",
+  "tags": ["자연", "몽환"],
+  "effect": "aurora",
+  "tokens": { "background": "#03101A", "surface": "#0B1F2E", "accent": "#3DFFB4", "radius": 22 },
+  "fx": { "background": "aurora", "intensity": 0.85, "speed": 0.7 },
+  "motion": { "pageTransition": "spring", "press": "ripple" },
+  "tile": { "surface": "glass", "shape": "rounded", "border": 1, "blur": 16 },
+  "source": "builtin",
+  "createdAt": "2026-11-28T04:35:00.000Z",
+  "downloadUrl": "https://tray-control-deck.pages.dev/api/themes/aurora/download",
+  "jsonUrl": "https://tray-control-deck.pages.dev/api/themes/aurora/download?format=json"
+}
+```
+
+### 2.3 `.traytheme` pack
+
+A ZIP file, generated by the API and accepted on upload:
+
+```
+pack.json            {"format":"traytheme","formatVersion":1,"themeId","name","author","license":"CC-BY-4.0","createdAt","source"}
+themes/<id>.json     the ThemeDef (format v2)
+README.md            import instructions
+```
+
+The writer produces stored (uncompressed) entries with UTF-8 filenames — readable by .NET
+`ZipArchive` (Windows Studio), Python `zipfile`, and every common unzip tool. The reader accepts
+stored and deflate entries and rejects path traversal, absolute paths, symlinks, non-regular files,
+entries over 256 KiB, archives over 128 entries, and archives over 1 MiB.
+
+### 2.4 Validation (mirrors `themes/schema/theme.schema.json`)
+
+- `themeId` `^[A-Za-z0-9._-]{1,64}$` (unique across built-ins and community), `name` 1–60 chars,
+  `author` ≤ 80, `description` ≤ 500, `tags` ≤ 20 × 24 chars, `formatVersion` must be 2.
+- Colours `#RRGGBB` / `#RRGGBBAA`; ranges: `radius 0–48`, `spacing 0–32`, `shadow 0–5`,
+  `fontScale 0.6–2`, `durationMs 0–1200`, `pressScale 0.8–1`, `intensity 0–1`, `speed 0–4`,
+  `assetDim 0–0.95`, `border 0–6`, `blur 0–40`, `fx.colors` ≤ 8.
+- Every enum (24 background effects, 6 overlays, 9 surfaces, 5 shapes, 8 presses, 6 idles,
+  8 transitions, 4 icon styles, 6 fonts) is checked against the same list as `themefx.js`.
+- Unknown properties are **preserved** (forks can extend the format); `__proto__`/`constructor`/
+  `prototype` keys are dropped. Uploads cannot carry media, so `fx.assetHash` is cleared with a warning.
+- Errors come back as `{"ok":false,"error":"invalid_theme","issues":[{"path":"tokens.accent","message":"…"}]}`.
+
+### 2.5 Limits and abuse protection
+
+| Limit | Value |
+|---|---|
+| JSON upload | 64 KiB |
+| `.traytheme` upload | 1 MiB |
+| Community themes | 200 |
+| Uploads per IP | 12 / hour (best effort, per isolate) |
+| Rate-limit / id-checks | duplicate `themeId` → `409` before writing |
+
+### 2.6 How the page loads fast
+
+- **Server-rendered cards**: all 36 built-ins are in the HTML with their core CSS variables, so the
+  first paint has a real gallery with no fetch and it still reads without JavaScript.
+- **Community fetch after paint**: `GET /api/themes` runs in `requestIdleCallback` (400 ms fallback);
+  new cards are cloned from a server-rendered card so the styling is identical.
+- **Only visible cards animate**: an `IntersectionObserver` (160 px root margin) starts a canvas for
+  cards in view and destroys it when they leave. Concurrency is capped at **8** canvases on desktop
+  and **3** on phones (`max-width: 760px`), 30 fps, DPR 1. The modal uses 45 fps.
+- **Filters are local**: search (name/author/tag/id), source, effect and sort run over the loaded
+  entries; the state is mirrored into the URL (`?q=&source=&effect=&sort=&theme=`), and
+  `?theme=<id>` opens that theme's preview directly.
+- Canvas loops pause when the tab is hidden.
+
+### 2.7 Making a theme
+
+**In the browser** — `/themes` → *테마 올리기 / Upload a theme*:
+
+1. *Upload file*: drop a `.traytheme` or a ThemeDef `.json` (JSON is previewed instantly, ZIP is
+   validated by the server), then upload.
+2. *Build one*: pick colours, effect, intensity/speed, tile surface/shape, radius, press and idle
+   motion with a live canvas; the theme is validated and previewed before it is posted.
+
+**From the repository** — copy a JSON into `themes/builtin/NN-<id>.json` in the body, run
+`node themes/tools/bundle.mjs`, and the site picks it up on the next `pnpm build`.
+The schema is downloadable at `/theme-runtime/theme.schema.json`.
+
+## 3. Body v1.2.0 sync
+
+`scripts/sync-runtime.mjs` looks for the body in this order: `TRAY_CONTROL_DECK_DIR`,
+`../source-v1.2.0/TRAY-CONTROL-DECK`, `../source/TRAY-CONTROL-DECK`, `../tray-control-deck`, `..`.
+
+| Body file | Destination |
+|---|---|
+| `themes/builtin/*.json` (36) | `src/generated/builtin-themes.json`, `functions/_lib/builtin-themes.json` |
+| `themes/runtime/themefx.js`, `themefx.css` | `src/generated/` (bundled into the page), `public/theme-runtime/` (downloadable copy) |
+| `themes/schema/theme.schema.json` | `src/generated/`, `public/theme-runtime/theme.schema.json` |
+| `android/app/src/main/assets/ui/icons.js` | `src/generated/icons.js` (merged with site icons) |
+| `evidence/studio-preview`, `evidence/ui-preview`, `evidence/theme-lab` | `public/evidence/*.webp` via `python3 scripts/optimize-evidence.py` |
+
+The build never fails when the body is missing: icons and showcase themes fall back to
+`scripts/fallback/`, and `src/generated/manifest.json` records which source was used.
+
+## 4. Downloads
+
+Three targets are defined in `src/lib/downloads.ts` and resolved against GitHub Releases at build time.
+
+| Target | Expected asset in the release | Requires |
 |---|---|---|
-| 도메인 | Cloudflare Pages `tray-control-deck.pages.dev` | `astro.config.mjs`의 `site`에 반영 |
-| 저장소 | 본체와 분리된 `traydev0328/tray-control-deck-website` | 반영 |
-| 라이선스 | **MIT License** (2026-11-28 확정) | `LICENSE`, 푸터, `/open-source#license` |
-| 언어 | 한국어 기본 + 영어 `/en/` 전체 페이지 | 상단·푸터 전환, hreflang |
-| 배포 | Cloudflare Pages 무료 플랜, 프로젝트 `tray-control-deck` | **배포 완료** |
-| 디자인 | v2 — 넓은 여백·큰 타이포·절제된 다크 서피스·오로라 글로우 | 2026-11-28 적용 |
+| Windows 11 setup | `TRAY_Control_Deck_Setup.exe` | Windows 11 x64 (Windows 10 1903+) |
+| Android tablet | `TRAY_Control_Deck_Tablet.apk` (also accepts `TRAY_Control_Deck.apk`, `*tablet*.apk`) | Android 10+ (API 29–36) tablet |
+| Android phone | `TRAY_Control_Deck_Phone.apk` | Android 10+, portrait, installs beside the tablet app |
 
-## 2. 요구 사항
+**Current state (2026-11-28): pending release upload.** The v1.2.0 source is public, but no `.exe`
+or `.apk` has been built and uploaded to <https://github.com/traydev0328/tray-control-deck/releases>.
+The page therefore shows the exact asset names with an *업로드 대기 / Pending upload* chip and links to
+GitHub Releases — it never renders a download button for a file that does not exist.
 
-- Node.js **22 LTS** (검증: v22.20.0)
-- pnpm 9 (`packageManager`에 `pnpm@9.15.9` 고정)
-- 의존성은 정확한 버전으로 고정 (`^` 없음)
+**Activation is automatic.** `resolveTargets()` searches every published (non-draft) release for the
+expected name first, then the aliases, newest version first. As soon as the three assets are attached
+to a release, the next build turns each card into a real download (with size and SHA-256 when GitHub
+provides a digest). No code change and no env var is needed; `/downloads` refreshes on the next deploy.
 
-## 3. 명령
+## 5. Commands
 
 ```bash
 pnpm install
-pnpm sync                 # 본체 → src/generated (+ public/evidence 확인)
-pnpm dev                  # 개발 서버 127.0.0.1:4321
-pnpm build                # sync + 정적 빌드 → dist/
+pnpm sync                 # body → src/generated, public/theme-runtime, functions/_lib
+pnpm dev                  # 127.0.0.1:4321
+pnpm build                # sync + static build → dist/
 
-# 검증
-node scripts/check-dist.mjs          # 내부 링크·외부 도메인·인라인 스크립트·금지 패턴
-node tests/serve.mjs 4322 &          # Cloudflare와 같은 brotli 정적 서버
-BASE_URL=http://127.0.0.1:4322 node tests/verify.mjs
-BASE_URL=http://127.0.0.1:4322 node tests/a11y.mjs
+node scripts/check-dist.mjs                    # internal links, /api routes skipped, no inline scripts
+node tests/serve.mjs 4322 &                    # static server (no Functions)
+node tests/verify.mjs  https://…               # 16 pages × 1280/360: console, overflow, links, i18n
+node tests/a11y.mjs                            # axe-core, 11 pages × 2 viewports
+node tests/themes-ui.mjs                       # theme store: SSR cards, canvas cap, filters, modals
+node tests/api.mjs     https://…               # 25 API checks incl. upload → list → download round trip
 
-# 라이브
-node tests/live.mjs https://tray-control-deck.pages.dev
+wrangler pages dev dist --kv THEMES_KV --port 8788   # Functions + local KV
 ```
 
-`tests/verify.mjs`는 14개 페이지를 1280/360에서 열어 **콘솔 오류·가로 넘침·깨진 내부 링크·이미지 로드**를 확인하고,
-KO/EN 전환·모바일 메뉴·문서 목차·테마 유지·reduced-motion까지 검사합니다.
+`tests/api.mjs` creates two community themes for the round trip and prints their IDs; delete them from
+`THEMES_KV` afterwards (`POST /accounts/:account/storage/kv/namespaces/:ns/bulk/delete`).
 
-## 4. 폴더 구조
+## 6. Structure
 
 ```
 website/
-├─ astro.config.mjs            site·정적 출력·sitemap
-├─ package.json / pnpm-lock.yaml
+├─ astro.config.mjs            static output, sitemap, site URL
+├─ wrangler.toml               Pages project + THEMES_KV binding (id documented)
 ├─ public/
-│  ├─ _headers                 보안 헤더(CSP·HSTS·Permissions-Policy) + 캐시
-│  ├─ _redirects               릴리스 확정 후 /dl/* 규칙용(현재 비움)
-│  ├─ robots.txt / favicon.svg / theme-init.js
-│  ├─ fonts/                   Pretendard 셀프 호스트 서브셋(woff2)
-│  └─ evidence/                본체 스크린샷 WebP(데스크톱·모바일 크롭)
+│  ├─ _headers                 CSP (script-src 'self'), HSTS, Permissions-Policy, cache
+│  ├─ _redirects               /download → /downloads (301), release asset shortcuts (commented)
+│  ├─ evidence/                WebP screenshots from the body
+│  ├─ theme-runtime/           themefx.js, themefx.css, theme.schema.json (public copies)
+│  └─ fonts/, robots.txt, favicon.svg, theme-init.js
+├─ functions/
+│  ├─ api/themes/index.ts      GET list, POST upload
+│  ├─ api/themes/[id].ts       GET one theme
+│  ├─ api/themes/[id]/download.ts
+│  └─ _lib/themes.ts           schema mirror, validation, ZIP read/write, KV access, summaries
+│     _lib/builtin-themes.json generated by sync-runtime
 ├─ src/
-│  ├─ layouts/Base.astro       head·hreflang·canonical·OG·스킵링크·등장 애니메이션
-│  ├─ components/              Nav, Hero, Statement, Showcase, Features, HowItWorks,
-│  │                           SecuritySummary, ThemeShowcase, DownloadCta, Faq,
-│  │                           Blocks, Inline, DocsPage, ChangelogPage, OpenSourcePage,
-│  │                           DownloadPage, Icon, Logo
-│  ├─ lib/site.ts              사이트 상수·저장소·라이선스·포맷터
-│  ├─ lib/i18n.ts              KO/EN 경로·내비게이션·공용 문구
-│  ├─ lib/content/             docs·changelog·opensource·privacy 콘텐츠(KO/EN)
-│  ├─ lib/releases.ts          빌드 시 GitHub Releases 조회(실패해도 빌드 지속)
-│  ├─ pages/                   /, /en/, /download, /docs, /changelog, /open-source,
-│  │                           /privacy, /404 + /en/* 동일 구조
-│  ├─ styles/                  tokens.css, base.css, motion.css
-│  └─ generated/               ★ sync-runtime이 만드는 폴더(git 미포함)
-├─ scripts/
-│  ├─ sync-runtime.mjs         본체 아이콘·테마 동기화(폴백 내장)
-│  ├─ optimize-evidence.py     본체 PNG → WebP(원본·모바일 크롭)
-│  ├─ sync-fonts.mjs           Pretendard → public/fonts 서브셋
-│  └─ check-dist.mjs           링크·금지 패턴 검사
-├─ tests/                      verify.mjs, a11y.mjs, live.mjs, serve.mjs
-├─ docs/free-plan-limits.md    Cloudflare 무료 한도 기록
-└─ CREDITS.md                  폰트·오픈소스·이미지 출처
+│  ├─ components/ThemeStorePage.astro   store UI + client script (themefx import)
+│  ├─ components/DownloadPage.astro     three targets + release state
+│  ├─ lib/downloads.ts                  target table + release resolution
+│  ├─ lib/content/theme-store.ts        KO/EN copy, effect/surface labels
+│  ├─ generated/                        ★ build-time output (git ignored)
+│  ├─ pages/                            16 pages (KO + EN)
+│  └─ styles/                          tokens.css, base.css, motion.css
+├─ scripts/                    sync-runtime, optimize-evidence, sync-fonts, check-dist
+├─ tests/                      verify, a11y, live, serve, themes-ui, api
+└─ docs/                       README_KO.md, free-plan-limits.md
 ```
 
-## 5. 본체 연동 (`scripts/sync-runtime.mjs`)
+## 7. Environment variables
 
-빌드 전에 항상 실행되며, **본체가 없어도 빌드는 실패하지 않습니다.**
-
-**본체 경로 우선순위**
-
-1. 환경변수 `TRAY_CONTROL_DECK_DIR`
-2. `../source/TRAY-CONTROL-DECK` (이 작업 공간의 구조)
-3. 형제 폴더 `../tray-control-deck`
-4. 부모 폴더 `..` (본체 저장소 안 `website/`로 체크아웃한 경우)
-
-| 본체 파일 | 결과 |
+| Name | Purpose |
 |---|---|
-| `android/app/src/main/assets/ui/icons.js` | `src/generated/icons.js` — 사이트 아이콘과 병합(본체 54개) |
-| `protocol/fixtures/default-profile.json` | `src/generated/themes.json` — 내장 테마 4종의 실제 토큰 |
-| `evidence/studio-preview/*.png`, `evidence/ui-preview/*.png` | `public/evidence/*.webp` (`scripts/optimize-evidence.py`) |
+| `PUBLIC_REPO_OWNER` / `PUBLIC_REPO_NAME` | Product repository (default `traydev0328` / `tray-control-deck`) |
+| `GITHUB_TOKEN` | Build-time Releases API auth (avoids the 60/hour anonymous limit) |
+| `TRAY_CONTROL_DECK_DIR` | Body checkout path |
+| `CLOUDFLARE_API_TOKEN` | Deploy only — never committed, never in the bundle |
+| `BASE_URL`, `SHOT_DIR` | Test target and screenshot folder |
 
-`src/generated/manifest.json`에 어떤 본체 파일을 썼는지 기록합니다. 본체가 없을 때는
-`scripts/fallback/`의 아이콘·예시 테마를 쓰고, 화면에 그 사실을 표시합니다.
+## 8. Security and privacy
 
-## 6. 환경변수
+- **CSP**: `default-src 'self'; script-src 'self'; connect-src 'self' https://cloudflareinsights.com`.
+  No inline executable script anywhere (page strings travel in a `data-copy` attribute; JSON-LD is the
+  only non-executable `<script>` block). `check-dist.mjs` fails the build's link check if an inline
+  script appears.
+- `frame-ancestors 'none'`, `form-action 'none'` (the upload uses `fetch`, not a form post),
+  `object-src 'none'`, HSTS, `X-Content-Type-Options`, `Permissions-Policy` with camera/mic/geo off.
+- No CDN, no external fonts (Pretendard is self-hosted), no cookies, no analytics, no accounts.
+- Uploads are treated as untrusted data: strict schema validation, size and count caps, prototype-key
+  scrubbing, ZIP traversal/symlink rejection, and output rendered with `textContent` (never `innerHTML`).
+- External links in the site are limited to `https://github.com/…` and validated by `check-dist.mjs`.
 
-| 이름 | 용도 |
-|---|---|
-| `PUBLIC_REPO_OWNER` / `PUBLIC_REPO_NAME` | 제품 저장소(기본 `traydev0328` / `tray-control-deck`) |
-| `GITHUB_TOKEN` | 빌드 시 Releases API 인증(시간당 60회 제한 회피) |
-| `TRAY_CONTROL_DECK_DIR` | 본체 저장소 경로 |
-| `CHROMIUM_PATH` | 테스트 브라우저 경로 |
-| `BASE_URL` | `tests/verify.mjs` 대상 |
-
-`.env.example` 참고. `.env*`는 git에서 제외됩니다.
-
-## 7. 보안·개인정보 원칙
-
-- **CSP**: `script-src 'self'` — 인라인 스크립트 없음. 테마 초기화는 `/theme-init.js` 외부 파일.
-- 외부 CDN·폰트·분석 스크립트 없음. Pretendard는 `public/fonts`에 셀프 호스트.
-- 쿠키·광고·추적 픽셀 없음. 회원가입·이메일 수집 폼 없음.
-- 외부 링크는 `https://github.com/...`만 허용 → `scripts/check-dist.mjs`가 검사.
-- 애니메이션은 `transform`·`opacity`만, 감속 이징 `cubic-bezier(0.16, 1, 0.3, 1)`.
-  `prefers-reduced-motion: reduce`에서 루프·이동 애니메이션 0(테스트로 확인).
-- 스크린샷은 본체의 **미리보기 캡처(모의 데이터)**이며, 화면에 그 사실을 명시합니다.
-
-## 8. 배포
+## 9. Deployment
 
 ```bash
-export CLOUDFLARE_API_TOKEN=<Pages 편집 권한만 있는 토큰>
+export CLOUDFLARE_API_TOKEN=…
 pnpm build
 wrangler pages deploy dist --project-name=tray-control-deck --branch main
 ```
 
-- 라이브: <https://tray-control-deck.pages.dev>
-- EXE(약 66MB)·APK는 Pages 파일당 25MiB 제한을 넘으므로 **GitHub Releases**에 둡니다.
-- GitHub Actions 연동(W6)은 아직 없습니다. 지금은 로컬 빌드 + `wrangler` 배포입니다.
+Project `tray-control-deck` already has `THEMES_KV` bound for production and preview
+(namespace `651562faeff947a4999da909eab5772f`); `wrangler.toml` records the same binding for a fresh
+environment. Binaries (EXE ~66 MB, APKs) exceed the 25 MiB Pages file limit and belong in GitHub Releases.
 
-## 9. 현재 구현 상태
+## 10. Verification (2026-11-28, live)
 
-| 단계 | 범위 | 상태 |
-|---|---|---|
-| W0 | 스캐폴드·레이아웃·다크/라이트·보안 헤더·robots·동기화 | **완료** |
-| W1 | 홈(히어로·특징·작동 방식·테마·보안·다운로드·FAQ) | **완료** (v2 재설계) |
-| W2 | 다운로드 상세(릴리스 API·체크섬·OS 안내·실패 대비) | **완료** — 실제 릴리스 데이터는 아직 없음(공개 릴리스 0건) |
-| W3 | 테마 4종 실제 토큰 카드·본체 아이콘 동기화 | **완료** |
-| W4 | 문서·변경 기록·개발 스튜디오 캡처 갤러리 | **완료** (MDX·Pagefind 검색은 미도입) |
-| W5 | 오픈소스·개인정보·KO/EN·SEO 마감 | **완료** (OG 이미지는 미제작) |
-| W6 | GitHub Actions·테스트 게이트 | 미구현 |
+| Check | Result |
+|---|---|
+| `pnpm build` | **16 pages** (KO 8 + EN 8) |
+| `scripts/check-dist.mjs` | HTML 16, internal links **692**, external links **182** — **PASS** (0 broken, 0 inline scripts) |
+| `tests/verify.mjs` (live) | 16 pages × 1280/360 = **32 loads** — console errors **0**, overflow **0**, broken links **0**, failed checks **0/70** |
+| `tests/a11y.mjs` (live) | 11 pages × 2 viewports, axe (wcag2a/2aa/21aa + best-practice) — **0 violations** |
+| `tests/themes-ui.mjs` (live) | 36 built-in cards + community, canvas cap 7 (desktop) / 3 (mobile), search/filter/sort, preview modal, builder preview — **PASS** |
+| `tests/api.mjs` (local `wrangler pages dev` and live) | **25/25** — list/ETag/304, `.traytheme` and JSON download, JSON + ZIP upload, list propagation, 400/409 rejections |
+| End-to-end upload from the UI | `EVENING CALM` posted from the browser → `201` → appeared in the gallery → `.traytheme` unzipped and verified → **deleted** from KV after the test |
 
-**의도적으로 만들지 않은 것**: 가짜 다운로드 수·후기·별점, 동작하지 않는 버튼, 없는 릴리스의 다운로드 링크, 타사 캐릭터 이미지.
-데이터가 없는 영역은 숨기거나 "아직 없음"을 그대로 표시합니다.
+Screenshots: `.screenshots/final/` (desktop/mobile, store, preview, builder, downloads).
 
-## 10. 알려진 제한
+## 11. Known limitations
 
-- **OG 이미지 없음**: `og:image`를 넣지 않았습니다. 공유 시 썸네일이 없습니다.
-- **릴리스 저장소 미연결**: 공개 릴리스가 아직 없어 `/download`는 "아직 공개된 릴리스가 없습니다" 상태와
-  v1.1.0 빌드 체크섬을 함께 보여 줍니다.
-- **스크린샷은 미리보기**: 실기기 캡처가 아니라 Linux 컨테이너 Chromium에서 모의 데이터로 렌더링한 화면입니다.
-- **Lighthouse**: v1(W1)에서 측정한 값은 v2 재설계 후 다시 측정하지 않았습니다.
-- **MDX·Pagefind 미도입**: 문서는 구조화된 콘텐츠(`src/lib/content/`)로 렌더링합니다.
-- **Pretendard 서브셋**: 사이트가 실제로 쓰는 글자만 남긴 woff2 3개. 문구를 크게 늘리면 `pnpm fonts` 재실행.
+- **No release binaries yet**: `/downloads` shows the pending state until the three assets are uploaded
+  to GitHub Releases (the page then activates automatically).
+- **KV propagation**: a theme uploaded by one visitor can take a few seconds (up to ~1 minute) to appear
+  for others in a different location; the uploader sees it immediately from the POST response.
+- **Upload throttling is best effort** (per isolate, in-memory) — KV remains the source of truth. There
+  is no account system, so anyone can publish; moderating means deleting the `theme:<id>` key.
+- **No image/GIF/video assets** in uploaded packs (body limit: 1 MiB and no asset storage), so
+  `fx.assetHash` is cleared on upload.
+- **Screenshots are preview renders** from Chromium with mock data, not real-device captures.
+- Lighthouse was not re-measured after the theme store was added.
 
-## 11. 검증 결과 (2026-11-28)
+## 12. License
 
-- `pnpm build`: **14페이지** 생성 (KO 7 + EN 7)
-- `node scripts/check-dist.mjs`: HTML 14개, 내부 링크 **530개**, 외부 링크 152개 — **PASS**
-  (내부 링크 깨짐 0, 인라인 스크립트 0, 금지 패턴 0)
-- `tests/verify.mjs` (로컬·라이브): **14페이지 × 1280/360 = 28회 로드**
-  - 콘솔 오류·페이지 오류 **0**
-  - 가로 넘침 **0px**
-  - 깨진 내부 링크 **0**
-  - KO/EN 전환·모바일 메뉴·문서 목차·테마 유지 **PASS**
-  - reduced-motion 무한 애니메이션 **0**
-- `tests/a11y.mjs`: 8페이지 × 2 뷰포트, axe(wcag2a/2aa/21aa + best-practice) **위반 0건**
-- 라이브 스모크: `tests/live.mjs https://tray-control-deck.pages.dev` — 위와 동일 항목 **PASS**
-
-원본 리포트: `.screenshots/verify-report.json`, 라이브 스크린샷은 `../evidence/live-v2-*.png`.
-
-## 12. 라이선스
-
-사이트 코드는 **MIT License**, Copyright (c) 2026 TRAY. 전문은 [LICENSE](./LICENSE).
-폰트·오픈소스 출처는 [CREDITS.md](./CREDITS.md), 제품의 제3자 고지는
+Site code: **MIT License**, Copyright (c) 2026 TRAY — see [LICENSE](./LICENSE).
+Fonts and third-party credits: [CREDITS.md](./CREDITS.md). Product third-party notices:
 <https://github.com/traydev0328/tray-control-deck/blob/main/LICENSES/THIRD_PARTY_NOTICES.md>.

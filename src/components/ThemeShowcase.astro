@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import themesData from '../generated/themes.json';
-import type { Lang } from '../lib/i18n';
+import { pathFor, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -49,18 +49,20 @@ const copy = ko
       title: '네 가지 분위기.',
       lead: '색·반경·모션 토큰이 태블릿 화면 전체에 적용됩니다. 테마는 프로필과 함께 저장되고 내보낼 수 있습니다.',
       fallback: '본체 테마 파일이 연결되지 않아 예시 프리셋을 보여 줍니다.',
-      note: '기본 프로필의 내장 테마 4종에서 자동 생성했습니다.',
+      note: '본체 v1.2.0의 내장 테마 36종 중 대표 4종입니다.',
       light: '라이트',
       dark: '다크',
+      store: '테마 스토어에서 36종 모두 보기',
     }
   : {
       eyebrow: 'Themes',
       title: 'Four moods.',
       lead: 'Colour, radius and motion tokens apply across the tablet screen. Themes are saved and exported with the profile.',
       fallback: 'The body theme file is not connected, so example presets are shown.',
-      note: 'Generated from the four built-in themes in the default profile.',
+      note: 'Four of the 36 built-in themes shipped with body v1.2.0.',
       light: 'Light',
       dark: 'Dark',
+      store: 'See all 36 in the theme store',
     };
 ---
 
@@ -109,7 +111,13 @@ const copy = ko
           ))}
         </div>
 
-        <p class="section-note">{isFallback ? copy.fallback : copy.note}</p>
+        <div class="themes__foot">
+          <p class="section-note">{isFallback ? copy.fallback : copy.note}</p>
+          <a class="link-arrow themes__store" href={pathFor(lang, '/themes')}>
+            {copy.store}
+            <Icon name="arrowRight" />
+          </a>
+        </div>
       </div>
     </section>
   )
@@ -118,6 +126,23 @@ const copy = ko
 <style>
   .themes {
     border-top: 1px solid var(--line-soft);
+  }
+
+  .themes__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+    margin-top: 26px;
+  }
+
+  .themes__foot .section-note {
+    margin: 0;
+  }
+
+  .themes__store {
+    font-size: var(--fs-xs);
   }
 
   .themes__grid {
@@ -209,13 +234,47 @@ const copy = ko
   }
 
   @media (max-width: 980px) {
-    .themes__grid {
+    .themes__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+    margin-top: 26px;
+  }
+
+  .themes__foot .section-note {
+    margin: 0;
+  }
+
+  .themes__store {
+    font-size: var(--fs-xs);
+  }
+
+  .themes__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 520px) {
-    .themes__grid {
+    .themes__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+    margin-top: 26px;
+  }
+
+  .themes__foot .section-note {
+    margin: 0;
+  }
+
+  .themes__store {
+    font-size: var(--fs-xs);
+  }
+
+  .themes__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
     }

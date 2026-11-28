@@ -10,9 +10,10 @@ import ThemeShowcase from '../../components/ThemeShowcase.astro';
 import DownloadCta from '../../components/DownloadCta.astro';
 import Faq from '../../components/Faq.astro';
 import { SITE_DESCRIPTION_EN, SITE_NAME, SITE_URL } from '../../lib/site';
-import { findAndroidAsset, findWindowsAsset, getLatestRelease } from '../../lib/releases';
+import { findAndroidAsset, findWindowsAsset, getReleases } from '../../lib/releases';
 
-const latestRelease = await getLatestRelease();
+const releases = await getReleases();
+const latestRelease = releases?.[0] ?? null;
 const winAsset = latestRelease ? findWindowsAsset(latestRelease) : null;
 const apkAsset = latestRelease ? findAndroidAsset(latestRelease) : null;
 
@@ -54,6 +55,6 @@ const jsonLd = {
   <HowItWorks lang="en" />
   <SecuritySummary lang="en" />
   <ThemeShowcase lang="en" />
-  <DownloadCta lang="en" latestRelease={latestRelease} />
+  <DownloadCta lang="en" releases={releases} />
   <Faq lang="en" />
 </Base>
