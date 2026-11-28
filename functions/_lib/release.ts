@@ -300,6 +300,84 @@ export const IOS_PWA = {
   },
 } as const;
 
+/**
+ * v1.6.0 — 다음 제품 버전. OTA 풀 소스 번들의 대상이며, 2026-11-28 현재 GitHub 에 태그·릴리스가 없다.
+ *
+ * 홈페이지와 API 는 이 값을 "다음 버전(준비 중)"으로만 쓴다. v1.6.0 릴리스에 설치 파일이 올라오면
+ * 버전 아카이브가 자동으로 v1.6.0 을 최신 안정판으로 올리고, `tray-deck-web-bundle-v1.6.0.zip` 이
+ * 함께 올라오면 /api/version 의 ota 블록이 실제 bundleUrl·sha256 을 채운다. 두 경우 모두 코드 수정이 필요 없다.
+ */
+export const NEXT_RELEASE = {
+  product: 'TRAY Control Deck',
+  version: '1.6.0',
+  tag: 'v1.6.0',
+  /** OTA 번들 자산 이름 — `scripts/build-web-bundle.py` 가 만드는 파일. */
+  bundleName: 'tray-deck-web-bundle-v1.6.0.zip',
+  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. 그보다 낮으면 APK 재설치를 안내한다. */
+  minNativeVersion: '1.6.0',
+  androidVersionCode: 6,
+  status: 'in_development' as const,
+  /** 번들이 바꾸는 범위 — 네이티브(소켓·햅틱·지문)는 APK 그대로 둔다. */
+  applies: ['ui', 'themes', 'i18n', 'presets', 'actions'] as const,
+  /** 롤백 워치독이 새 번들을 지켜보는 시간(지시서: 3~5초, 여기서는 3초). */
+  rollbackWatchMs: 3000,
+  summary: {
+    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그를 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백.',
+    en: 'UI, themes, language packs, presets and the action catalog arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds.',
+  },
+  features: {
+    ko: [
+      'OTA 풀 소스 핫-업데이트(번들 ZIP · SHA-256 · 3초 자동 롤백)',
+      'S23 Ultra 60fps 렉 제로 모드',
+      '앱 안에서 버튼·매크로 직접 편집',
+      '사운드 반응형 테마와 커스텀 햅틱',
+      '덱 백업·복원, 제스처 멀티 액션, 슬라이더·다이얼, PC 계기판',
+      '지문/PIN 잠금과 커뮤니티 프리셋 스토어',
+    ],
+    en: [
+      'OTA full-source hot update (bundle ZIP, SHA-256, 3-second auto rollback)',
+      'Zero-jank 60fps mode for the S23 Ultra',
+      'Edit buttons and macros inside the app',
+      'Sound-reactive themes and custom haptics',
+      'Deck backup/restore, gesture multi-actions, sliders and dials, PC gauges',
+      'Biometric/PIN gate and the community preset store',
+    ],
+  },
+} as const;
+
+/** OTA 번들 자산 이름에서 버전을 읽는다. 예: `tray-deck-web-bundle-v1.6.0.zip` → `1.6.0` */
+export function bundleVersionOf(name: string): string | null {
+  const match = /^tray-deck-web-bundle-v?(\d+(?:\.\d+)*)\.zip$/i.exec(name.trim());
+  return match ? match[1] : null;
+}
+
+/** OTA 번들 자산 이름. */
+export function bundleAssetName(version: string): string {
+  return `tray-deck-web-bundle-v${version}.zip`;
+}
+
+/**
+ * 오픈소스 전체 소스 ZIP — GitHub Release `v1.5.0` 자산.
+ * 2026-11-28 19:4x KST 에 릴리스에 추가했고, 값은 내려받은 파일의 실측 크기·SHA-256 이다.
+ * 설치 파일 8종의 `SHA256SUMS.txt` 와는 별도 파일이라, 홈페이지·API 는 이 파일의 해시를 따로 표기한다.
+ */
+export const SOURCE_ARCHIVE = {
+  name: 'TRAY_Control_Deck_Source_v1.5.0.zip',
+  size: 59055263,
+  sha256: '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c',
+  version: '1.5.0',
+  tag: 'v1.5.0',
+  url: assetUrl('TRAY_Control_Deck_Source_v1.5.0.zip', 'v1.5.0'),
+} as const;
+
+/**
+ * GitHub 이 태그에서 만들어 주는 소스 아카이브 — 업로드 없이 항상 받을 수 있다.
+ * 태그가 없는 버전(v1.4.0·v1.6.0)에는 이 주소가 없다.
+ */
+export function tagArchiveUrl(tag: string): string {
+  return `${REPO_URL}/archive/refs/tags/${tag}.zip`;
+}
+
 /** v1.4.0 은 소스만 완성되었고 설치 파일을 배포하지 않았다 — 이력 표시용. */
 export const EDITION_RELEASE = {
   version: '1.4.0',

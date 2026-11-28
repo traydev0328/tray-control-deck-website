@@ -37,7 +37,7 @@ const ko: ChangelogContent = {
       version: '1.5.0',
       date: '2026-11-28',
       title: '앱 내 자동 업데이트 · 4개 언어 100% · OBS/디스코드/미디어 연동 · 사운드 반응형 테마 & 햅틱',
-      status: '배포 완료 · 설치 파일 8종 + SHA256SUMS.txt 게시',
+      status: '배포 완료 · 설치 파일 8종 + SHA256SUMS.txt + 전체 소스 ZIP 게시',
       summary:
         'Studio와 태블릿·폰 앱이 스스로 새 버전을 확인해 설치 파일과 SHA-256을 안내하고, 남아 있던 한국어 문구를 네 언어로 마무리합니다. OBS·디스코드·Windows 미디어의 상태를 실시간 타일로 잇고, 테마가 PC 소리에 반응하며 터치에 손맛을 더합니다. Windows·태블릿·폰 각 2종과 Linux·macOS 호스트까지 8종 설치 파일이 GitHub Release v1.5.0에 올라갔고, iPhone/iPad는 웹 덱 PWA로 씁니다.',
       groups: [
@@ -94,6 +94,7 @@ const ko: ChangelogContent = {
         { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48' },
         { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d' },
         { name: 'SHA256SUMS.txt', sha: '4397c32748fbf8f7b4363dd9db54dee88157928d64b64aea6bc598707002bf61' },
+        { name: 'TRAY_Control_Deck_Source_v1.5.0.zip', sha: '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c', note: '오픈소스 전체 소스 (MIT)' },
       ],
     },
     {
@@ -311,7 +312,7 @@ const en: ChangelogContent = {
       version: '1.5.0',
       date: '2026-11-28',
       title: 'In-app auto-update · 100% four languages · OBS, Discord and media · sound-reactive themes and haptics',
-      status: 'Released · eight installers and SHA256SUMS.txt published',
+      status: 'Released · eight installers, SHA256SUMS.txt and the full source ZIP',
       summary:
         'Studio and the tablet and phone apps check for a new version themselves and point to the right file with its SHA-256, while the last Korean-only screens are finished in all four languages. OBS, Discord and Windows media become live tiles, themes move with the sound of the PC, and taps get haptic feedback. All eight installers — Windows, tablet and phone in two editions plus Linux and macOS hosts — are on GitHub Release v1.5.0, and iPhone/iPad use the web deck PWA.',
       groups: [
@@ -368,6 +369,7 @@ const en: ChangelogContent = {
         { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48' },
         { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d' },
         { name: 'SHA256SUMS.txt', sha: '4397c32748fbf8f7b4363dd9db54dee88157928d64b64aea6bc598707002bf61' },
+        { name: 'TRAY_Control_Deck_Source_v1.5.0.zip', sha: '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c', note: 'open-source tree (MIT)' },
       ],
     },
     {

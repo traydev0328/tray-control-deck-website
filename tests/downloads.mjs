@@ -4,9 +4,11 @@
  *   node tests/downloads.mjs https://tray-control-deck.pages.dev
  *
  * 확인 항목
- *   1) GET /api/version — 제품 버전 1.5.0, 내려받을 수 있는 배포본, 6개 대상의 downloadUrl/size/sha256/status
- *   2) /downloads·/en/downloads·/changelog 가 v1.5.0·v1.4.0·v1.3.0 과 6개 파일 이름·해시 앞 12자리를 보여 주는지
+ *   1) GET /api/version — 제품 버전 1.5.0, 내려받을 수 있는 배포본, 8개 대상의 downloadUrl/size/sha256/status,
+ *      버전 아카이브(releases[])와 v1.6.0 OTA(o) 블록
+ *   2) /downloads·/en/downloads·/changelog 가 v1.5.0·v1.4.0·v1.3.0 과 파일 이름·해시 앞 12자리를 보여 주는지
  *   3) 세 downloadUrl 을 실제로 내려받아 HTTP 200 · Content-Length · SHA-256 · 파일 이름 일치
+ *   4) 버전 아카이브에서 v1.3.0 파일을 실제로 내려받아 크기·SHA-256 대조
  *
  * GitHub Releases 를 직접 내려받으므로 실제 네트워크를 쓴다(약 72 MB).
  */
@@ -94,6 +96,46 @@ for (const id of Object.keys(EXPECTED)) {
   );
 }
 
+/* 1-b ─ 버전 아카이브와 v1.6.0 OTA 블록 */
+const releases = Array.isArray(version.releases) ? version.releases : [];
+const relByVersion = Object.fromEntries(releases.map((entry) => [entry.version, entry]));
+const rel150 = relByVersion['1.5.0'] ?? {};
+const rel130 = relByVersion['1.3.0'] ?? {};
+
+check('스키마 4', version.schemaVersion === 4, String(version.schemaVersion));
+check('releases 배열', releases.length >= 4, releases.map((entry) => `${entry.version}:${entry.status}`).join(','));
+check('latestStable v1.5.0', version.latestStable?.version === '1.5.0', String(version.latestStable?.version));
+check('v1.5.0 아카이브 8종', rel150.installerCount === 8, String(rel150.installerCount));
+check(
+  'v1.5.0 소스 ZIP 메타',
+  rel150.source?.fileName === 'TRAY_Control_Deck_Source_v1.5.0.zip' &&
+    rel150.source?.size === 59055263 &&
+    rel150.source?.sha256 === '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c',
+  `${rel150.source?.size} ${String(rel150.source?.sha256 ?? '').slice(0, 12)}`,
+);
+check(
+  'v1.3.0 아카이브 3종 실측',
+  rel130.installerCount === 3 &&
+    (rel130.files ?? []).some(
+      (file) =>
+        file.fileName === 'TRAY_Control_Deck_Tablet.apk' &&
+        file.size === 3338570 &&
+        file.sha256 === 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' &&
+        String(file.downloadUrl).endsWith('/v1.3.0/TRAY_Control_Deck_Tablet.apk'),
+    ),
+  (rel130.files ?? []).map((file) => `${file.fileName}:${file.size}`).join(','),
+);
+check('v1.6.0 은 준비 중', relByVersion['1.6.0']?.status === 'upcoming', String(relByVersion['1.6.0']?.status ?? 'missing'));
+check(
+  'ota 블록(v1.6.0 번들)',
+  version.ota?.bundleVersion === '1.6.0' &&
+    version.ota?.minNativeVersion === '1.6.0' &&
+    version.ota?.fileName === 'tray-deck-web-bundle-v1.6.0.zip' &&
+    ['pending_upload', 'available'].includes(version.ota?.status) &&
+    version.ota?.rollback?.watchMs === 3000,
+  `${version.ota?.status} ${version.ota?.rollback?.watchMs}ms`,
+);
+
 /* 2 ─ 페이지 표기 */
 for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/downloads']) {
   const page = await fetch(`${BASE}${path}`);
@@ -110,6 +152,7 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
     'TRAY_Control_Deck_macOS_arm64.tar.gz',
     'SHA256SUMS.txt',
   ];
+  const archiveCodes = ['fa60552bd636', 'e620cb39a2f8', '6eb62747b245', '7a76bb640b13', '77dc916aadee'];
   const ok =
     page.status === 200 &&
     html.includes('v1.5.0') &&
@@ -117,6 +160,23 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
     links.every((name) => html.includes(name)) &&
     html.includes('/api/version');
   check(`${path} 표기`, ok, `status ${page.status}`);
+  check(
+    `${path} 버전 아카이브`,
+    archiveCodes.every((code) => html.includes(code)) &&
+      html.includes('data-ver-tab="1.5.0"') &&
+      html.includes('data-ver-tab="1.3.0"') &&
+      html.includes('data-ver-panel="1.3.0"') &&
+      html.includes('v1.6.0') &&
+      html.includes('tray-deck-web-bundle-v1.6.0.zip') &&
+      html.includes('TRAY_Control_Deck_Source_v1.5.0.zip') &&
+      html.includes('archive/refs/tags/v1.3.0.zip'),
+    `hash ${archiveCodes.filter((code) => html.includes(code)).length}/5`,
+  );
+  check(
+    `${path} OTA 다이어그램`,
+    html.includes('data-ota-flow') && html.includes('data-ota-node="4"') && html.includes('active-bundle.json'),
+    'ota flow 5 nodes',
+  );
 }
 
 const changelog = await (await fetch(`${BASE}/changelog/`)).text();
@@ -185,6 +245,56 @@ for (const id of ['linux', 'macos']) {
       String(entry.downloadUrl).endsWith(`/v1.5.0/${expected.fileName}`),
     `${entry.status} ${entry.size} ${String(entry.sha256).slice(0, 12)}`,
   );
+}
+
+/* 4-b ─ 버전 아카이브: v1.3.0 태블릿 APK 를 실제로 내려받아 대조 */
+{
+  const archiveFile = (rel130.files ?? []).find((file) => file.fileName === 'TRAY_Control_Deck_Tablet.apk');
+  if (!archiveFile) {
+    check('v1.3.0 태블릿 파일', false, 'API 에 파일이 없음');
+  } else {
+    try {
+      const response = await fetch(archiveFile.downloadUrl, { redirect: 'follow' });
+      const hash = createHash('sha256');
+      let bytes = 0;
+      if (response.body) {
+        for await (const chunk of response.body) {
+          bytes += chunk.length;
+          hash.update(chunk);
+        }
+      }
+      const digest = hash.digest('hex');
+      check('v1.3.0 태블릿 HTTP 200', response.status === 200, `status ${response.status}`);
+      check('v1.3.0 태블릿 크기', bytes === archiveFile.size && bytes === 3338570, String(bytes));
+      check('v1.3.0 태블릿 SHA-256', digest === archiveFile.sha256 && digest === 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f', digest.slice(0, 16) + '…');
+    } catch (error) {
+      check('v1.3.0 태블릿 다운로드', false, error.message);
+    }
+  }
+}
+
+/* 4-c ─ 소스 ZIP: 릴리스 자산이 실제로 있는지 HEAD 로 확인(59MB 본문은 받지 않는다) */
+{
+  const source = rel150.source;
+  if (!source?.downloadUrl) {
+    check('v1.5.0 소스 ZIP', false, 'API 에 source 가 없음');
+  } else {
+    try {
+      const response = await fetch(source.downloadUrl, { method: 'HEAD', redirect: 'follow' });
+      const length = Number(response.headers.get('content-length') ?? '0');
+      check('v1.5.0 소스 ZIP HTTP 200', response.status === 200, `status ${response.status}`);
+      check('v1.5.0 소스 ZIP 크기', length === source.size && length === 59055263, String(length));
+      check(
+        'v1.5.0 소스 ZIP 파일 이름',
+        response.url.includes('TRAY_Control_Deck_Source_v1.5.0.zip') ||
+          (response.headers.get('content-disposition') ?? '').includes('TRAY_Control_Deck_Source_v1.5.0.zip'),
+        response.url.split('?')[0].slice(-46),
+      );
+    } catch (error) {
+      check('v1.5.0 소스 ZIP HEAD', false, error.message);
+    }
+    check('태그 소스 아카이브 링크', /archive\/refs\/tags\/v1\.5\.0\.zip$/.test(rel150.sourceArchiveUrl ?? ''), rel150.sourceArchiveUrl ?? '');
+  }
 }
 
 const checksums = await fetch(`${BASE}/api/version`).then((response) => response.json());

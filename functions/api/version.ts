@@ -2,7 +2,7 @@
  * GET /api/version — 실행 중인 앱이 최신 버전을 확인하고 설치 파일을 받아 가는 경량 JSON.
  * (Cloudflare Pages Functions)
  *
- * 응답(schemaVersion 3, 약 2 KB)
+ * 응답(schemaVersion 4, 약 6 KB)
  * {
  *   ok, schemaVersion, product,
  *   version, tag, releasedAt, publishedAt,          ← 지금 실제로 내려받을 수 있는 최신 배포본
@@ -11,11 +11,27 @@
  *   languages: ['ko','en','ja','zh-CN'],
  *   product: { version:'1.5.0', tag:'v1.5.0', status, releaseUrl, expectedAssets:[…] },  ← 사이트가 문서화한 제품 버전
  *   latestPublished: { version, tag, publishedAt, releaseUrl } | null,
+ *   latestStable: { version, tag, publishedAt, releaseUrl } | null,   ← 설치 파일이 있는 가장 높은 버전
  *   targets: [{ id, platform, platformName, edition, language, appName, packageId, updateMode,
  *               status:'available'|'pending', version, fileName, size, sizeLabel, sha256,
- *               downloadUrl, releaseUrl }]      ← 3 플랫폼 × 2 에디션 = 6개
+ *               downloadUrl, releaseUrl }]      ← 3 플랫폼 × 2 에디션 + 호스트 2 = 8개
+ *   ota: {                                          ← v1.6.0 OTA 풀 소스 번들 (schemaVersion 4 에서 추가)
+ *     bundleVersion, minNativeVersion, fileName, status:'pending_upload'|'missing_bundle'|'available',
+ *     bundleUrl, size, sha256,                      ← 번들이 릴리스에 있으면 실제 값, 없으면 null
+ *     patchNotes: { url, summary:{ko,en}, items:{ko[],en[]} },
+ *     rollout: { percent, channel:'stable', state:'pending'|'active' },
+ *     requires: { minNativeVersion, nativeReinstall },
+ *     rollback: { watchMs, fallback:['previous-bundle','builtin'] },
+ *     applies: ['ui','themes','i18n','presets','actions'], paths: { root, staging, pointer }
+ *   },
+ *   releases: [{ version, tag, publishedAt, status, releaseUrl, installerCount,
+ *                bundle, checksums, files:[…], notes:{ko,en} }]   ← 버전별 아카이브 (최신순)
  *   checksums: { fileName, size, sha256, downloadUrl } | null
  * }
+ *
+ * 호환성
+ * - `targets`(schemaVersion 3)는 그대로다. 1.6.0 앱이 읽는 `version`·`targets[]` 필드의 뜻은 바뀌지 않았고,
+ *   `ota`·`releases`·`latestStable` 만 추가되었다. 모르는 필드는 무시하면 된다.
  *
  * 정직성 규칙
  * - 자산이 GitHub Release 에 없으면 `downloadUrl` 은 **Releases 페이지**이고 `size`·`sha256` 은 null,
@@ -41,6 +57,7 @@ import {
   PUBLISHED_RELEASE,
   RELEASES_URL,
   REPO_URL,
+  SOURCE_ARCHIVE,
   TARGET_ORDER,
   assetUrl,
   expectedAssetName,
@@ -49,6 +66,7 @@ import {
   type HostId,
   type TargetId,
 } from '../_lib/release';
+import { archivePayload, buildArchive, latestStable, otaInfo } from '../_lib/archive';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -190,6 +208,8 @@ function fallbackReleases(): ReleaseFact[] {
     url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
     sha256: PUBLISHED_RELEASE.checksums.sha256 as string | null,
   });
+  // 오픈소스 전체 소스 ZIP — GitHub 조회가 실패해도 아카이브에 남도록 기준선에도 넣는다.
+  assets.push({ name: SOURCE_ARCHIVE.name, size: SOURCE_ARCHIVE.size, url: SOURCE_ARCHIVE.url, sha256: SOURCE_ARCHIVE.sha256 });
   return [
     {
       tag: PUBLISHED_RELEASE.tag,
@@ -350,9 +370,14 @@ async function body(request: Request): Promise<string> {
   const checksumAssets = published?.assets.filter((asset) => /^SHA256SUMS.*\.txt$/i.test(asset.name)) ?? [];
   const checksum = checksumAssets[0] ?? null;
 
+  // 버전 아카이브(최신순)와 v1.6.0 OTA 번들 상태 — 릴리스에 자산이 생기면 코드 수정 없이 채워진다.
+  const archive = buildArchive(releases);
+  const stable = latestStable(archive);
+  const ota = otaInfo(archive);
+
   return JSON.stringify({
     ok: true,
-    schemaVersion: 3,
+    schemaVersion: 4,
     product: PRODUCT_RELEASE.product,
     // 지금 내려받을 수 있는 최신 배포본(설치 파일이 있는 가장 높은 버전).
     // v1.5.0 릴리스가 아직 없으면 v1.3.0 이며, 제품 버전은 아래 productVersion 에 따로 적는다.
@@ -390,6 +415,10 @@ async function body(request: Request): Promise<string> {
     /** 설치 파일 수(6 설치파일 + 2 호스트 = 8). */
     installerCount: INSTALLER_COUNT,
     installerAvailableCount: installers,
+    /** 설치 파일이 있는 가장 높은 버전 — 버전 선택기의 기본 선택. */
+    latestStable: stable
+      ? { version: stable.version, tag: stable.tag, publishedAt: stable.publishedAt || null, releaseUrl: stable.releaseUrl }
+      : null,
     targets,
     checksums: checksum
       ? {
@@ -398,20 +427,24 @@ async function body(request: Request): Promise<string> {
           sha256: checksum.sha256,
           downloadUrl: checksum.url,
         } : null,
+    /** v1.6.0 OTA 풀 소스 번들 — 파일이 릴리스에 없으면 bundleUrl·sha256 은 null, status=pending_upload. */
+    ota,
+    /** 버전별 아카이브(최신순) — /downloads 의 버전 선택기와 같은 데이터. */
+    releases: archivePayload(archive),
     notes:
-      'targets[].status=available 이면 downloadUrl·sha256 이 실제 파일이다. status=pending 이면 파일이 아직 GitHub Release 에 없으므로 downloadUrl 은 릴리스 페이지이고 size·sha256 은 null 이다. kind=host 인 항목(Linux·macOS)은 에디션 구분 없이 파일 하나이며, iOS/iPadOS 는 설치 파일 없이 웹 덱 PWA(/deck/)로 쓴다.',
+      'targets[].status=available 이면 downloadUrl·sha256 이 실제 파일이다. status=pending 이면 파일이 아직 GitHub Release 에 없으므로 downloadUrl 은 릴리스 페이지이고 size·sha256 은 null 이다. kind=host 인 항목(Linux·macOS)은 에디션 구분 없이 파일 하나이며, iOS/iPadOS 는 설치 파일 없이 웹 덱 PWA(/deck/)로 쓴다. ota.status=available 일 때만 bundleUrl·sha256 이 실제 번들 파일이다. releases[] 는 과거 버전까지 같은 규칙으로 적는다.',
   });
 }
 
 async function onRequestGet(context: { request: Request }): Promise<Response> {
   const { request } = context;
   const payload = await body(request);
-  const parsed = JSON.parse(payload) as { version: string; releaseStatus: string };
+  const parsed = JSON.parse(payload) as { version: string; releaseStatus: string; ota?: { status?: string } };
   const headers = {
     ...CORS,
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
-    etag: `W/"v-${parsed.version}-${parsed.releaseStatus}"`,
+    etag: `W/"v-${parsed.version}-${parsed.releaseStatus}-${parsed.ota?.status ?? 'none'}"`,
     'x-content-type-options': 'nosniff',
   };
 

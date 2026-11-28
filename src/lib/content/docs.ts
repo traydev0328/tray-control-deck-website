@@ -185,7 +185,7 @@ const ko: DocPage = {
         {
           k: 'code',
           title: 'GET /api/version (요약)',
-          text: '{\n  "ok": true, "schemaVersion": 3, "version": "1.3.0", "releaseStatus": "partial",\n  "productVersion": { "version": "1.5.0", "status": "pending_upload" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.3.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66040442, "sha256": "fa60552b…", "downloadUrl": "https://github.com/…" },\n  ]\n}',
+          text: '{\n  "ok": true, "schemaVersion": 4, "version": "1.5.0", "releaseStatus": "published",\n  "productVersion": { "version": "1.5.0", "status": "published" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.5.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66277758, "sha256": "659ffc41…", "downloadUrl": "https://github.com/…" }\n  ],\n  "latestStable": { "version": "1.5.0", "tag": "v1.5.0" },\n  "ota": { "bundleVersion": "1.6.0", "minNativeVersion": "1.6.0",\n           "bundleUrl": null, "sha256": null, "status": "pending_upload",\n           "rollout": { "percent": 100, "channel": "stable", "state": "pending" } },\n  "releases": [ { "version": "1.5.0", "installerCount": 8 },\n                { "version": "1.3.0", "installerCount": 3 } ]\n}',
         },
         {
           k: 'h3',
@@ -217,6 +217,45 @@ const ko: DocPage = {
           tone: 'info',
           title: '상태 표기',
           text: 'v1.5.0 항목은 개발 지시서 기준으로 이 문서에 적었습니다. 빌드·실기기 검증 결과는 릴리스 때 `evidence/TEST_REPORT.md`에 기록하며, 확인되지 않은 동작을 완료로 적지 않습니다.',
+        },
+      ],
+    },
+    {
+      id: 'ota',
+      title: 'v1.6.0 OTA 풀 소스 업데이트 (설계)',
+      summary: '번들 ZIP · SHA-256 · 원자적 폴더 스왑 · 3초 자동 롤백',
+      blocks: [
+        {
+          k: 'p',
+          text: 'v1.6.0은 네이티브(APK·Setup)와 UI 소스를 나눕니다. 소켓·햅틱·지문/PIN·파일 입출력·WebView 컨테이너는 APK에 남고, UI·테마·언어팩·프리셋·동작 카탈로그는 `tray-deck-web-bundle-v1.6.0.zip`으로 내려옵니다.',
+        },
+        {
+          k: 'ol',
+          items: [
+            '**버전 체크** — `GET /api/version`의 `ota.bundleVersion`·`ota.minNativeVersion`을 현재 네이티브 버전과 비교합니다. 낮으면 번들 대신 새 설치 파일을 안내합니다.',
+            '**사용자 승인** — 패치노트 모달에 바뀌는 범위·크기·해시를 보여 주고, 버튼을 누른 뒤에만 다운로드합니다.',
+            '**SHA-256 검증** — 받는 동안 해시를 계산해 `ota.sha256`과 비교합니다. 다르면 `.part` 파일을 지우고 적용하지 않습니다.',
+            '**원자적 폴더 스왑** — 스테이징 폴더에 푼 뒤 `active-bundle.json` 포인터만 새 버전으로 바꾸고 WebView를 새로고침합니다.',
+            '**3초 자동 롤백** — 새 번들이 3초 안에 첫 화면을 그리지 못하면 직전 번들로, 없으면 앱에 내장된 기본 번들로 되돌립니다.',
+          ],
+        },
+        {
+          k: 'code',
+          title: 'GET /api/version → ota (v1.6.0)',
+          text: '"ota": {\n  "bundleVersion": "1.6.0",\n  "minNativeVersion": "1.6.0",\n  "fileName": "tray-deck-web-bundle-v1.6.0.zip",\n  "bundleUrl": null,          // 게시 전에는 null\n  "sha256": null,\n  "status": "pending_upload", // available 이면 bundleUrl·sha256 이 실제 값\n  "rollout": { "percent": 100, "channel": "stable", "state": "pending" },\n  "rollback": { "watchMs": 3000, "fallback": ["previous-bundle", "builtin"] },\n  "applies": ["ui", "themes", "i18n", "presets", "actions"]\n}',
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: '아직 게시되지 않음',
+          text: 'v1.6.0은 2026-11-28 현재 GitHub에 태그·릴리스가 없습니다. 위 흐름은 본체 지시서의 설계이며, 번들이 올라오면 `/api/version`의 `ota.status`가 `available`로 바뀌고 다운로드 페이지의 버전 아카이브에도 v1.6.0이 자동으로 나타납니다.',
+        },
+        {
+          k: 'links',
+          items: [
+            { label: '다운로드 페이지에서 흐름 보기', href: '/downloads#ota', note: '5단계 인터랙티브 다이어그램' },
+            { label: '커뮤니티 프리셋 API', href: '/api/presets', note: '게임 · OBS · 코딩 · 생산성' },
+          ],
         },
       ],
     },
@@ -835,7 +874,7 @@ const en: DocPage = {
         {
           k: 'code',
           title: 'GET /api/version (abridged)',
-          text: '{\n  "ok": true, "schemaVersion": 3, "version": "1.3.0", "releaseStatus": "partial",\n  "productVersion": { "version": "1.5.0", "status": "pending_upload" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.3.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66040442, "sha256": "fa60552b…", "downloadUrl": "https://github.com/…" }\n  ]\n}',
+          text: '{\n  "ok": true, "schemaVersion": 4, "version": "1.5.0", "releaseStatus": "published",\n  "productVersion": { "version": "1.5.0", "status": "published" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.5.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66277758, "sha256": "659ffc41…", "downloadUrl": "https://github.com/…" }\n  ],\n  "latestStable": { "version": "1.5.0", "tag": "v1.5.0" },\n  "ota": { "bundleVersion": "1.6.0", "minNativeVersion": "1.6.0",\n           "bundleUrl": null, "sha256": null, "status": "pending_upload",\n           "rollout": { "percent": 100, "channel": "stable", "state": "pending" } },\n  "releases": [ { "version": "1.5.0", "installerCount": 8 },\n                { "version": "1.3.0", "installerCount": 3 } ]\n}',
         },
         { k: 'h3', text: 'OBS, Discord and Windows media (v1.5.0)' },
         {
@@ -861,6 +900,45 @@ const en: DocPage = {
           tone: 'info',
           title: 'How status is written',
           text: 'v1.5.0 items are documented here from the development brief. Build and device results are recorded in `evidence/TEST_REPORT.md` at release time, and nothing unverified is written as done.',
+        },
+      ],
+    },
+    {
+      id: 'ota',
+      title: 'v1.6.0 OTA full-source update (specification)',
+      summary: 'bundle ZIP · SHA-256 · atomic folder swap · three-second rollback',
+      blocks: [
+        {
+          k: 'p',
+          text: 'v1.6.0 splits the native app from its UI source. Sockets, haptics, biometrics/PIN, file I/O and the WebView container stay in the APK; the UI, themes, language packs, presets and action catalog arrive as `tray-deck-web-bundle-v1.6.0.zip`.',
+        },
+        {
+          k: 'ol',
+          items: [
+            '**Version check** — compare `ota.bundleVersion` and `ota.minNativeVersion` from `GET /api/version` with the installed native build. When the native build is older, offer a new installer instead of a bundle.',
+            '**User approval** — the patch-notes sheet shows what changes, the size and the hash; the download starts only after the button is pressed.',
+            '**SHA-256 check** — hash while downloading and compare with `ota.sha256`. On a mismatch the `.part` file is deleted and nothing is applied.',
+            '**Atomic folder swap** — unpack into a staging folder, move only the `active-bundle.json` pointer, then reload the WebView.',
+            '**Three-second rollback** — if the new bundle does not paint its first screen within three seconds, point back at the previous bundle, or the built-in one.',
+          ],
+        },
+        {
+          k: 'code',
+          title: 'GET /api/version → ota (v1.6.0)',
+          text: '"ota": {\n  "bundleVersion": "1.6.0",\n  "minNativeVersion": "1.6.0",\n  "fileName": "tray-deck-web-bundle-v1.6.0.zip",\n  "bundleUrl": null,          // null until published\n  "sha256": null,\n  "status": "pending_upload", // "available" once bundleUrl and sha256 are real\n  "rollout": { "percent": 100, "channel": "stable", "state": "pending" },\n  "rollback": { "watchMs": 3000, "fallback": ["previous-bundle", "builtin"] },\n  "applies": ["ui", "themes", "i18n", "presets", "actions"]\n}',
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: 'Not published yet',
+          text: 'As of 2026-11-28 v1.6.0 has no tag or release on GitHub. The flow above is the specification; when the bundle is uploaded, `ota.status` becomes `available` and v1.6.0 appears in the download page archive automatically.',
+        },
+        {
+          k: 'links',
+          items: [
+            { label: 'See the flow on the download page', href: '/en/downloads#ota', note: 'five-step interactive diagram' },
+            { label: 'Community preset API', href: '/api/presets', note: 'gaming · OBS · coding · productivity' },
+          ],
         },
       ],
     },

@@ -1,0 +1,591 @@
+/**
+ * 버전 아카이브 — 홈페이지 `/downloads` 의 버전 선택기와 `GET /api/version` 의 `releases`·`ota` 블록이
+ * 함께 쓰는 단일 출처.
+ *
+ * 원칙
+ * - **사실만 적는다.** 크기·SHA-256·다운로드 URL 은 GitHub Release 에 실제로 올라온 자산에서 읽는다.
+ *   빌드 시 GitHub API 가 실패해도 카드가 사라지지 않도록 v1.5.0·v1.3.0 의 확인된 자산 사실을 pinned 로
+ *   두지만, 이 값도 실제 릴리스 자산과 같은 이름일 때만 쓴다.
+ * - **버전을 새로 하드코딩하지 않는다.** v1.6.0 이 릴리스로 올라오면(설치 파일 또는
+ *   `tray-deck-web-bundle-v1.6.0.zip`) 이 모듈이 자동으로 그것을 최신/번들로 올린다. 아직 없는 동안에는
+ *   `upcoming` 으로 남고 v1.5.0 이 최신 안정판이다.
+ * - **아카이브는 과거를 지우지 않는다.** v1.4.0(소스만)·v1.2.0(설치 파일 없음)도 어떤 파일이 있는지만
+ *   정직하게 보여 준다.
+ *
+ * v1.6.0 OTA 구조(본체 지시서 기준, 아직 미게시)
+ *   APK/Setup = 네이티브(소켓·햅틱·지문·파일 I/O·WebView 컨테이너)
+ *   bundle ZIP = UI·테마·언어팩·프리셋·동작 카탈로그
+ *   `/api/version` → `ota.minNativeVersion` 비교 → 사용자 승인 → 번들 ZIP 다운로드 → SHA-256 검증 →
+ *   `bundles/{version}/` 원자적 스왑 → 3초 워치독 실패 시 직전 번들/내장 번들로 롤백
+ */
+
+import {
+  EDITION_ORDER,
+  HOST_ORDER,
+  NEXT_RELEASE,
+  PUBLISHED_RELEASE,
+  RELEASES_URL,
+  REPO_URL,
+  SOURCE_ARCHIVE,
+  TARGET_ORDER,
+  assetUrl,
+  bundleVersionOf,
+  tagArchiveUrl,
+} from './release';
+
+export type ArchiveStatus = 'published' | 'bundle_only' | 'source_only' | 'upcoming' | 'no_binaries';
+export type ArchiveFileKind = 'installer' | 'bundle' | 'source' | 'checksum' | 'other';
+export type ArchivePlatform = 'Windows' | 'Android' | 'Linux' | 'macOS' | 'Any';
+export type ArchiveEdition = 'ko' | 'en' | null;
+
+/** GitHub Release 자산과 같은 모양 — `ReleaseInfo`(빌드)와 `ReleaseFact`(런타임) 모두 그대로 들어온다. */
+export interface ArchiveAsset {
+  name: string;
+  size: number;
+  url: string;
+  sha256: string | null;
+}
+
+export interface ArchiveSourceRelease {
+  tag: string;
+  version: string;
+  publishedAt: string;
+  url: string;
+  assets: ArchiveAsset[];
+}
+
+export interface ArchiveFile {
+  name: string;
+  size: number;
+  sha256: string | null;
+  url: string;
+  kind: ArchiveFileKind;
+  platform: ArchivePlatform | null;
+  edition: ArchiveEdition;
+  /** OTA 번들 파일이면 번들 버전, 아니면 이 파일이 들어 있는 릴리스 버전. */
+  version: string | null;
+  label: { ko: string; en: string };
+}
+
+export interface ArchiveRelease {
+  version: string;
+  tag: string;
+  publishedAt: string;
+  releaseUrl: string;
+  status: ArchiveStatus;
+  files: ArchiveFile[];
+  /** 설치 파일 수(체크섬·번들·소스 제외). */
+  installers: number;
+  bundle: ArchiveFile | null;
+  checksum: ArchiveFile | null;
+  /** 릴리스에 올라온 전체 소스 ZIP(있으면). */
+  source: ArchiveFile | null;
+  /** GitHub 이 태그에서 만들어 주는 소스 아카이브 ZIP 주소(태그가 없으면 null). */
+  sourceArchiveUrl: string | null;
+  summary: { ko: string; en: string };
+  highlights: { ko: string[]; en: string[] };
+  /** 사이트가 아는 제품 계보에 있는 버전인지(알 수 없는 새 릴리스는 false). */
+  declared: boolean;
+}
+
+interface VersionMeta {
+  version: string;
+  tag: string;
+  publishedAt: string;
+  releaseUrl: string;
+  /** GitHub 에 이 태그가 있는가 — 있으면 `/archive/refs/tags/<tag>.zip` 을 안내할 수 있다. */
+  tagged: boolean;
+  summary: { ko: string; en: string };
+  highlights: { ko: string[]; en: string[] };
+  upcoming?: boolean;
+}
+
+const RELEASES_URL_FALLBACK = RELEASES_URL || `${REPO_URL}/releases`;
+
+/** 사이트가 아는 버전 계보 — 요약·강조점만 사람이 쓴다. 파일·해시는 릴리스에서 읽는다. */
+const VERSIONS: VersionMeta[] = [
+  {
+    version: NEXT_RELEASE.version,
+    tag: NEXT_RELEASE.tag,
+    publishedAt: '',
+    releaseUrl: RELEASES_URL_FALLBACK,
+    tagged: false,
+    summary: NEXT_RELEASE.summary,
+    highlights: { ko: [...NEXT_RELEASE.features.ko], en: [...NEXT_RELEASE.features.en] },
+    upcoming: true,
+  },
+  {
+    version: PUBLISHED_RELEASE.version,
+    tag: PUBLISHED_RELEASE.tag,
+    publishedAt: PUBLISHED_RELEASE.publishedAt,
+    releaseUrl: PUBLISHED_RELEASE.releaseUrl,
+    tagged: true,
+    summary: {
+      ko: '앱이 직접 새 버전을 확인하고, 승인하면 파일을 받아 SHA-256 으로 검증합니다. OBS·디스코드·Windows 미디어 연동, 사운드 반응형 테마와 햅틱, Linux/macOS 호스트, iPhone/iPad 웹 덱 PWA.',
+      en: 'The app checks for updates itself and only downloads after you approve, verifying SHA-256. OBS, Discord and Windows media integrations, sound-reactive themes and haptics, Linux/macOS hosts, and an iPhone/iPad web-deck PWA.',
+    },
+    highlights: {
+      ko: ['앱 내 자동 업데이트', 'OBS · 디스코드 · SMTC', '사운드 테마 · 햅틱', 'Linux/macOS 호스트 · iOS PWA'],
+      en: ['In-app updates', 'OBS · Discord · SMTC', 'Sound themes · haptics', 'Linux/macOS hosts · iOS PWA'],
+    },
+  },
+  {
+    version: '1.4.0',
+    tag: 'v1.4.0',
+    publishedAt: '',
+    releaseUrl: RELEASES_URL_FALLBACK,
+    tagged: false,
+    summary: {
+      ko: '한국어·English·日本語·中文 4개 언어와 첫 실행 언어 선택. 소스만 완성했고 설치 파일은 v1.5.0 에 함께 배포했습니다. GitHub 에 태그·릴리스가 없습니다.',
+      en: 'Korean, English, Japanese and Chinese with a first-run language picker. Finished in source only; the installers shipped with v1.5.0. There is no tag or release on GitHub.',
+    },
+    highlights: {
+      ko: ['4개 언어', '첫 실행 언어 선택', '설치 파일 없음 (소스만)'],
+      en: ['Four languages', 'First-run language picker', 'No installers (source only)'],
+    },
+  },
+  {
+    version: '1.3.0',
+    tag: 'v1.3.0',
+    publishedAt: '2026-11-28T06:19:39Z',
+    releaseUrl: `${REPO_URL}/releases/tag/v1.3.0`,
+    tagged: true,
+    summary: {
+      ko: '테마 스튜디오(36종)와 위젯 5종, 매크로 비주얼 편집기, 극강 애니메이션과 성능 안전장치. 이 릴리스는 한국어 기본판 3종(Windows·태블릿·폰)만 올라와 있습니다.',
+      en: 'Theme studio with 36 themes, five widgets, a visual macro editor and the animation/performance safety net. This release carries only the three Korean-default builds (Windows, tablet, phone).',
+    },
+    highlights: {
+      ko: ['테마 스튜디오 36종', '위젯 5종', '매크로 비주얼 편집기', '한국어 기본 3종만'],
+      en: ['36 themes', 'Five widgets', 'Visual macro editor', 'Korean-default builds only'],
+    },
+  },
+  {
+    version: '1.2.0',
+    tag: 'v1.2.0',
+    publishedAt: '2026-11-28T05:31:25Z',
+    releaseUrl: `${REPO_URL}/releases/tag/v1.2.0`,
+    tagged: true,
+    summary: {
+      ko: '테마 엔진 v2(.traytheme)와 온라인 테마 허브, 한/영 i18n, 폰·태블릿 적응형 UI. 이 릴리스에는 설치 파일이 첨부되지 않았습니다.',
+      en: 'Theme engine v2 (.traytheme), the online theme hub, Korean/English i18n and adaptive phone/tablet UI. No installers were attached to this release.',
+    },
+    highlights: {
+      ko: ['테마 엔진 v2', '온라인 테마 허브', '한/영 i18n', '설치 파일 없음'],
+      en: ['Theme engine v2', 'Theme hub', 'Korean/English i18n', 'No binaries'],
+    },
+  },
+];
+
+const LABELS = {
+  checksum: { ko: 'SHA-256 체크섬', en: 'SHA-256 checksums' },
+  bundle: { ko: 'OTA 소스 번들 (ZIP)', en: 'OTA source bundle (ZIP)' },
+  source: { ko: '오픈소스 전체 소스 (ZIP)', en: 'Full open-source tree (ZIP)' },
+  other: { ko: '기타 파일', en: 'Other file' },
+} as const;
+
+const INSTALLER_LABELS: Record<string, { ko: string; en: string }> = {
+  'windows-ko': { ko: 'Windows x64 · 한국어 기본', en: 'Windows x64 · Korean default' },
+  'windows-en': { ko: 'Windows x64 · English 에디션', en: 'Windows x64 · English edition' },
+  'tablet-ko': { ko: 'Android 태블릿 · 한국어 기본', en: 'Android tablet · Korean default' },
+  'tablet-en': { ko: 'Android 태블릿 · English 에디션', en: 'Android tablet · English edition' },
+  'phone-ko': { ko: 'Android 폰 · 한국어 기본', en: 'Android phone · Korean default' },
+  'phone-en': { ko: 'Android 폰 · English 에디션', en: 'Android phone · English edition' },
+  'linux-ko': { ko: 'Linux x64 호스트', en: 'Linux x64 host' },
+  'macos-ko': { ko: 'macOS arm64 호스트', en: 'macOS arm64 host' },
+};
+
+/** 확인된 v1.3.0 자산 사실 — SHA256SUMS.txt·릴리스 노트와 같은 값. */
+const PINNED_130: ArchiveAsset[] = [
+  {
+    name: 'TRAY_Control_Deck_Setup.exe',
+    size: 66040442,
+    sha256: 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708',
+    url: assetUrl('TRAY_Control_Deck_Setup.exe', 'v1.3.0'),
+  },
+  {
+    name: 'TRAY_Control_Deck_Tablet.apk',
+    size: 3338570,
+    sha256: 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f',
+    url: assetUrl('TRAY_Control_Deck_Tablet.apk', 'v1.3.0'),
+  },
+  {
+    name: 'TRAY_Control_Deck_Phone.apk',
+    size: 3338578,
+    sha256: '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138',
+    url: assetUrl('TRAY_Control_Deck_Phone.apk', 'v1.3.0'),
+  },
+  {
+    name: 'SHA256SUMS.txt',
+    size: 283,
+    sha256: '7a76bb640b13ea495307c0500f208929571261d2f40ee3f108dbb4d2572687e1',
+    url: assetUrl('SHA256SUMS.txt', 'v1.3.0'),
+  },
+];
+
+/** 확인된 v1.5.0 자산 사실 — `PUBLISHED_RELEASE`(8종 + 체크섬)에서 만든다. */
+function pinned150(): ArchiveAsset[] {
+  const assets: ArchiveAsset[] = [];
+  for (const platform of TARGET_ORDER) {
+    for (const edition of EDITION_ORDER) {
+      const fact = PUBLISHED_RELEASE.assets[platform][edition];
+      assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PUBLISHED_RELEASE.tag) });
+    }
+  }
+  for (const host of HOST_ORDER) {
+    const fact = PUBLISHED_RELEASE.hosts[host];
+    assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PUBLISHED_RELEASE.tag) });
+  }
+  assets.push({
+    name: PUBLISHED_RELEASE.checksums.name,
+    size: PUBLISHED_RELEASE.checksums.size,
+    sha256: PUBLISHED_RELEASE.checksums.sha256,
+    url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
+  });
+  assets.push({ name: SOURCE_ARCHIVE.name, size: SOURCE_ARCHIVE.size, sha256: SOURCE_ARCHIVE.sha256, url: SOURCE_ARCHIVE.url });
+  return assets;
+}
+
+function versionParts(tag: string): number[] {
+  return tag
+    .replace(/^v/i, '')
+    .split(/[.+-]/)
+    .map((part) => Number.parseInt(part, 10))
+    .map((value) => (Number.isFinite(value) ? value : 0));
+}
+
+/** v 비교 — 양수면 a 가 더 높다. */
+export function compareVersions(a: string, b: string): number {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const diff = (left[index] ?? 0) - (right[index] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+function classify(name: string): {
+  kind: ArchiveFileKind;
+  platform: ArchivePlatform | null;
+  edition: ArchiveEdition;
+  label: { ko: string; en: string };
+  version: string | null;
+} {
+  const lower = name.toLowerCase();
+  const bundle = bundleVersionOf(name);
+  if (bundle) {
+    return {
+      kind: 'bundle',
+      platform: 'Any',
+      edition: null,
+      label: { ko: `OTA 소스 번들 v${bundle}`, en: `OTA source bundle v${bundle}` },
+      version: bundle,
+    };
+  }
+  if (/^sha256sums.*\.txt$/.test(lower)) {
+    return { kind: 'checksum', platform: 'Any', edition: null, label: LABELS.checksum, version: null };
+  }
+  if (/(source|src)[-_].*\.(zip|tar\.gz)$/.test(lower) || /\.patch$/.test(lower)) {
+    return { kind: 'source', platform: 'Any', edition: null, label: LABELS.source, version: null };
+  }
+  if (/setup(_en)?\.exe$/.test(lower)) {
+    const edition: ArchiveEdition = /_en\.exe$/.test(lower) ? 'en' : 'ko';
+    return { kind: 'installer', platform: 'Windows', edition, label: INSTALLER_LABELS[`windows-${edition}`], version: null };
+  }
+  if (/tablet(_en)?\.apk$/.test(lower)) {
+    const edition: ArchiveEdition = /_en\.apk$/.test(lower) ? 'en' : 'ko';
+    return { kind: 'installer', platform: 'Android', edition, label: INSTALLER_LABELS[`tablet-${edition}`], version: null };
+  }
+  if (/phone(_en)?\.apk$/.test(lower)) {
+    const edition: ArchiveEdition = /_en\.apk$/.test(lower) ? 'en' : 'ko';
+    return { kind: 'installer', platform: 'Android', edition, label: INSTALLER_LABELS[`phone-${edition}`], version: null };
+  }
+  if (/linux/.test(lower)) {
+    return { kind: 'installer', platform: 'Linux', edition: null, label: INSTALLER_LABELS['linux-ko'], version: null };
+  }
+  if (/macos|darwin/.test(lower)) {
+    return { kind: 'installer', platform: 'macOS', edition: null, label: INSTALLER_LABELS['macos-ko'], version: null };
+  }
+  return { kind: 'other', platform: null, edition: null, label: LABELS.other, version: null };
+}
+
+function fileOrder(file: ArchiveFile): number {
+  if (file.kind === 'installer') {
+    const lower = file.name.toLowerCase();
+    const platform =
+      file.platform === 'Windows' ? 0 : file.platform === 'Android' ? (lower.includes('phone') ? 2 : 1) : file.platform === 'Linux' ? 3 : 4;
+    return platform * 10 + (file.edition === 'en' ? 1 : 0);
+  }
+  if (file.kind === 'bundle') return 60;
+  if (file.kind === 'source') return 70;
+  if (file.kind === 'other') return 80;
+  return 90;
+}
+
+/** 릴리스 자산에 SHA-256 이 없으면(예: API 가 digest 를 주지 않음) 확인된 pinned 값으로 채운다. */
+function fillPinned(assets: ArchiveAsset[], pinned: ArchiveAsset[]): ArchiveAsset[] {
+  const facts = new Map(pinned.map((asset) => [asset.name.toLowerCase(), asset]));
+  return assets.map((asset) => {
+    const fact = facts.get(asset.name.toLowerCase());
+    if (!fact) return asset;
+    return {
+      name: asset.name,
+      size: asset.size || fact.size,
+      url: asset.url || fact.url,
+      sha256: asset.sha256 ?? fact.sha256,
+    };
+  });
+}
+
+function makeEntry(source: ArchiveSourceRelease | null, meta: VersionMeta, pinned: ArchiveAsset[]): ArchiveRelease {
+  const version = source?.version || meta.version;
+  const assets = fillPinned(source?.assets ?? [], pinned);
+  const files: ArchiveFile[] = assets
+    .map((asset) => {
+      const shape = classify(asset.name);
+      return {
+        name: asset.name,
+        size: asset.size,
+        sha256: asset.sha256,
+        url: asset.url,
+        kind: shape.kind,
+        platform: shape.platform,
+        edition: shape.edition,
+        version: shape.version ?? version,
+        label: shape.label,
+      } satisfies ArchiveFile;
+    })
+    .sort((a, b) => fileOrder(a) - fileOrder(b));
+
+  const installers = files.filter((file) => file.kind === 'installer').length;
+  const bundle = files.find((file) => file.kind === 'bundle') ?? null;
+  const checksum = files.find((file) => file.kind === 'checksum') ?? null;
+  const sourceZip = files.find((file) => file.kind === 'source') ?? null;
+
+  const status: ArchiveStatus =
+    installers > 0
+      ? 'published'
+      : bundle
+        ? 'bundle_only'
+        : files.some((file) => file.kind === 'source' || file.kind === 'other')
+          ? 'source_only'
+          : meta.upcoming
+            ? 'upcoming'
+            : 'no_binaries';
+
+  return {
+    version,
+    tag: source?.tag || meta.tag,
+    publishedAt: source?.publishedAt || meta.publishedAt,
+    releaseUrl: source?.url || meta.releaseUrl || RELEASES_URL_FALLBACK,
+    status,
+    files,
+    installers,
+    bundle,
+    checksum,
+    source: sourceZip,
+    sourceArchiveUrl: meta.tagged ? tagArchiveUrl(meta.tag) : null,
+    summary: meta.summary,
+    highlights: meta.highlights,
+    declared: VERSIONS.includes(meta),
+  };
+}
+
+function genericMeta(tag: string, version: string): VersionMeta {
+  return {
+    version,
+    tag,
+    publishedAt: '',
+    releaseUrl: `${REPO_URL}/releases/tag/${tag}`,
+    tagged: true,
+    summary: {
+      ko: `v${version} 릴리스입니다. 전체 내용은 GitHub 릴리스 노트에서 확인하세요.`,
+      en: `Release v${version}. See the GitHub release notes for the full list of changes.`,
+    },
+    highlights: { ko: [], en: [] },
+  };
+}
+
+/**
+ * 버전 아카이브를 만든다.
+ * - `sources` = GitHub Releases 조회 결과(없으면 null). 각 항목은 `ReleaseInfo`/`ReleaseFact` 와 같은 모양.
+ * - 조회 결과가 비어 있어도 v1.5.0·v1.3.0 의 확인된 사실로 채운다.
+ */
+export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined): ArchiveRelease[] {
+  const byTag = new Map<string, ArchiveSourceRelease>();
+  for (const source of sources ?? []) {
+    if (!source || typeof source.tag !== 'string' || !source.tag) continue;
+    byTag.set(source.tag.toLowerCase(), source);
+  }
+
+  const pinned: Record<string, ArchiveAsset[]> = {
+    [PUBLISHED_RELEASE.tag]: pinned150(),
+    'v1.3.0': PINNED_130,
+  };
+
+  const known = new Set(VERSIONS.map((meta) => meta.tag.toLowerCase()));
+
+  const entries: ArchiveRelease[] = VERSIONS.map((meta) => {
+    const live = byTag.get(meta.tag.toLowerCase()) ?? null;
+    const pinnedAssets = pinned[meta.tag] ?? [];
+    // GitHub 자산이 있으면 그것을, 없으면 확인된 pinned 자산을, 둘 다 없으면 "없음"을 그대로 쓴다.
+    const base: ArchiveSourceRelease | null =
+      live && live.assets.length > 0
+        ? live
+        : pinnedAssets.length > 0
+          ? {
+              tag: meta.tag,
+              version: meta.version,
+              publishedAt: live?.publishedAt || meta.publishedAt,
+              url: live?.url || meta.releaseUrl || RELEASES_URL_FALLBACK,
+              assets: pinnedAssets,
+            }
+          : live;
+    return makeEntry(base, meta, pinnedAssets);
+  });
+
+  for (const source of byTag.values()) {
+    if (known.has(source.tag.toLowerCase())) continue;
+    entries.push(makeEntry(source, genericMeta(source.tag, source.version), []));
+  }
+
+  return entries.sort((a, b) => compareVersions(b.tag, a.tag));
+}
+
+/** 설치 파일이 있는 가장 높은 버전 = 지금 내려받을 수 있는 최신 안정판. */
+export function latestStable(entries: ArchiveRelease[]): ArchiveRelease | null {
+  return entries.find((entry) => entry.installers > 0) ?? null;
+}
+
+/** 제품 계보에서 "아직 설치 파일이 없는 다음 버전" 항목. */
+export function nextReleaseEntry(entries: ArchiveRelease[]): ArchiveRelease | null {
+  return entries.find((entry) => entry.declared && entry.installers === 0 && entry.status === 'upcoming') ?? null;
+}
+
+export type OtaStatus = 'pending_upload' | 'missing_bundle' | 'available';
+
+export interface OtaInfo {
+  /** 번들이 교체하는 소스 버전. */
+  bundleVersion: string;
+  /** 이 번들을 받아들이는 최소 네이티브 버전. */
+  minNativeVersion: string;
+  /** 번들 파일 이름(게시 전에도 보여 줄 수 있다). */
+  fileName: string;
+  bundleUrl: string | null;
+  size: number | null;
+  sha256: string | null;
+  status: OtaStatus;
+  patchNotes: {
+    url: string;
+    summary: { ko: string; en: string };
+    items: { ko: string[]; en: string[] };
+  };
+  rollout: { percent: number; channel: 'stable'; state: 'pending' | 'active' };
+  requires: { minNativeVersion: string; nativeReinstall: { ko: string; en: string } };
+  rollback: { watchMs: number; fallback: Array<'previous-bundle' | 'builtin'> };
+  applies: string[];
+  paths: { root: string; staging: string; pointer: string };
+}
+
+const NATIVE_REINSTALL = {
+  ko: '현재 네이티브(APK·Setup) 버전이 minNativeVersion 보다 낮으면 번들을 받지 않고 새 설치 파일을 안내합니다.',
+  en: 'When the installed native build (APK or Setup) is older than minNativeVersion, the app offers a new installer instead of a bundle.',
+};
+
+/** `/api/version` 의 `ota` 블록 — 릴리스에 번들이 있으면 실제 URL·SHA-256, 없으면 pending. */
+export function otaInfo(entries: ArchiveRelease[]): OtaInfo {
+  const entry = entries.find((candidate) => candidate.version === NEXT_RELEASE.version) ?? null;
+  const bundle = entry?.bundle ?? null;
+  const available = Boolean(bundle && bundle.url && bundle.sha256);
+
+  return {
+    bundleVersion: bundle?.version || NEXT_RELEASE.version,
+    minNativeVersion: NEXT_RELEASE.minNativeVersion,
+    fileName: bundle?.name || NEXT_RELEASE.bundleName,
+    bundleUrl: available ? bundle?.url ?? null : null,
+    size: available ? bundle?.size ?? null : null,
+    sha256: available ? bundle?.sha256 ?? null : null,
+    status: available ? 'available' : entry && entry.installers > 0 ? 'missing_bundle' : 'pending_upload',
+    patchNotes: {
+      url: entry?.releaseUrl ?? RELEASES_URL_FALLBACK,
+      summary: NEXT_RELEASE.summary,
+      items: { ko: [...NEXT_RELEASE.features.ko], en: [...NEXT_RELEASE.features.en] },
+    },
+    rollout: { percent: 100, channel: 'stable', state: available ? 'active' : 'pending' },
+    requires: { minNativeVersion: NEXT_RELEASE.minNativeVersion, nativeReinstall: NATIVE_REINSTALL },
+    rollback: { watchMs: NEXT_RELEASE.rollbackWatchMs, fallback: ['previous-bundle', 'builtin'] },
+    applies: [...NEXT_RELEASE.applies],
+    paths: { root: 'files/bundles/', staging: 'files/bundles/.staging/', pointer: 'files/active-bundle.json' },
+  };
+}
+
+/** API 응답용 압축 표현 — 파일마다 URL·크기·SHA-256 을 그대로 담는다. */
+export interface ArchivePayload {
+  version: string;
+  tag: string;
+  publishedAt: string | null;
+  status: ArchiveStatus;
+  releaseUrl: string;
+  installerCount: number;
+  bundle: { fileName: string; size: number | null; sha256: string | null; downloadUrl: string | null } | null;
+  checksums: { fileName: string; size: number | null; sha256: string | null; downloadUrl: string } | null;
+  source: { fileName: string; size: number | null; sha256: string | null; downloadUrl: string } | null;
+  /** GitHub 태그 소스 아카이브(태그가 없으면 null). */
+  sourceArchiveUrl: string | null;
+  files: Array<{
+    fileName: string;
+    kind: ArchiveFileKind;
+    platform: ArchivePlatform | null;
+    edition: ArchiveEdition;
+    size: number | null;
+    sha256: string | null;
+    downloadUrl: string;
+  }>;
+  notes: { ko: string; en: string };
+}
+
+export function archivePayload(entries: ArchiveRelease[]): ArchivePayload[] {
+  return entries.map((entry) => ({
+    version: entry.version,
+    tag: entry.tag,
+    publishedAt: entry.publishedAt || null,
+    status: entry.status,
+    releaseUrl: entry.releaseUrl,
+    installerCount: entry.installers,
+    bundle: entry.bundle
+      ? {
+          fileName: entry.bundle.name,
+          size: entry.bundle.size || null,
+          sha256: entry.bundle.sha256,
+          downloadUrl: entry.bundle.url || null,
+        }
+      : null,
+    checksums: entry.checksum
+      ? {
+          fileName: entry.checksum.name,
+          size: entry.checksum.size || null,
+          sha256: entry.checksum.sha256,
+          downloadUrl: entry.checksum.url,
+        }
+      : null,
+    source: entry.source
+      ? {
+          fileName: entry.source.name,
+          size: entry.source.size || null,
+          sha256: entry.source.sha256,
+          downloadUrl: entry.source.url,
+        }
+      : null,
+    sourceArchiveUrl: entry.sourceArchiveUrl,
+    files: entry.files.map((file) => ({
+      fileName: file.name,
+      kind: file.kind,
+      platform: file.platform,
+      edition: file.edition,
+      size: file.size || null,
+      sha256: file.sha256,
+      downloadUrl: file.url,
+    })),
+    notes: entry.summary,
+  }));
+}

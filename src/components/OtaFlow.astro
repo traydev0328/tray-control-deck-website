@@ -1,0 +1,1024 @@
+---
+/**
+ * v1.6.0 OTA 풀 소스 업데이트 원리 — 버전 체크 → 승인 → SHA-256 검증 → 폴더 스왑 → 3초 자동 롤백.
+ *
+ * - 5단계를 자동 재생으로 한 바퀴 돌며, 각 단계를 직접 눌러 설명·코드를 볼 수 있다.
+ * - `prefers-reduced-motion` 이면 자동 재생을 멈추고 정적 5단계로 보여 준다.
+ * - 상태 칩은 `/api/version` 의 `ota` 블록과 같은 사실(archive.ts)에서 만든다. 번들이 아직 없으면
+ *   "업로드 대기"로 정직하게 표시하고, 올라오면 bundleUrl·sha256 이 실제 값으로 바뀐다.
+ */
+import Icon from './Icon.astro';
+import { formatBytes } from '../lib/site';
+import { buildArchive, otaInfo } from '../../functions/_lib/archive';
+import type { Lang } from '../lib/i18n';
+import type { ReleaseInfo } from '../lib/releases';
+
+interface Props {
+  lang: Lang;
+  releases?: ReleaseInfo[] | null;
+}
+
+const { lang, releases = null } = Astro.props;
+const ko = lang === 'ko';
+
+const entries = buildArchive(releases);
+const ota = otaInfo(entries);
+const available = ota.status === 'available';
+
+const copy = ko
+  ? {
+      eyebrow: 'v1.6.0 OTA 풀 소스 업데이트',
+      title: '앱은 그대로, 소스만 갈아 끼웁니다',
+      lead: 'APK·Setup 은 소켓·햅틱·지문·파일 입출력만 맡고, 화면·테마·언어팩·프리셋·동작 카탈로그는 서버의 번들 ZIP 으로 갱신됩니다. 버전을 확인하고, 승인을 받고, 해시를 검증하고, 폴더를 원자적으로 바꾸고, 3초 안에 뜨지 않으면 스스로 되돌립니다.',
+      live: '지금 상태',
+      version: '번들 버전',
+      minNative: '최소 네이티브',
+      bundle: '번들 파일',
+      rollout: '배포',
+      rollback: '롤백 워치독',
+      statusAvailable: '사용 가능',
+      statusPending: '업로드 대기',
+      statusMissing: '번들 없음',
+      pendingNote: 'v1.6.0 은 아직 GitHub 에 릴리스되지 않았습니다. 아래 흐름은 본체 지시서의 설계이고, 번들이 올라오면 /api/version 의 ota.status 가 available 로 바뀝니다.',
+      availableNote: '번들이 릴리스에 올라와 /api/version 의 ota 블록이 실제 bundleUrl·sha256 을 돌려줍니다.',
+      play: '자동 재생',
+      pause: '일시정지',
+      prev: '이전 단계',
+      next: '다음 단계',
+      step: '단계',
+      tree: '기기 안 폴더',
+      treeNote: '스테이징 폴더에서 검증이 끝난 뒤에만 active-bundle.json 이 새 버전을 가리킵니다.',
+      specNote: '이 다이어그램은 v1.6.0 지시서의 동작을 설명합니다. 아직 실기기에서 검증되지 않은 항목은 완료로 적지 않습니다.',
+      flowLabel: 'OTA 5단계',
+    }
+  : {
+      eyebrow: 'v1.6.0 OTA full-source update',
+      title: 'The app stays; only the source is swapped',
+      lead: 'The APK and Setup keep the native parts — sockets, haptics, biometrics, file I/O — while the UI, themes, language packs, presets and action catalog arrive as a bundle ZIP. Check the version, ask the user, verify the hash, swap the folder atomically, and roll back on its own if nothing renders within three seconds.',
+      live: 'Right now',
+      version: 'Bundle version',
+      minNative: 'Min. native',
+      bundle: 'Bundle file',
+      rollout: 'Rollout',
+      rollback: 'Rollback watchdog',
+      statusAvailable: 'Available',
+      statusPending: 'Pending upload',
+      statusMissing: 'No bundle',
+      pendingNote: 'v1.6.0 is not on GitHub yet. The flow below is the specification; once the bundle is uploaded, /api/version reports ota.status "available".',
+      availableNote: 'The bundle is published, so /api/version returns a real bundleUrl and sha256.',
+      play: 'Play',
+      pause: 'Pause',
+      prev: 'Previous step',
+      next: 'Next step',
+      step: 'Step',
+      tree: 'Folders on the device',
+      treeNote: 'Only after the staged copy is verified does active-bundle.json point at the new version.',
+      specNote: 'This diagram describes the v1.6.0 specification. Anything not yet checked on a real device is not reported as done.',
+      flowLabel: 'The five OTA steps',
+    };
+
+interface Step {
+  key: string;
+  kicker: string;
+  title: string;
+  sub: string;
+  body: string;
+  code: string;
+  facts: string[];
+}
+
+const steps: Step[] = ko
+  ? [
+      {
+        key: 'check',
+        kicker: '01',
+        title: '버전 체크',
+        sub: 'GET /api/version',
+        body: '앱이 공개 매니페스트를 읽어 지금 네이티브 버전과 ota.minNativeVersion 을 비교합니다. 최소 버전보다 낮으면 번들을 받지 않고 새 설치 파일을 안내합니다. 응답은 5분 캐시라 네트워크가 느려도 화면이 멈추지 않습니다.',
+        code: 'ota.minNativeVersion ≤ current  →  bundle\notherwise  →  new APK / Setup',
+        facts: ['최소 네이티브 1.6.0', '5분 캐시', '네트워크 실패 시 아무 것도 띄우지 않음'],
+      },
+      {
+        key: 'approve',
+        kicker: '02',
+        title: '사용자 승인',
+        sub: '패치노트 모달',
+        body: '새 번들이 있다는 것만 알리고, 내려받기는 사용자가 버튼을 누른 뒤에 시작합니다. 모달에는 바뀌는 것(UI·테마·언어팩·프리셋·동작 카탈로그)과 파일 크기·해시가 함께 나옵니다.',
+        code: 'bundleVersion 1.6.0 · 4.2 MB\n→ [나중에]   [지금 받기]',
+        facts: ['자동 다운로드 없음', '크기·해시 먼저 표시', 'Wi-Fi 여부는 기기 설정을 따름'],
+      },
+      {
+        key: 'hash',
+        kicker: '03',
+        title: 'SHA-256 검증',
+        sub: '스트리밍 해시',
+        body: '받는 동안 SHA-256 을 계산해 매니페스트의 값과 비교합니다. 다르면 .part 파일을 지우고 아무 것도 적용하지 않습니다. 검증을 통과한 파일만 다음 단계로 넘어갑니다.',
+        code: 'sha256(stream) === ota.sha256  ?  swap  :  delete + abort',
+        facts: ['해시 불일치 시 즉시 폐기', '부분 다운로드 잔여물 없음', '압축 해제 전 검사'],
+      },
+      {
+        key: 'swap',
+        kicker: '04',
+        title: '원자적 폴더 스왑',
+        sub: 'bundles/{version}/',
+        body: '스테이징 폴더에 풀고, 다 풀린 뒤 active-bundle.json 포인터만 새 버전으로 바꿉니다. 그래서 중간에 전원이 꺼져도 반쯤 풀린 번들이 실행되지 않고, WebView 는 새 번들로 바로 새로고침됩니다.',
+        code: 'bundles/.staging → bundles/1.6.0\nactive-bundle.json: 1.5.0 → 1.6.0',
+        facts: ['포인터 교체는 한 번', 'WebView 즉시 새로고침', '받는 도중 강제 종료해도 안전'],
+      },
+      {
+        key: 'rollback',
+        kicker: '05',
+        title: '3초 자동 롤백',
+        sub: '워치독',
+        body: '새 번들이 3초 안에 첫 화면을 그리지 못하거나 치명적 오류가 나면, 앱이 직전 번들로 포인터를 되돌립니다. 직전 번들도 없으면 앱에 내장된 기본 번들로 돌아가므로, 잘못된 번들이 기기를 벽돌로 만들지 않습니다.',
+        code: 'watchdog(3000ms) → pointer := previous\notherwise → builtin bundle',
+        facts: ['3초 안에 첫 프레임', '직전 번들 → 내장 번들', '사용자 데이터는 건드리지 않음'],
+      },
+    ]
+  : [
+      {
+        key: 'check',
+        kicker: '01',
+        title: 'Version check',
+        sub: 'GET /api/version',
+        body: 'The app reads the public manifest and compares its native version with ota.minNativeVersion. When the native build is older, it offers a new installer instead of a bundle. The response is cached for five minutes so a slow network never blocks the UI.',
+        code: 'ota.minNativeVersion ≤ current  →  bundle\notherwise  →  new APK / Setup',
+        facts: ['Minimum native 1.6.0', 'Five-minute cache', 'Nothing shown when offline'],
+      },
+      {
+        key: 'approve',
+        kicker: '02',
+        title: 'User approval',
+        sub: 'Patch-notes sheet',
+        body: 'The app only announces that a bundle exists; the download starts after the user presses the button. The sheet lists what changes (UI, themes, language packs, presets, action catalog) plus the file size and hash.',
+        code: 'bundleVersion 1.6.0 · 4.2 MB\n→ [Later]   [Download now]',
+        facts: ['Never downloads by itself', 'Size and hash first', 'Honours the device network setting'],
+      },
+      {
+        key: 'hash',
+        kicker: '03',
+        title: 'SHA-256 check',
+        sub: 'Streaming hash',
+        body: 'The hash is computed while downloading and compared with the manifest. On a mismatch the .part file is deleted and nothing is applied. Only a verified file reaches the next step.',
+        code: 'sha256(stream) === ota.sha256  ?  swap  :  delete + abort',
+        facts: ['Mismatch discards the file', 'No partial leftovers', 'Checked before unpacking'],
+      },
+      {
+        key: 'swap',
+        kicker: '04',
+        title: 'Atomic folder swap',
+        sub: 'bundles/{version}/',
+        body: 'The bundle is unpacked into a staging folder, then only the active-bundle.json pointer moves to the new version. A power cut mid-update cannot leave a half-unpacked bundle running, and the WebView reloads straight into the new one.',
+        code: 'bundles/.staging → bundles/1.6.0\nactive-bundle.json: 1.5.0 → 1.6.0',
+        facts: ['One pointer change', 'WebView reloads at once', 'Safe to kill mid-download'],
+      },
+      {
+        key: 'rollback',
+        kicker: '05',
+        title: 'Three-second rollback',
+        sub: 'Watchdog',
+        body: 'If the new bundle fails to paint its first screen within three seconds, or throws a fatal error, the app points back at the previous bundle. Without a previous one it falls back to the bundle built into the app, so a bad bundle cannot brick the device.',
+        code: 'watchdog(3000ms) → pointer := previous\notherwise → builtin bundle',
+        facts: ['First frame in 3 s', 'Previous, then built-in', 'User data untouched'],
+      },
+    ];
+
+const statusLabel = ota.status === 'available' ? copy.statusAvailable : ota.status === 'missing_bundle' ? copy.statusMissing : copy.statusPending;
+const statusNote = available ? copy.availableNote : copy.pendingNote;
+
+const treeLines: { text: string; tag?: string; kind?: string }[] = ko
+  ? [
+      { text: 'files/' },
+      { text: '  bundles/', kind: 'root' },
+      { text: '    1.6.0/', tag: '새 번들', kind: 'new' },
+      { text: '    1.5.0/', tag: '직전 번들', kind: 'prev' },
+      { text: '    .staging/', tag: '검증 전', kind: 'stage' },
+      { text: '  builtin/', tag: '내장 기본 번들', kind: 'builtin' },
+      { text: '  active-bundle.json', tag: '포인터', kind: 'pointer' },
+    ]
+  : [
+      { text: 'files/' },
+      { text: '  bundles/', kind: 'root' },
+      { text: '    1.6.0/', tag: 'new', kind: 'new' },
+      { text: '    1.5.0/', tag: 'previous', kind: 'prev' },
+      { text: '    .staging/', tag: 'unverified', kind: 'stage' },
+      { text: '  builtin/', tag: 'built into the app', kind: 'builtin' },
+      { text: '  active-bundle.json', tag: 'pointer', kind: 'pointer' },
+    ];
+---
+
+<section
+  class="ota"
+  id="ota"
+  data-ota-flow
+  data-playing="true"
+  data-play-label={copy.play}
+  data-pause-label={copy.pause}
+  aria-labelledby="ota-title"
+>
+  <div class="ota__head reveal">
+    <p class="eyebrow">{copy.eyebrow}</p>
+    <h2 id="ota-title">{copy.title}</h2>
+    <p class="ota__lead">{copy.lead}</p>
+  </div>
+
+  <div class="ota__status reveal" data-state={ota.status}>
+    <div class="ota__status-main">
+      <span class="ota__status-dot" aria-hidden="true"></span>
+      <span class="ota__status-label">{copy.live}</span>
+      <span class="ota__status-value">v{ota.bundleVersion}</span>
+      <span class="ota__status-chip">{statusLabel}</span>
+    </div>
+    <dl class="ota__facts">
+      <div>
+        <dt>{copy.version}</dt>
+        <dd>v{ota.bundleVersion}</dd>
+      </div>
+      <div>
+        <dt>{copy.minNative}</dt>
+        <dd>v{ota.minNativeVersion}</dd>
+      </div>
+      <div>
+        <dt>{copy.rollout}</dt>
+        <dd>
+          {ota.rollout.percent}% · {ota.rollout.channel}
+        </dd>
+      </div>
+      <div>
+        <dt>{copy.rollback}</dt>
+        <dd>{(ota.rollback.watchMs / 1000).toFixed(1)} s</dd>
+      </div>
+    </dl>
+    <p class="ota__status-note">{statusNote}</p>
+    <p class="ota__bundle">
+      <code>{ota.fileName}</code>
+      <span>
+        {ota.size ? formatBytes(ota.size) : ko ? '아직 파일 없음' : 'no file yet'}
+        {ota.sha256 && <code class="ota__sha">{ota.sha256.slice(0, 12)}…</code>}
+      </span>
+    </p>
+  </div>
+
+  <div class="flow reveal" data-flow>
+    <ol class="flow__track" aria-label={copy.flowLabel}>
+      {steps.map((step, index) => (
+        <li class:list={['flow__step', index === 0 && 'is-active']} data-ota-step={index}>
+          <button class="flow__node" type="button" data-ota-node={index} aria-controls="ota-detail" aria-current={index === 0 ? 'step' : 'false'}>
+            <span class="flow__kicker">{step.kicker}</span>
+            <span class="flow__title">{step.title}</span>
+            <span class="flow__sub">{step.sub}</span>
+          </button>
+          {index < steps.length - 1 && (
+            <span class="flow__wire" aria-hidden="true">
+              <i />
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+
+    <div class="flow__grid">
+      <div class="flow__panel" id="ota-detail" data-ota-detail-root>
+        {steps.map((step, index) => (
+          <div class="flow__detail" data-ota-detail={index} hidden={index !== 0}>
+            <p class="flow__detail-kicker">
+              {copy.step} {step.kicker} · {step.sub}
+            </p>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+            <pre class="flow__code" tabindex="0"><code>{step.code}</code></pre>
+            <ul class="flow__facts">
+              {step.facts.map((fact) => (
+                <li>{fact}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+
+        <div class="flow__controls">
+          <button class="flow__ctrl" type="button" data-ota-prev aria-label={copy.prev}>
+            <Icon name="arrowLeft" />
+          </button>
+          <button class="flow__ctrl flow__ctrl--play" type="button" data-ota-play aria-label={copy.pause}>
+            <Icon name="pause" class="flow__icon-pause" />
+            <Icon name="play" class="flow__icon-play" />
+            <span data-ota-play-label>{copy.pause}</span>
+          </button>
+          <button class="flow__ctrl" type="button" data-ota-next aria-label={copy.next}>
+            <Icon name="arrowRight" />
+          </button>
+          <span class="flow__progress" aria-hidden="true">
+            <i data-ota-progress />
+          </span>
+        </div>
+      </div>
+
+      <aside class="ota-tree" data-ota-tree data-step="0" aria-label={copy.tree}>
+        <p class="ota-tree__title">{copy.tree}</p>
+        <pre><code>{treeLines.map((line) => (
+          <span class="ota-tree__line" data-kind={line.kind ?? 'dir'}>{line.text}{line.tag ? <span class="ota-tree__tag">{`   ← ${line.tag}`}</span> : null}</span>
+        ))}</code></pre>
+        <p class="ota-tree__note">{copy.treeNote}</p>
+      </aside>
+    </div>
+  </div>
+
+  <p class="ota__spec reveal">{copy.specNote}</p>
+</section>
+
+<script>
+  import { prefersReducedMotion } from '../scripts/env.js';
+
+  const root = document.querySelector<HTMLElement>('[data-ota-flow]');
+
+  if (root) {
+    const steps = Array.from(root.querySelectorAll<HTMLElement>('[data-ota-step]'));
+    const nodes = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-ota-node]'));
+    const details = Array.from(root.querySelectorAll<HTMLElement>('[data-ota-detail]'));
+    const tree = root.querySelector<HTMLElement>('[data-ota-tree]');
+    const progress = root.querySelector<HTMLElement>('[data-ota-progress]');
+    const playButton = root.querySelector<HTMLButtonElement>('[data-ota-play]');
+    const playLabel = root.querySelector<HTMLElement>('[data-ota-play-label]');
+    const labels = {
+      play: root.dataset.playLabel ?? 'Play',
+      pause: root.dataset.pauseLabel ?? 'Pause',
+    };
+    const reduce = prefersReducedMotion();
+
+    let index = 0;
+    let playing = !reduce;
+    let timer = 0;
+    let visible = true;
+
+    const paint = () => {
+      steps.forEach((step, i) => {
+        step.classList.toggle('is-active', i === index);
+        step.classList.toggle('is-done', i < index);
+      });
+      nodes.forEach((node, i) => node.setAttribute('aria-current', i === index ? 'step' : 'false'));
+      details.forEach((detail, i) => {
+        detail.hidden = i !== index;
+        detail.classList.toggle('is-in', i === index);
+      });
+      if (tree) tree.dataset.step = String(index);
+      if (progress) progress.style.transform = `scaleX(${(index + 1) / steps.length})`;
+    };
+
+    const start = () => {
+      window.clearInterval(timer);
+      if (!playing || reduce || !visible) return;
+      timer = window.setInterval(() => {
+        index = (index + 1) % steps.length;
+        paint();
+      }, 3000);
+    };
+
+    const setPlaying = (next: boolean) => {
+      playing = next;
+      root.dataset.playing = next ? 'true' : 'false';
+      playButton?.setAttribute('aria-label', next ? labels.pause : labels.play);
+      if (playLabel) playLabel.textContent = next ? labels.pause : labels.play;
+      start();
+    };
+
+    const go = (next: number, manual = true) => {
+      index = (next + steps.length) % steps.length;
+      paint();
+      if (manual) {
+        window.clearInterval(timer);
+        if (playing) start();
+      }
+    };
+
+    nodes.forEach((node, i) => {
+      node.addEventListener('click', () => {
+        go(i);
+        setPlaying(false);
+      });
+    });
+
+    root.querySelector('[data-ota-next]')?.addEventListener('click', () => {
+      go(index + 1);
+      setPlaying(false);
+    });
+    root.querySelector('[data-ota-prev]')?.addEventListener('click', () => {
+      go(index - 1);
+      setPlaying(false);
+    });
+    playButton?.addEventListener('click', () => setPlaying(!playing));
+
+    // 화면에 보일 때만 자동 재생한다(스크롤 밖에서 타이머가 도는 것을 막는다).
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          visible = entries.some((entry) => entry.isIntersecting);
+          if (visible) start();
+          else window.clearInterval(timer);
+        },
+        { threshold: 0.15 },
+      );
+      observer.observe(root);
+    }
+
+    paint();
+    setPlaying(!reduce);
+  }
+</script>
+
+<style>
+  .ota {
+    margin-top: clamp(56px, 8vw, 104px);
+    scroll-margin-top: calc(var(--nav-h) + 24px);
+  }
+
+  .ota__head {
+    max-width: 780px;
+  }
+
+  .ota__head h2 {
+    font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem);
+    letter-spacing: var(--tracking-tight);
+    margin: 10px 0 0;
+  }
+
+  .ota__lead {
+    margin-top: 16px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.78;
+    max-width: 680px;
+  }
+
+  /* ───────── 상태 ───────── */
+
+  .ota__status {
+    position: relative;
+    margin-top: 26px;
+    padding: clamp(18px, 2.6vw, 26px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: linear-gradient(135deg, var(--surface), transparent 62%), var(--bg-elev);
+    overflow: hidden;
+  }
+
+  .ota__status[data-state='available'] {
+    border-color: rgba(74, 222, 128, 0.3);
+  }
+
+  .ota__status::after {
+    content: '';
+    position: absolute;
+    inset: -40% -20% auto auto;
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(143, 176, 255, 0.12), transparent 68%);
+    pointer-events: none;
+  }
+
+  .ota__status-main {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .ota__status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+    animation: ota-pulse 2600ms var(--ease) infinite;
+  }
+
+  .ota__status[data-state='available'] .ota__status-dot {
+    background: var(--ok);
+  }
+
+  @keyframes ota-pulse {
+    0%,
+    72%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+    }
+    22% {
+      box-shadow: 0 0 0 7px rgba(251, 191, 36, 0.14);
+    }
+  }
+
+  .ota__status-label {
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+  }
+
+  .ota__status-value {
+    font-size: var(--fs-base, 1rem);
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ota__status-chip {
+    padding: 4px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    font-size: 0.7rem;
+    color: var(--text-2);
+    background: var(--surface);
+  }
+
+  .ota__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 14px 22px;
+    margin: 20px 0 0;
+    padding: 16px 0 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .ota__facts dt {
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+
+  .ota__facts dd {
+    margin: 3px 0 0;
+    font-size: var(--fs-xs);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ota__status-note {
+    position: relative;
+    margin: 16px 0 0;
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+    color: var(--text-2);
+  }
+
+  .ota__bundle {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 12px 0 0;
+    font-size: 0.75rem;
+    color: var(--text-3);
+  }
+
+  .ota__bundle code {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-2);
+  }
+
+  .ota__sha {
+    color: var(--text-3);
+  }
+
+  /* ───────── 흐름 ───────── */
+
+  .flow {
+    margin-top: 22px;
+  }
+
+  .flow__track {
+    display: flex;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: ota;
+  }
+
+  .flow__step {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .flow__node {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 16px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--text-2);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      color var(--dur-1) var(--ease),
+      border-color var(--dur-1) var(--ease),
+      background var(--dur-1) var(--ease),
+      transform var(--dur-2) var(--ease);
+  }
+
+  .flow__node:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  .flow__node:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .flow__kicker {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-3);
+    letter-spacing: 0.06em;
+  }
+
+  .flow__title {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: inherit;
+  }
+
+  .flow__sub {
+    font-size: 0.7rem;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .flow__step.is-active .flow__node {
+    color: var(--text);
+    border-color: rgba(143, 176, 255, 0.45);
+    background: linear-gradient(180deg, rgba(143, 176, 255, 0.12), var(--surface));
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 20px 40px -30px rgba(143, 176, 255, 0.7);
+  }
+
+  .flow__step.is-done .flow__node {
+    color: var(--text-2);
+    border-color: var(--line-soft);
+  }
+
+  .flow__step.is-active .flow__kicker {
+    color: var(--accent);
+  }
+
+  /* 노드 사이 연결선과 흐르는 빛 */
+  .flow__wire {
+    position: relative;
+    flex: 0 0 18px;
+    display: block;
+    align-self: center;
+    height: 1px;
+    background: var(--line-strong);
+    overflow: hidden;
+  }
+
+  .flow__wire i {
+    position: absolute;
+    inset: -2px auto -2px 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  .flow__step.is-active .flow__wire i {
+    opacity: 0.9;
+    animation: wire-run 1200ms var(--ease-soft) infinite;
+  }
+
+  .flow__step.is-done .flow__wire i {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+
+  @keyframes wire-run {
+    from {
+      transform: translate3d(-110%, 0, 0);
+    }
+    to {
+      transform: translate3d(280%, 0, 0);
+    }
+  }
+
+  .flow__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+    margin-top: 16px;
+  }
+
+  .flow__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--bg-elev);
+    padding: clamp(18px, 2.6vw, 26px);
+    min-height: 320px;
+  }
+
+  .flow__detail[hidden] {
+    display: none;
+  }
+
+  .flow__detail.is-in {
+    animation: detail-in 560ms var(--ease) both;
+  }
+
+  @keyframes detail-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .flow__detail-kicker {
+    margin: 0 0 8px;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  .flow__detail h3 {
+    margin: 0 0 10px;
+    font-size: var(--fs-h3, 1.3rem);
+    letter-spacing: -0.01em;
+  }
+
+  .flow__detail p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+  }
+
+  .flow__code {
+    margin: 16px 0 0;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    overflow-x: auto;
+  }
+
+  .flow__code code {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.7;
+    color: var(--text-2);
+    white-space: pre;
+  }
+
+  .flow__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .flow__facts li {
+    padding: 5px 10px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-pill);
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+
+  .flow__controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 20px;
+  }
+
+  .flow__ctrl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 36px;
+    height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition:
+      color var(--dur-1) var(--ease),
+      border-color var(--dur-1) var(--ease),
+      background var(--dur-1) var(--ease);
+  }
+
+  .flow__ctrl:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  .flow__ctrl:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .flow__ctrl :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .flow__ctrl--play {
+    padding-inline: 14px;
+  }
+
+  .flow__icon-play {
+    display: none;
+  }
+
+  .ota[data-playing='false'] .flow__icon-play {
+    display: block;
+  }
+
+  .ota[data-playing='false'] .flow__icon-pause {
+    display: none;
+  }
+
+  .flow__progress {
+    position: relative;
+    flex: 1 1 auto;
+    height: 2px;
+    margin-left: 6px;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .flow__progress i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-3));
+    transform-origin: left center;
+    transform: scaleX(0.2);
+    transition: transform 700ms var(--ease);
+  }
+
+  /* ───────── 폴더 트리 ───────── */
+
+  .ota-tree {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: linear-gradient(180deg, var(--surface), transparent), var(--bg-elev);
+    padding: clamp(16px, 2.4vw, 22px);
+  }
+
+  .ota-tree__title {
+    margin: 0 0 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  .ota-tree pre {
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .ota-tree code {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1.65;
+    color: var(--text-2);
+    white-space: pre;
+  }
+
+  .ota-tree__line {
+    display: block;
+    white-space: pre;
+    border-radius: 6px;
+    padding: 2px 8px;
+    margin-left: -8px;
+    transition:
+      color var(--dur-2) var(--ease),
+      background var(--dur-2) var(--ease);
+  }
+
+  .ota-tree__tag {
+    color: var(--text-3);
+    font-size: 0.68rem;
+  }
+
+  /* 단계에 따라 강조되는 줄 */
+  .ota-tree[data-step='0'] [data-kind='pointer'],
+  .ota-tree[data-step='1'] [data-kind='pointer'],
+  .ota-tree[data-step='2'] [data-kind='stage'],
+  .ota-tree[data-step='3'] [data-kind='new'],
+  .ota-tree[data-step='4'] [data-kind='prev'],
+  .ota-tree[data-step='4'] [data-kind='builtin'] {
+    color: var(--text);
+    background: rgba(143, 176, 255, 0.12);
+  }
+
+  .ota-tree[data-step='0'] [data-kind='pointer'] .ota-tree__tag,
+  .ota-tree[data-step='1'] [data-kind='pointer'] .ota-tree__tag,
+  .ota-tree[data-step='2'] [data-kind='stage'] .ota-tree__tag,
+  .ota-tree[data-step='3'] [data-kind='new'] .ota-tree__tag,
+  .ota-tree[data-step='4'] [data-kind='prev'] .ota-tree__tag,
+  .ota-tree[data-step='4'] [data-kind='builtin'] .ota-tree__tag {
+    color: var(--accent);
+  }
+
+  .ota-tree__note {
+    margin: auto 0 0;
+    padding-top: 16px;
+    font-size: 0.7rem;
+    line-height: 1.65;
+    color: var(--text-3);
+  }
+
+  .ota__spec {
+    margin: 18px 0 0;
+    font-size: 0.72rem;
+    color: var(--text-3);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 900px) {
+    .flow__track {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .flow__step {
+      flex-direction: column;
+    }
+
+    .flow__wire {
+      display: none;
+    }
+
+    .flow__node {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+
+    .flow__sub {
+      margin-left: auto;
+      text-align: right;
+    }
+
+    .flow__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .flow__panel {
+      min-height: 0;
+    }
+
+    .ota-tree pre {
+      overflow-x: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ota__status-dot,
+    .flow__step.is-active .flow__wire i {
+      animation: none;
+    }
+
+    .flow__step.is-active .flow__node,
+    .flow__node,
+    .ota-tree__line,
+    .flow__progress i {
+      transition: none;
+      transform: none;
+    }
+
+    .flow__detail.is-in {
+      animation: none;
+    }
+  }
+</style>

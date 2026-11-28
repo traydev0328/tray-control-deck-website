@@ -1,7 +1,9 @@
 ---
 import Icon from './Icon.astro';
+import VersionArchive from './VersionArchive.astro';
+import OtaFlow from './OtaFlow.astro';
 import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT, IOS_PWA, assetUrl } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT, IOS_PWA, SOURCE_ARCHIVE, assetUrl, tagArchiveUrl } from '../../functions/_lib/release';
 import {
   AVAILABLE_RELEASE,
   availableRelease,
@@ -219,6 +221,9 @@ const copy = ko
       sourceHeading: '소스에서 직접 빌드하기',
       sourceBody: '바이너리를 기다리지 않고 직접 빌드하려면 저장소의 문서를 따르세요. Windows는 .NET 10 SDK, Android는 JDK 17과 Android SDK가 필요합니다.',
       sourceLink: '빌드 문서 보기',
+      sourceZip: '전체 소스 ZIP 내려받기',
+      sourceZipNote: 'MIT 라이선스 · 앱 전체 소스',
+      sourceTag: 'GitHub 태그 소스 아카이브',
       allTargets: '8종 설치 파일',
       hostsHeading: 'Linux · macOS 호스트',
       hostsLead:
@@ -360,6 +365,9 @@ const copy = ko
       sourceHeading: 'Build it yourself',
       sourceBody: 'To build instead of waiting: Windows needs the .NET 10 SDK, Android needs JDK 17 and the Android SDK. Follow the documents in the repository.',
       sourceLink: 'Read the build docs',
+      sourceZip: 'Download the full source ZIP',
+      sourceZipNote: 'MIT licence · the whole app',
+      sourceTag: 'GitHub tag source archive',
       allTargets: 'Eight installers',
       hostsHeading: 'Linux and macOS hosts',
       hostsLead:
@@ -480,6 +488,10 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
           </div>
           <a class="btn btn--ghost btn--sm" href={RELEASES_URL} rel="noopener">
             {copy.releasesLink}
+            <Icon name="arrowRight" class="btn__icon" />
+          </a>
+          <a class="btn btn--ghost btn--sm" href="#versions">
+            {ko ? '버전 아카이브' : 'Version archive'}
             <Icon name="arrowRight" class="btn__icon" />
           </a>
         </div>
@@ -684,6 +696,8 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
         </div>
       </div>
 
+      <VersionArchive lang={lang} releases={releases} />
+
       <div class="platforms reveal" id="platforms">
         <div class="platforms__head">
           <h2>{copy.platformsHeading}</h2>
@@ -752,6 +766,8 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
           <p class="update__api-note">{copy.apiNote}</p>
         </div>
       </div>
+
+      <OtaFlow lang={lang} releases={releases} />
 
       <div class="verify reveal">
         <h2>{copy.verifyHeading}</h2>
@@ -841,9 +857,25 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
         </details>
       </div>
 
-      <div class="source reveal">
+      <div class="source reveal" id="source">
         <h2>{copy.sourceHeading}</h2>
         <p>{copy.sourceBody}</p>
+        <div class="source__download">
+          <a class="btn btn--primary btn--sm" href={assetUrl(SOURCE_ARCHIVE.name, SOURCE_ARCHIVE.tag)} rel="noopener">
+            <Icon name="download" class="btn__icon" />
+            {copy.sourceZip}
+            <span class="btn__meta">{formatBytes(SOURCE_ARCHIVE.size)}</span>
+          </a>
+          <a class="btn btn--ghost btn--sm" href={tagArchiveUrl(PUBLISHED_RELEASE.tag)} rel="noopener">
+            {copy.sourceTag}
+            <Icon name="arrowRight" class="btn__icon" />
+          </a>
+        </div>
+        <p class="source__meta">
+          <span>{copy.sourceZipNote}</span>
+          <code>{SOURCE_ARCHIVE.name}</code>
+          <code title={SOURCE_ARCHIVE.sha256}>SHA-256 {SOURCE_ARCHIVE.sha256.slice(0, 12)}…</code>
+        </p>
         <a class="link-arrow" href={`${REPO_URL}/blob/main/docs/README_EN.md`} rel="noopener">
           {copy.sourceLink}
           <Icon name="arrowRight" />
@@ -1677,6 +1709,30 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
     color: var(--text-2);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .source__download {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 10px;
+  }
+
+  .source__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0 0 14px;
+    font-size: 0.72rem;
+    color: var(--text-3);
+  }
+
+  .source__meta code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
   }
 
   .source .link-arrow {

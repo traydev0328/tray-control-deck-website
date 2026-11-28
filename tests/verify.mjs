@@ -4,7 +4,8 @@
  * - 14개 페이지 × 1280/360: 콘솔 오류, 페이지 오류, 가로 넘침, 이미지 로드
  * - 내부 링크 HTTP 상태 (깨진 링크 0)
  * - KO/EN 전환, 모바일 메뉴, 테마 유지, 문서 목차
- * - prefers-reduced-motion 에서 무한 애니메이션 0
+ * - 다운로드 페이지 버전 아카이브 전환(v1.5.0 → v1.3.0)과 OTA 5단계 다이어그램 조작
+ * - prefers-reduced-motion 에서 무한 애니메이션 0 (홈 + 다운로드)
  *
  * 사용: BASE_URL=http://127.0.0.1:4322 node tests/verify.mjs
  *      node tests/verify.mjs https://tray-control-deck.pages.dev
@@ -179,6 +180,81 @@ for (const viewport of [
     const hash = await page.evaluate(() => location.hash);
     const tocTop = await page.evaluate(() => Math.round(document.getElementById('protocol')?.getBoundingClientRect().top ?? -999));
     results.checks.push({ name: 'docs TOC scrolls to section', pass: scrolled && hash === '#protocol', detail: `${hash} top=${tocTop}` });
+
+    // 버전 아카이브: v1.5.0 → v1.3.0 전환
+    await page.goto(BASE + '/downloads', { waitUntil: 'networkidle' });
+    const beforeSwitch = await page.evaluate(() => ({
+      hidden: document.querySelector('[data-ver-panel="1.3.0"]')?.hasAttribute('hidden') ?? null,
+      selected: document.querySelector('[data-ver-tab="1.5.0"]')?.getAttribute('aria-selected') ?? null,
+    }));
+    await page.locator('[data-ver-tab="1.3.0"]').click();
+    await page.waitForTimeout(900);
+    const afterSwitch = await page.evaluate(() => {
+      const panel = document.querySelector('[data-ver-panel="1.3.0"]');
+      const other = document.querySelector('[data-ver-panel="1.5.0"]');
+      const tt = panel?.textContent ?? '';
+      return {
+        selected: document.querySelector('[data-ver-tab="1.3.0"]')?.getAttribute('aria-selected') ?? '',
+        focusable: document.querySelector('[data-ver-tab="1.3.0"]')?.getAttribute('tabindex') ?? '',
+        visible: panel ? !panel.hasAttribute('hidden') && panel.getBoundingClientRect().height > 200 : false,
+        otherHidden: other?.hasAttribute('hidden') ?? false,
+        hash: tt.includes('fa60552bd636') && tt.includes('e620cb39a2f8'),
+        tag: tt.includes('v1.3.0'),
+        url: location.search,
+        indicator: document.querySelector('[data-ver-indicator]')?.getAttribute('data-ready') ?? '',
+      };
+    });
+    results.checks.push({
+      name: 'version archive v1.5.0 → v1.3.0',
+      pass:
+        beforeSwitch.hidden === true &&
+        beforeSwitch.selected === 'true' &&
+        afterSwitch.selected === 'true' &&
+        afterSwitch.focusable === '0' &&
+        afterSwitch.visible &&
+        afterSwitch.otherHidden &&
+        afterSwitch.hash &&
+        afterSwitch.tag &&
+        afterSwitch.url.includes('v=1.3.0') &&
+        afterSwitch.indicator === 'true',
+      detail: JSON.stringify({ beforeSwitch, afterSwitch }),
+    });
+
+    // 키보드: ArrowRight 로 다음 버전
+    await page.locator('[data-ver-tab="1.3.0"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(600);
+    const keyboard = await page.evaluate(() => ({
+      selected: document.querySelector('[data-ver-tab="1.2.0"]')?.getAttribute('aria-selected') ?? '',
+      focused: document.activeElement?.getAttribute('data-ver-tab') ?? '',
+    }));
+    results.checks.push({
+      name: 'version archive keyboard navigation',
+      pass: keyboard.selected === 'true' && keyboard.focused === '1.2.0',
+      detail: JSON.stringify(keyboard),
+    });
+
+    // OTA 다이어그램: 4단계(폴더 스왑)를 눌러 상세와 폴더 강조 확인
+    await page.goto(BASE + '/downloads#ota', { waitUntil: 'networkidle' });
+    await page.locator('[data-ota-node="3"]').click();
+    await page.waitForTimeout(600);
+    const ota = await page.evaluate(() => {
+      const detail = document.querySelector('[data-ota-detail="3"]');
+      const tree = document.querySelector('[data-ota-tree]');
+      const node = document.querySelector('[data-ota-node="3"]');
+      return {
+        detailVisible: detail ? !detail.hasAttribute('hidden') : false,
+        code: detail?.textContent?.includes('active-bundle.json') ?? false,
+        step: tree?.getAttribute('data-step') ?? '',
+        current: node?.getAttribute('aria-current') ?? '',
+        playing: document.querySelector('[data-ota-flow]')?.getAttribute('data-playing') ?? '',
+      };
+    });
+    results.checks.push({
+      name: 'OTA diagram step 4',
+      pass: ota.detailVisible && ota.code && ota.step === '3' && ota.current === 'step' && ota.playing === 'false',
+      detail: JSON.stringify(ota),
+    });
   }
 
   // 모바일 메뉴
@@ -234,21 +310,27 @@ for (const viewport of [
   await context.close();
 }
 
-// 모션 최소화
+// 모션 최소화 — 홈과 다운로드(버전 아카이브·OTA 다이어그램)
 {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', locale: 'ko-KR' });
   const page = await context.newPage();
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-  const running = await page.evaluate(() => {
-    const animations = document.getAnimations();
-    const infinite = animations.filter((animation) => {
-      const timing = animation.effect?.getComputedTiming?.();
-      return timing && timing.iterations === Infinity && animation.playState === 'running';
+  for (const target of ['/', '/downloads']) {
+    await page.goto(BASE + target, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(700);
+    const running = await page.evaluate(() => {
+      const animations = document.getAnimations();
+      const infinite = animations.filter((animation) => {
+        const timing = animation.effect?.getComputedTiming?.();
+        return timing && timing.iterations === Infinity && animation.playState === 'running';
+      });
+      return { total: animations.length, infinite: infinite.length, otaPlaying: document.querySelector('[data-ota-flow]')?.getAttribute('data-playing') ?? '' };
     });
-    return { total: animations.length, infinite: infinite.length };
-  });
-  results.checks.push({ name: 'reduced-motion: no infinite animations', pass: running.infinite === 0, detail: JSON.stringify(running) });
+    results.checks.push({
+      name: `reduced-motion: no infinite animations (${target})`,
+      pass: running.infinite === 0 && (target !== '/downloads' || running.otaPlaying === 'false'),
+      detail: JSON.stringify(running),
+    });
+  }
   await context.close();
 }
 

@@ -1,0 +1,1386 @@
+---
+/**
+ * 버전 아카이브 — `/downloads` 에서 과거 버전과 최신 버전을 직접 골라 내려받는 선택기.
+ *
+ * - 데이터는 `functions/_lib/archive.ts` 가 GitHub Releases 에서 읽는다. 버전을 전환하면 그 릴리스에
+ *   실제로 올라온 파일 이름·크기·SHA-256·다운로드 URL 이 그대로 바뀐다(추정값 없음).
+ * - 기본 선택은 "설치 파일이 있는 가장 높은 버전"(지금은 v1.5.0). v1.6.0 이 릴리스로 올라오면 자동으로 그쪽.
+ * - JS 가 없으면 모든 패널이 펼쳐진 상태로 보인다(noscript). JS 가 있으면 탭·키보드·모션으로 전환한다.
+ */
+import Icon from './Icon.astro';
+import { formatBytes, formatDate, RELEASES_URL, REPO_URL } from '../lib/site';
+import { PRODUCT_RELEASE, NEXT_RELEASE, EDITIONS, HOST_ORDER, TARGET_ORDER, INSTALLER_COUNT, expectedAssetName, expectedHostAssetName } from '../../functions/_lib/release';
+import { buildArchive, latestStable, type ArchiveFile, type ArchiveRelease } from '../../functions/_lib/archive';
+import type { Lang } from '../lib/i18n';
+import type { ReleaseInfo } from '../lib/releases';
+
+interface Props {
+  lang: Lang;
+  releases?: ReleaseInfo[] | null;
+}
+
+const { lang, releases = null } = Astro.props;
+const ko = lang === 'ko';
+
+const entries = buildArchive(releases);
+const stable = latestStable(entries);
+const latestVersion = stable?.version ?? entries[0]?.version ?? PRODUCT_RELEASE.version;
+const latestEntry = entries.find((entry) => entry.version === latestVersion) ?? entries[0] ?? null;
+
+const copy = ko
+  ? {
+      eyebrow: '버전 아카이브',
+      title: '어느 버전이든 직접 골라 내려받기',
+      lead: '최신 안정판부터 지난 릴리스까지 한 곳에 모았습니다. 버전을 고르면 그 릴리스에 실제로 올라온 파일·크기·SHA-256 이 그대로 바뀝니다. 설치 파일이 없는 버전은 그 사실을 숨기지 않고 표시합니다.',
+      railLabel: '버전 선택',
+      stable: '최신 안정판',
+      available: '내려받기 가능',
+      upcoming: '개발 중 · 게시 전',
+      sourceOnly: '소스만',
+      noBinaries: '설치 파일 없음',
+      bundleOnly: '번들만',
+      published: '출시',
+      installers: '설치 파일',
+      checksum: '체크섬',
+      checksumNone: '없음',
+      notes: '릴리스 노트',
+      open: 'GitHub 릴리스 열기',
+      files: '이 버전의 파일',
+      file: '파일',
+      size: '크기',
+      hash: 'SHA-256',
+      download: '내려받기',
+      copyHash: '해시 복사',
+      copied: '복사됨',
+      noFiles: '이 릴리스에는 아직 파일이 없습니다.',
+      planned: '게시될 파일 (업로드 대기)',
+      plannedNote:
+        '아래 이름으로 GitHub Release 에 파일이 올라오면 다음 빌드부터 이 화면과 /api/version 이 자동으로 실제 다운로드로 바꿉니다.',
+      bundleNote: 'OTA 소스 번들',
+      bundleHint: '앱 UI·테마·언어팩만 교체합니다. 설치 파일(APK·Setup)은 그대로 둡니다.',
+      prev: '이전 버전',
+      next: '다음 버전',
+      archiveHint: '과거 버전은 보안 수정이 반영되지 않았을 수 있습니다. 새로 설치한다면 최신 안정판을 권합니다.',
+      sourceTitle: '오픈소스 전체 소스 (MIT)',
+      sourceBody: '설치 파일이 아니라 앱 전체 소스 코드입니다. 직접 빌드하거나 감사(audit)할 때 쓰세요. 빌드 방법은 docs/BUILD_PROMPT_KO.md, 라이선스는 MIT 입니다.',
+      sourceDownload: '소스 ZIP 내려받기',
+      sourceTagArchive: 'GitHub 태그 소스 아카이브',
+      sourceRepo: 'GitHub 저장소에서 받기',
+      sourceTagNote: '이 버전의 릴리스에는 소스 ZIP 자산이 없습니다. GitHub 이 태그에서 만들어 주는 아카이브를 받습니다.',
+      sourceNoTag: '이 버전은 아직 태그가 없어 소스 아카이브가 없습니다. 릴리스가 게시되면 함께 열립니다.',
+      sourceHashNote: '이 해시는 소스 ZIP 의 값이며, SHA256SUMS.txt 는 설치 파일 8종만 담습니다.',
+    }
+  : {
+      eyebrow: 'Version archive',
+      title: 'Pick any version and download it',
+      lead: 'Every published build in one place. Choosing a version swaps in the files, sizes and SHA-256 values that release actually carries. Versions without installers say so instead of hiding it.',
+      railLabel: 'Choose a version',
+      stable: 'Latest stable',
+      available: 'Available',
+      upcoming: 'In development',
+      sourceOnly: 'Source only',
+      noBinaries: 'No binaries',
+      bundleOnly: 'Bundle only',
+      published: 'Released',
+      installers: 'Installers',
+      checksum: 'Checksums',
+      checksumNone: 'none',
+      notes: 'Release notes',
+      open: 'Open the GitHub release',
+      files: 'Files in this version',
+      file: 'File',
+      size: 'Size',
+      hash: 'SHA-256',
+      download: 'Download',
+      copyHash: 'Copy hash',
+      copied: 'Copied',
+      noFiles: 'This release has no files yet.',
+      planned: 'Files to be published (pending upload)',
+      plannedNote:
+        'When these names appear on a GitHub Release, the next build and /api/version switch to real downloads without any code change.',
+      bundleNote: 'OTA source bundle',
+      bundleHint: 'Replaces the app UI, themes and language packs only. Native installers stay as they are.',
+      prev: 'Previous version',
+      next: 'Next version',
+      archiveHint: 'Older builds may miss security fixes. For a fresh install, use the latest stable.',
+      sourceTitle: 'Full open-source tree (MIT)',
+      sourceBody: 'The source code itself rather than an installer — for building your own copy or auditing this one. Build steps are in docs/BUILD_PROMPT_KO.md; the licence is MIT.',
+      sourceDownload: 'Download the source ZIP',
+      sourceTagArchive: 'GitHub tag source archive',
+      sourceRepo: 'Get it from GitHub',
+      sourceTagNote: 'This release carries no source ZIP asset, so this links to the archive GitHub builds from the tag.',
+      sourceNoTag: 'This version has no tag yet, so there is no source archive. It appears once the release is published.',
+      sourceHashNote: 'This hash is for the source ZIP; SHA256SUMS.txt lists only the eight installers.',
+    };
+
+const statusLabel = (entry: ArchiveRelease): string => {
+  if (entry.version === latestVersion && entry.installers > 0) return copy.stable;
+  switch (entry.status) {
+    case 'published':
+      return copy.available;
+    case 'upcoming':
+      return copy.upcoming;
+    case 'source_only':
+      return copy.sourceOnly;
+    case 'bundle_only':
+      return copy.bundleOnly;
+    default:
+      return copy.noBinaries;
+  }
+};
+
+/** 게시 전 버전에서 "올라올 이름"을 보여 주기 위한 기대 자산. */
+const plannedFiles = (entry: ArchiveRelease): { name: string; label: { ko: string; en: string } }[] => {
+  if (entry.files.length > 0) return [];
+  const list: { name: string; label: { ko: string; en: string } }[] = [];
+  if (entry.version === NEXT_RELEASE.version) {
+    for (const platform of TARGET_ORDER) {
+      for (const edition of EDITIONS) {
+        list.push({
+          name: expectedAssetName(platform, edition.id),
+          label: { ko: `설치 파일 · ${edition.label.ko}`, en: `Installer · ${edition.label.en}` },
+        });
+      }
+    }
+    for (const host of HOST_ORDER) list.push({ name: expectedHostAssetName(host), label: { ko: '호스트', en: 'Host' } });
+    list.push({ name: NEXT_RELEASE.bundleName, label: { ko: copy.bundleNote, en: copy.bundleNote } });
+    list.push({ name: 'SHA256SUMS.txt', label: { ko: '체크섬', en: 'Checksums' } });
+  }
+  return list;
+};
+
+const iconFor = (file: ArchiveFile): string => {
+  switch (file.kind) {
+    case 'bundle':
+      return 'zap';
+    case 'checksum':
+      return 'shield';
+    case 'source':
+      return 'code';
+    default:
+      break;
+  }
+  switch (file.platform) {
+    case 'Windows':
+      return 'windows';
+    case 'Android':
+      return 'android';
+    case 'Linux':
+      return 'terminal';
+    case 'macOS':
+      return 'monitor';
+    default:
+      return 'download';
+  }
+};
+
+const fileKindNote = (file: ArchiveFile): string | null =>
+  file.kind === 'bundle' ? copy.bundleHint : file.kind === 'checksum' ? (ko ? '모든 파일의 해시 목록' : 'Hashes for every file') : null;
+
+const hashShort = (sha: string | null) => (sha ? `${sha.slice(0, 12)}…` : '—');
+
+const showChecksum = (entry: ArchiveRelease) => entry.checksum !== null;
+const expectedCount = INSTALLER_COUNT;
+---
+
+<section class="versions" id="versions" data-version-archive data-default-version={latestVersion} aria-labelledby="versions-title">
+  <div class="versions__head reveal">
+    <p class="eyebrow">{copy.eyebrow}</p>
+    <h2 id="versions-title">{copy.title}</h2>
+    <p class="versions__lead">{copy.lead}</p>
+    {latestEntry && (
+      <p class="versions__meta">
+        <span class="versions__pill" data-state="stable">
+          <span class="versions__pill-dot" aria-hidden="true"></span>
+          {copy.stable} <strong>v{latestVersion}</strong>
+        </span>
+        <span class="versions__hint">{copy.archiveHint}</span>
+      </p>
+    )}
+  </div>
+
+  <div class="ver reveal">
+    <div class="ver__rail" role="tablist" aria-label={copy.railLabel} data-ver-rail>
+      <span class="ver__indicator" data-ver-indicator role="presentation" aria-hidden="true"></span>
+      {entries.map((entry) => (
+        <button
+          class="ver__tab"
+          type="button"
+          role="tab"
+          id={`ver-tab-${entry.version.replace(/\./g, '-')}`}
+          aria-controls={`ver-panel-${entry.version.replace(/\./g, '-')}`}
+          aria-selected={entry.version === latestVersion ? 'true' : 'false'}
+          tabindex={entry.version === latestVersion ? 0 : -1}
+          data-ver-tab={entry.version}
+          data-state={entry.version === latestVersion && entry.installers > 0 ? 'stable' : entry.status}
+        >
+          <span class="ver__node" aria-hidden="true">
+            <span class="ver__ring"></span>
+          </span>
+          <span class="ver__text">
+            <span class="ver__v">v{entry.version}</span>
+            <span class="ver__state">{statusLabel(entry)}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+
+    <div class="ver__panels" data-ver-panels>
+      {entries.map((entry) => (
+        <div
+          class:list={['ver__panel', entry.version === latestVersion && 'is-active']}
+          role="tabpanel"
+          id={`ver-panel-${entry.version.replace(/\./g, '-')}`}
+          aria-labelledby={`ver-tab-${entry.version.replace(/\./g, '-')}`}
+          data-ver-panel={entry.version}
+          data-state={entry.status}
+          hidden={entry.version !== latestVersion}
+        >
+          <div class="ver__card" data-tilt="1.4" data-spotlight>
+            <div class="ver__head">
+              <div class="ver__intro">
+                <p class="ver__tag">
+                  <span class="ver__tag-v">v{entry.version}</span>
+                  <span class="ver__tag-state" data-state={entry.version === latestVersion && entry.installers > 0 ? 'stable' : entry.status}>
+                    {statusLabel(entry)}
+                  </span>
+                </p>
+                <p class="ver__summary">{entry.summary[lang]}</p>
+                {entry.highlights[lang].length > 0 && (
+                  <ul class="ver__chips" aria-label={copy.notes}>
+                    {entry.highlights[lang].map((item, index) => (
+                      <li style={`--i:${index}`}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <dl class="ver__facts">
+                <div>
+                  <dt>{copy.published}</dt>
+                  <dd>{entry.publishedAt ? formatDate(entry.publishedAt, lang) : ko ? '게시 전' : 'Not yet'}</dd>
+                </div>
+                <div>
+                  <dt>{copy.installers}</dt>
+                  <dd>
+                    {entry.installers > 0 ? (
+                      <>
+                        <strong>{entry.installers}</strong>
+                        <span class="ver__of"> / {expectedCount}</span>
+                      </>
+                    ) : (
+                      <span class="ver__none">0</span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{copy.checksum}</dt>
+                  <dd>
+                    {showChecksum(entry) ? (
+                      <a class="ver__inline-link" href={entry.checksum?.url} rel="noopener">
+                        {entry.checksum?.name}
+                        <Icon name="download" />
+                      </a>
+                    ) : (
+                      <span class="ver__none">{copy.checksumNone}</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {entry.files.length > 0 ? (
+              <div class="ver__files" aria-label={copy.files}>
+                <div class="ver__files-head" aria-hidden="true">
+                  <span>{copy.file}</span>
+                  <span>{copy.size}</span>
+                  <span>{copy.hash}</span>
+                  <span />
+                </div>
+                {entry.files.map((file, index) => (
+                  <div class="ver__file" data-kind={file.kind} style={`--i:${index}`}>
+                    <span class="ver__file-icon" aria-hidden="true">
+                      <Icon name={iconFor(file)} />
+                    </span>
+                    <span class="ver__file-main">
+                      <span class="ver__file-label">{file.label[lang]}</span>
+                      <code class="ver__file-name">{file.name}</code>
+                      {fileKindNote(file) && <span class="ver__file-note">{fileKindNote(file)}</span>}
+                    </span>
+                    <span class="ver__file-size">{file.size ? formatBytes(file.size) : '—'}</span>
+                    <span class="ver__file-hash">
+                      {file.sha256 ? (
+                        <>
+                          <code title={file.sha256}>{hashShort(file.sha256)}</code>
+                          <button
+                            class="ver__copy"
+                            type="button"
+                            data-copy={file.sha256}
+                            data-copied={copy.copied}
+                            aria-label={`${file.name} SHA-256 ${copy.copyHash}`}
+                          >
+                            <Icon name="copy" />
+                          </button>
+                        </>
+                      ) : (
+                        <span class="ver__none">{copy.checksumNone}</span>
+                      )}
+                    </span>
+                    <span class="ver__file-go">
+                      {file.kind === 'checksum' ? (
+                        <a class="btn btn--ghost btn--sm" href={file.url} rel="noopener">
+                          {copy.download}
+                          <Icon name="download" class="btn__icon" />
+                        </a>
+                      ) : (
+                        <a class="btn btn--primary btn--sm" href={file.url} rel="noopener">
+                          {copy.download}
+                          <Icon name="download" class="btn__icon" />
+                        </a>
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="ver__empty">
+                <p class="ver__empty-title">{copy.planned}</p>
+                <ul class="ver__planned">
+                  {plannedFiles(entry).map((file) => (
+                    <li>
+                      <Icon name="clock" />
+                      <code>{file.name}</code>
+                      <span>{file.label[lang]}</span>
+                    </li>
+                  ))}
+                  {plannedFiles(entry).length === 0 && <li class="ver__empty-line">{copy.noFiles}</li>}
+                </ul>
+                <p class="ver__empty-note">{copy.plannedNote}</p>
+              </div>
+            )}
+
+            <div class="ver__source">
+              <div class="ver__source-text">
+                <p class="ver__source-title">
+                  <Icon name="code" />
+                  {copy.sourceTitle}
+                </p>
+                <p class="ver__source-body">{copy.sourceBody}</p>
+                {entry.source ? (
+                  <p class="ver__source-meta">
+                    <code>{entry.source.name}</code>
+                    <span>{formatBytes(entry.source.size)}</span>
+                    <span>
+                      SHA-256 <code title={entry.source.sha256 ?? undefined}>{hashShort(entry.source.sha256)}</code>
+                    </span>
+                  </p>
+                ) : (
+                  <p class="ver__source-meta">
+                    <span>{entry.sourceArchiveUrl ? copy.sourceTagNote : copy.sourceNoTag}</span>
+                  </p>
+                )}
+              </div>
+              <div class="ver__source-actions">
+                {entry.source && (
+                  <a class="btn btn--primary btn--sm" href={entry.source.url} rel="noopener">
+                    <Icon name="download" class="btn__icon" />
+                    {copy.sourceDownload}
+                  </a>
+                )}
+                {entry.sourceArchiveUrl ? (
+                  <a class="btn btn--ghost btn--sm" href={entry.sourceArchiveUrl} rel="noopener">
+                    {copy.sourceTagArchive}
+                    <Icon name="arrowRight" class="btn__icon" />
+                  </a>
+                ) : (
+                  <a class="btn btn--ghost btn--sm" href={REPO_URL} rel="noopener">
+                    {copy.sourceRepo}
+                    <Icon name="arrowRight" class="btn__icon" />
+                  </a>
+                )}
+              </div>
+              {entry.source && <p class="ver__source-note">{copy.sourceHashNote}</p>}
+            </div>
+
+            <div class="ver__foot">
+              <a class="link-arrow" href={entry.releaseUrl || RELEASES_URL} rel="noopener">
+                {copy.open}
+                <Icon name="arrowRight" />
+              </a>
+              {entry.version === NEXT_RELEASE.version && (
+                <span class="ver__foot-note">
+                  {copy.bundleNote} · <code>{entry.bundle?.name ?? NEXT_RELEASE.bundleName}</code>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <noscript>
+    <style>
+      .ver__panel[hidden] {
+        display: block !important;
+      }
+      .ver__indicator {
+        display: none !important;
+      }
+    </style>
+  </noscript>
+</section>
+
+<script>
+  import { copyText, toast } from '../scripts/toast.ts';
+  import { prefersReducedMotion } from '../scripts/env.js';
+
+  const root = document.querySelector<HTMLElement>('[data-version-archive]');
+  const panelRoot = document.querySelector<HTMLElement>('[data-ver-panels]');
+
+  if (root && panelRoot) {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-ver-tab]'));
+    const panels = Array.from(panelRoot.querySelectorAll<HTMLElement>('[data-ver-panel]'));
+    const rail = root.querySelector<HTMLElement>('[data-ver-rail]');
+    const indicator = root.querySelector<HTMLElement>('[data-ver-indicator]');
+    const reduce = prefersReducedMotion();
+    let active = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')?.dataset.verTab ?? tabs[0]?.dataset.verTab ?? '';
+
+    const moveIndicator = () => {
+      if (!indicator || !rail) return;
+      const tab = tabs.find((candidate) => candidate.dataset.verTab === active);
+      if (!tab) return;
+      indicator.style.width = `${tab.offsetWidth}px`;
+      indicator.style.height = `${tab.offsetHeight}px`;
+      indicator.style.transform = `translate3d(${tab.offsetLeft}px, ${tab.offsetTop}px, 0)`;
+      indicator.dataset.ready = 'true';
+    };
+
+    const activate = (version: string, focus = false, animate = true) => {
+      if (!version || version === active) {
+        if (focus) tabs.find((tab) => tab.dataset.verTab === version)?.focus();
+        return;
+      }
+      active = version;
+
+      for (const tab of tabs) {
+        const on = tab.dataset.verTab === version;
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+        if (on && focus) tab.focus();
+        if (on && rail) {
+          const left = tab.offsetLeft - rail.clientWidth / 2 + tab.offsetWidth / 2;
+          if (!reduce) rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+          else rail.scrollLeft = Math.max(0, left);
+        }
+      }
+
+      for (const panel of panels) {
+        const on = panel.dataset.verPanel === version;
+        panel.hidden = !on;
+        panel.classList.toggle('is-active', on);
+        if (!on) panel.classList.remove('is-entering');
+        if (on && animate && !reduce) {
+          panel.classList.remove('is-entering');
+          // 리플로우를 한 번 강제해 같은 애니메이션을 다시 시작한다.
+          void panel.offsetWidth;
+          panel.classList.add('is-entering');
+        }
+      }
+
+      moveIndicator();
+
+      // 주소에 버전을 남겨 새로고침·공유해도 같은 버전이 열린다(스크롤은 건드리지 않는다).
+      const params = new URLSearchParams(window.location.search);
+      if (version === root.dataset.defaultVersion) params.delete('v');
+      else params.set('v', version);
+      const query = params.toString();
+      history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    };
+
+    // 주소의 ?v= 로 특정 버전을 바로 열 수 있다.
+    const requested = new URLSearchParams(window.location.search).get('v');
+    if (requested && tabs.some((tab) => tab.dataset.verTab === requested) && requested !== active) {
+      for (const tab of tabs) {
+        tab.setAttribute('aria-selected', tab.dataset.verTab === requested ? 'true' : 'false');
+        tab.tabIndex = tab.dataset.verTab === requested ? 0 : -1;
+      }
+      active = requested;
+      for (const panel of panels) {
+        const on = panel.dataset.verPanel === requested;
+        panel.hidden = !on;
+        panel.classList.toggle('is-active', on);
+      }
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => activate(tab.dataset.verTab ?? ''));
+      tab.addEventListener('keydown', (event) => {
+        const index = tabs.indexOf(tab);
+        let next = -1;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        if (next < 0) return;
+        event.preventDefault();
+        const target = tabs[next];
+        activate(target.dataset.verTab ?? '', true);
+      });
+    }
+
+    // 첫 레이아웃 뒤 인디케이터 위치를 잡고, 폭이 바뀌면 다시 잡는다.
+    requestAnimationFrame(moveIndicator);
+    if ('ResizeObserver' in window && rail) new ResizeObserver(() => moveIndicator()).observe(rail);
+    window.addEventListener('resize', moveIndicator, { passive: true });
+    document.fonts?.ready.then(moveIndicator).catch(() => {});
+
+    // 해시 복사 — 패널이 바뀌어도 같은 문서라 한 번만 위임하면 된다.
+    root.addEventListener('click', async (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-copy]');
+      if (!button) return;
+      const value = button.dataset.copy ?? '';
+      const ok = await copyText(value);
+      toast(ok ? button.dataset.copied ?? 'Copied' : 'Copy failed');
+      if (!ok) return;
+      button.dataset.state = 'copied';
+      window.setTimeout(() => delete button.dataset.state, 1600);
+    });
+  }
+</script>
+
+<style>
+  .versions {
+    margin-top: clamp(56px, 8vw, 104px);
+  }
+
+  .versions__head {
+    max-width: 760px;
+  }
+
+  .versions__head h2 {
+    font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem);
+    letter-spacing: var(--tracking-tight);
+    margin: 10px 0 0;
+  }
+
+  .versions__lead {
+    margin-top: 16px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+    max-width: 640px;
+  }
+
+  .versions__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-top: 22px;
+  }
+
+  .versions__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+    background: var(--surface);
+  }
+
+  .versions__pill strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .versions__pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.45);
+    animation: pill-pulse 2600ms var(--ease) infinite;
+  }
+
+  .versions__hint {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  @keyframes pill-pulse {
+    0%,
+    70%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+    }
+    20% {
+      box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.16);
+    }
+  }
+
+  /* ───────── 버전 레일 (탭) ───────── */
+
+  .ver {
+    margin-top: 34px;
+  }
+
+  .ver__rail {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: linear-gradient(180deg, var(--surface), transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+    isolation: isolate;
+  }
+
+  .ver__rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ver__rail::before {
+    content: '';
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .ver__indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 12px 30px -18px rgba(143, 176, 255, 0.6);
+    transition:
+      transform 620ms var(--ease),
+      width 620ms var(--ease),
+      height 620ms var(--ease),
+      opacity 300ms linear;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .ver__indicator[data-ready='true'] {
+    opacity: 1;
+  }
+
+  .ver__tab {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+    text-align: left;
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  .ver__tab:hover {
+    color: var(--text);
+  }
+
+  .ver__tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .ver__tab[aria-selected='true'] {
+    color: var(--text);
+  }
+
+  .ver__node {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+  }
+
+  .ver__ring {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-3);
+    transition:
+      background var(--dur-1) var(--ease),
+      transform var(--dur-2) var(--ease),
+      box-shadow var(--dur-2) var(--ease);
+  }
+
+  .ver__tab[data-state='stable'] .ver__ring,
+  .ver__tab[data-state='published'] .ver__ring {
+    background: var(--ok);
+  }
+
+  .ver__tab[data-state='upcoming'] .ver__ring {
+    background: var(--warn);
+  }
+
+  .ver__tab[aria-selected='true'] .ver__ring {
+    transform: scale(1.25);
+    box-shadow: 0 0 0 4px rgba(143, 176, 255, 0.14);
+  }
+
+  .ver__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.15;
+  }
+
+  .ver__v {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .ver__state {
+    font-size: 0.6875rem;
+    color: var(--text-3);
+    letter-spacing: 0.01em;
+  }
+
+  .ver__tab[aria-selected='true'] .ver__state {
+    color: var(--text-2);
+  }
+
+  /* ───────── 패널 ───────── */
+
+  .ver__panels {
+    margin-top: 18px;
+  }
+
+  .ver__panel[hidden] {
+    display: none;
+  }
+
+  .ver__card {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: linear-gradient(180deg, var(--surface), transparent 60%), var(--bg-elev);
+    padding: clamp(20px, 3vw, 34px);
+    box-shadow: var(--shadow-2);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .ver__panel.is-entering .ver__card {
+    animation: panel-in 720ms var(--ease) both;
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.994);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .ver__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 280px);
+    gap: clamp(18px, 3vw, 40px);
+    align-items: start;
+    padding-bottom: clamp(18px, 2.4vw, 26px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .ver__tag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+  }
+
+  .ver__tag-v {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ver__tag-state {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    font-size: 0.6875rem;
+    color: var(--text-2);
+    background: var(--surface);
+  }
+
+  .ver__tag-state[data-state='stable'] {
+    border-color: rgba(74, 222, 128, 0.32);
+    color: var(--ok);
+    background: rgba(74, 222, 128, 0.08);
+  }
+
+  .ver__tag-state[data-state='upcoming'] {
+    border-color: rgba(251, 191, 36, 0.3);
+    color: var(--warn);
+    background: rgba(251, 191, 36, 0.07);
+  }
+
+  .ver__summary {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+  }
+
+  .ver__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ver__chips li {
+    padding: 5px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    font-size: 0.75rem;
+    color: var(--text-2);
+    background: var(--surface);
+  }
+
+  .ver__panel.is-entering .ver__chips li {
+    animation: chip-in 560ms var(--ease) both;
+    animation-delay: calc(120ms + var(--i) * 55ms);
+  }
+
+  @keyframes chip-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .ver__facts {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+
+  .ver__facts div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ver__facts dt {
+    font-size: 0.75rem;
+    color: var(--text-3);
+  }
+
+  .ver__facts dd {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+    text-align: right;
+  }
+
+  .ver__facts dd strong {
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ver__of,
+  .ver__none {
+    color: var(--text-3);
+  }
+
+  .ver__inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-2);
+    border-bottom: 1px solid var(--line);
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  .ver__inline-link:hover {
+    color: var(--text);
+  }
+
+  .ver__inline-link :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* ───────── 파일 목록 ───────── */
+
+  .ver__files {
+    margin-top: 20px;
+  }
+
+  .ver__files-head,
+  .ver__file {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 84px 188px auto;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .ver__files-head {
+    padding: 0 8px 10px;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  .ver__file {
+    position: relative;
+    padding: 12px 8px;
+    border-top: 1px solid var(--line-soft);
+    border-radius: var(--r-sm);
+    transition:
+      background var(--dur-1) var(--ease),
+      transform var(--dur-2) var(--ease);
+  }
+
+  .ver__panel.is-entering .ver__file {
+    animation: file-in 640ms var(--ease) both;
+    animation-delay: calc(90ms + var(--i) * 55ms);
+  }
+
+  @keyframes file-in {
+    from {
+      opacity: 0;
+      transform: translate3d(-8px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .ver__file:hover {
+    background: var(--surface);
+  }
+
+  .ver__file[data-kind='checksum'] {
+    border-top-color: var(--line);
+    background: linear-gradient(90deg, var(--surface), transparent 70%);
+  }
+
+  .ver__file-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text-2);
+    background: var(--surface);
+  }
+
+  .ver__file-icon :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  .ver__file-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .ver__file-label {
+    font-size: var(--fs-xs);
+    color: var(--text);
+  }
+
+  .ver__file-name {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .ver__file-note {
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+
+  .ver__file-size {
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ver__file-hash {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ver__file-hash code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .ver__copy {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text-3);
+    background: transparent;
+    cursor: pointer;
+    transition:
+      color var(--dur-1) var(--ease),
+      background var(--dur-1) var(--ease);
+  }
+
+  .ver__copy:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .ver__copy[data-state='copied'] {
+    color: var(--ok);
+  }
+
+  .ver__copy :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .ver__file-go {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .ver__file-go .btn {
+    white-space: nowrap;
+  }
+
+  .ver__file-go .btn__icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .ver__empty {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+
+  .ver__empty-title {
+    margin: 0 0 12px;
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+  }
+
+  .ver__planned {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ver__planned li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.75rem;
+    color: var(--text-3);
+  }
+
+  .ver__planned li :global(svg) {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+  }
+
+  .ver__planned code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .ver__empty-line {
+    color: var(--text-3);
+  }
+
+  .ver__empty-note {
+    margin: 14px 0 0;
+    font-size: 0.72rem;
+    color: var(--text-3);
+    line-height: 1.6;
+  }
+
+  .ver__source {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 22px;
+    align-items: center;
+    margin-top: 22px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: linear-gradient(135deg, rgba(143, 176, 255, 0.06), transparent 62%), var(--surface);
+  }
+
+  .ver__source-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: var(--fs-xs);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .ver__source-title :global(svg) {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+  }
+
+  .ver__source-body {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.65;
+    color: var(--text-2);
+    max-width: 62ch;
+  }
+
+  .ver__source-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 8px 0 0;
+    font-size: 0.72rem;
+    color: var(--text-3);
+  }
+
+  .ver__source-meta code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .ver__source-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .ver__source-note {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.68rem;
+    color: var(--text-3);
+  }
+
+  .ver__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .ver__foot-note {
+    font-size: 0.72rem;
+    color: var(--text-3);
+  }
+
+  .ver__foot-note code {
+    font-family: var(--font-mono);
+    color: var(--text-2);
+  }
+
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    color: var(--text);
+  }
+
+  .link-arrow :global(svg) {
+    width: 14px;
+    height: 14px;
+    transition: transform var(--dur-1) var(--ease);
+  }
+
+  .link-arrow:hover :global(svg) {
+    transform: translate3d(3px, 0, 0);
+  }
+
+  @media (max-width: 900px) {
+    .ver__head {
+      grid-template-columns: 1fr;
+    }
+
+    .ver__facts {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px 18px;
+    }
+
+    .ver__files-head {
+      display: none;
+    }
+
+    .ver__file {
+      grid-template-columns: 32px 64px minmax(0, 1fr) auto;
+      grid-template-areas:
+        'icon main main main'
+        '.    size hash go';
+      row-gap: 9px;
+      padding: 13px 4px;
+    }
+
+    .ver__file-icon {
+      grid-area: icon;
+    }
+
+    .ver__file-main {
+      grid-area: main;
+    }
+
+    .ver__file-size {
+      grid-area: size;
+      align-self: center;
+    }
+
+    .ver__file-hash {
+      grid-area: hash;
+      min-width: 0;
+    }
+
+    .ver__file-hash code {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ver__file-go {
+      grid-area: go;
+    }
+
+    .ver__file-go .btn {
+      padding-inline: 14px;
+    }
+
+    .ver__source {
+      grid-template-columns: 1fr;
+    }
+
+    .ver__source-actions {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .ver__rail {
+      border-radius: var(--r-md);
+      padding: 6px;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%);
+    }
+
+    .ver__file {
+      grid-template-columns: 30px 56px minmax(0, 1fr) auto;
+      column-gap: 10px;
+    }
+
+    .ver__file-name {
+      font-size: 0.72rem;
+    }
+
+    .ver__file-go .btn {
+      padding-inline: 11px;
+      font-size: 0.8rem;
+    }
+
+    .ver__tab {
+      padding: 9px 12px;
+    }
+
+    .ver__card {
+      border-radius: var(--r-md);
+      padding: 18px 16px;
+    }
+
+
+  @media (prefers-reduced-motion: reduce) {
+    .versions__pill-dot {
+      animation: none;
+    }
+
+    .ver__indicator,
+    .ver__ring,
+    .ver__file,
+    .link-arrow :global(svg) {
+      transition: none;
+    }
+
+    .ver__panel.is-entering .ver__card,
+    .ver__panel.is-entering .ver__file,
+    .ver__panel.is-entering .ver__chips li {
+      animation: none;
+    }
+  }
+</style>

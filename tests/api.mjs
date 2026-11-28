@@ -10,7 +10,8 @@
  *   3) POST /api/themes — JSON 업로드 → 목록 반영 → 다운로드 왕복
  *   4) POST /api/themes — .traytheme(ZIP) 업로드
  *   5) 거부 경로 — 잘못된 색/ID(400), 중복 ID(409)
- *   6) GET /api/version — 스키마 3(8개 대상 = 설치 파일 6 + 호스트 2)·에디션·pending 정직 표기·CORS·ETag
+ *   6) GET /api/version — 스키마 4(8개 대상 + ota + releases)·에디션·pending 정직 표기·CORS·ETag
+ *   7) GET /api/presets — 내장 프리셋 카탈로그(게임·OBS·코딩·생산성)·.traypreset 다운로드·업로드·거부 경로
  *
  * 테스트로 만든 커뮤니티 테마 ID 를 출력하므로, 라이브에서는 KV 에서 지운다.
  * (기본값은 정리까지 하지 않는다 — 쓰기 권한이 있는 도구가 따로 있기 때문.)
@@ -95,7 +96,7 @@ function zipStore(files) {
 /** ZIP 중앙 디렉터리의 파일 이름을 훑는다(압축 해제 없이 이름만 확인). */
 function zipNames(bytes) {
   const text = new TextDecoder('latin1').decode(bytes);
-  return [...text.matchAll(/(?:pack\.json|themes\/[A-Za-z0-9._-]+\.json|README\.md)/g)].map((match) => match[0]);
+  return [...text.matchAll(/(?:pack\.json|preset\.json|themes\/[A-Za-z0-9._-]+\.json|README\.md)/g)].map((match) => match[0]);
 }
 
 const theme = (id) => ({
@@ -237,7 +238,7 @@ const byId = Object.fromEntries(versionTargets.map((entry) => [entry.id, entry])
 check('GET /api/version 200', versionResponse.status === 200, `status ${versionResponse.status}`);
 check('버전 API CORS 허용', versionResponse.headers.get('access-control-allow-origin') === '*', versionResponse.headers.get('access-control-allow-origin') ?? '없음');
 check('버전 API JSON', (versionResponse.headers.get('content-type') ?? '').includes('application/json'), versionResponse.headers.get('content-type') ?? '');
-check('스키마 3', versionBody.schemaVersion === 3, String(versionBody.schemaVersion));
+check('스키마 4', versionBody.schemaVersion === 4, String(versionBody.schemaVersion));
 check(
   '제품 버전 1.5.0',
   versionBody.productVersion?.version === '1.5.0' &&
@@ -294,6 +295,89 @@ check(
   `${String(byId.windows?.sha256).slice(0, 8)} / ${String(byId.tablet?.sha256).slice(0, 8)}`,
 );
 
+check(
+  'latestStable',
+  versionBody.latestStable?.version === '1.5.0' && versionBody.latestStable?.tag === 'v1.5.0',
+  JSON.stringify(versionBody.latestStable ?? null),
+);
+
+/* 6-b ─ OTA 블록 (v1.6.0 풀 소스 번들) */
+const ota = versionBody.ota ?? {};
+check('ota 있음', typeof ota === 'object' && ota !== null, Object.keys(ota).join(','));
+check('ota.bundleVersion 1.6.0', ota.bundleVersion === '1.6.0', String(ota.bundleVersion));
+check('ota.minNativeVersion 1.6.0', ota.minNativeVersion === '1.6.0', String(ota.minNativeVersion));
+check('ota.fileName', ota.fileName === 'tray-deck-web-bundle-v1.6.0.zip', String(ota.fileName));
+check(
+  'ota 상태와 파일 일치',
+  ['pending_upload', 'missing_bundle', 'available'].includes(ota.status) &&
+    (ota.status === 'available'
+      ? /^https:\/\/github\.com\/.+\/releases\/download\/v[\d.]+\/.+\.zip$/.test(ota.bundleUrl ?? '') && /^[a-f0-9]{64}$/.test(ota.sha256 ?? '')
+      : ota.bundleUrl === null && ota.sha256 === null && ota.size === null),
+  `${ota.status} ${String(ota.bundleUrl ?? '').slice(-40)}`,
+);
+check('ota.patchNotes', Boolean(ota.patchNotes?.url) && Boolean(ota.patchNotes?.summary?.ko) && Array.isArray(ota.patchNotes?.items?.ko), ota.patchNotes?.url ?? '');
+check('ota.rollout', ota.rollout?.channel === 'stable' && typeof ota.rollout?.percent === 'number' && ['pending', 'active'].includes(ota.rollout?.state), JSON.stringify(ota.rollout ?? null));
+check('ota.rollback 3초', ota.rollback?.watchMs === 3000 && (ota.rollback?.fallback ?? []).includes('previous-bundle'), JSON.stringify(ota.rollback ?? null));
+check('ota 적용 범위', ['ui', 'themes', 'i18n', 'presets'].every((key) => (ota.applies ?? []).includes(key)), (ota.applies ?? []).join(','));
+
+/* 6-c ─ 버전 아카이브 releases[] */
+const releases = Array.isArray(versionBody.releases) ? versionBody.releases : [];
+const relByVersion = Object.fromEntries(releases.map((entry) => [entry.version, entry]));
+check('releases 배열(5개 이상)', releases.length >= 4, releases.map((entry) => `${entry.version}:${entry.status}`).join(','));
+const versionParts = (value) => String(value).split('.').map((part) => Number.parseInt(part, 10) || 0);
+const descending = releases.every((entry, index) => {
+  if (index === 0) return true;
+  const left = versionParts(releases[index - 1].version);
+  const right = versionParts(entry.version);
+  for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff !== 0) return diff > 0;
+  }
+  return false;
+});
+check('releases 최신순', descending, releases.map((entry) => entry.version).join(' > '));
+const rel150 = relByVersion['1.5.0'] ?? {};
+const rel130 = relByVersion['1.3.0'] ?? {};
+const rel160 = relByVersion['1.6.0'] ?? {};
+check('v1.5.0 아카이브 8종 + 체크섬 + 소스', rel150.installerCount === 8 && (rel150.files ?? []).length === 10, `${rel150.installerCount} / ${(rel150.files ?? []).length}`);
+check(
+  'v1.5.0 소스 ZIP 자산',
+  rel150.source?.fileName === 'TRAY_Control_Deck_Source_v1.5.0.zip' &&
+    rel150.source?.size === 59055263 &&
+    rel150.source?.sha256 === '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c' &&
+    /\/v1\.5\.0\//.test(rel150.source?.downloadUrl ?? ''),
+  `${rel150.source?.size} ${String(rel150.source?.sha256 ?? '').slice(0, 12)}`,
+);
+check(
+  '소스 아카이브 주소(태그)',
+  /\/archive\/refs\/tags\/v1\.5\.0\.zip$/.test(rel150.sourceArchiveUrl ?? '') &&
+    /\/archive\/refs\/tags\/v1\.3\.0\.zip$/.test(rel130.sourceArchiveUrl ?? '') &&
+    (relByVersion['1.6.0'] ?? {}).sourceArchiveUrl === null,
+  `${rel150.sourceArchiveUrl ?? 'none'} | ${rel130.sourceArchiveUrl ?? 'none'}`,
+);
+check(
+  'v1.3.0 은 태그 아카이브만(업로드 소스 없음)',
+  rel130.source === null && Boolean(rel130.sourceArchiveUrl),
+  String(rel130.source?.fileName ?? 'no source asset'),
+);
+check(
+  'v1.5.0 아카이브 해시',
+  (rel150.files ?? []).some((file) => file.fileName === 'TRAY_Control_Deck_Setup.exe' && file.sha256 === '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4' && /\/v1\.5\.0\//.test(file.downloadUrl)),
+  (rel150.files ?? []).map((file) => file.fileName).slice(0, 3).join(','),
+);
+check(
+  'v1.3.0 아카이브 3종 + 체크섬',
+  rel130.installerCount === 3 &&
+    (rel130.files ?? []).some((file) => file.fileName === 'TRAY_Control_Deck_Setup.exe' && file.sha256 === 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' && /\/v1\.3\.0\//.test(file.downloadUrl)) &&
+    rel130.checksums?.fileName === 'SHA256SUMS.txt',
+  `${rel130.installerCount} ${rel130.checksums?.fileName ?? 'no checksums'}`,
+);
+check(
+  'v1.6.0 은 게시 전(설치 파일 0, 번들 null)',
+  rel160.status === 'upcoming' && rel160.installerCount === 0 && rel160.bundle === null,
+  `${rel160.status} / ${rel160.installerCount}`,
+);
+
 const versionEtag = versionResponse.headers.get('etag');
 if (versionEtag) {
   const cachedVersion = await fetch(`${BASE}/api/version`, { headers: { 'if-none-match': versionEtag } });
@@ -306,9 +390,138 @@ check('버전 API HEAD 200', versionHead.status === 200, `status ${versionHead.s
 const versionPost = await fetch(`${BASE}/api/version`, { method: 'POST' });
 check('버전 API POST → 405', versionPost.status === 405, `status ${versionPost.status}`);
 
+/* 7 ─ 커뮤니티 덱 프리셋 스토어 */
+const presetStamp = Date.now().toString(36);
+const presetId = `api-preset-${presetStamp}`;
+const presetBody = {
+  format: 'traypreset',
+  formatVersion: 1,
+  presetId,
+  category: 'game',
+  name: { ko: 'API 테스트 덱', en: 'API test deck' },
+  description: { ko: '자동 테스트가 올린 프리셋입니다. 지워도 됩니다.', en: 'Uploaded by tests/api.mjs — safe to delete.' },
+  author: 'automated test',
+  license: 'MIT',
+  tags: ['test', 'api'],
+  actions: [{ actionId: 'api-test-bar', type: 'keyboard.hotkey', name: 'Game Bar', args: { keys: ['WIN', 'G'] }, riskClass: 'low', confirm: false, countdownSec: 0, enabled: true }],
+  pages: [
+    {
+      pageId: 'main',
+      name: 'MAIN',
+      order: 0,
+      grid: { columns: 5, rows: 3 },
+      tiles: [{ tileId: 'api-test-tile', kind: 'action', row: 0, col: 0, label: 'Game Bar', iconRef: 'builtin:gamepad', bindings: { tap: { actionId: 'api-test-bar' } } }],
+    },
+  ],
+};
+
+const presetListResponse = await fetch(`${BASE}/api/presets`);
+const presetList = await presetListResponse.json().catch(() => ({}));
+const presetListText = JSON.stringify(presetList);
+check('GET /api/presets 200', presetListResponse.status === 200, `status ${presetListResponse.status}`);
+check('프리셋 CORS', presetListResponse.headers.get('access-control-allow-origin') === '*', presetListResponse.headers.get('access-control-allow-origin') ?? '없음');
+check('프리셋 ETag', Boolean(presetListResponse.headers.get('etag')), presetListResponse.headers.get('etag') ?? '');
+check('내장 프리셋 5종', presetList?.counts?.builtin === 5, String(presetList?.counts?.builtin));
+check(
+  '카테고리 4종(게임·OBS·코딩·생산성)',
+  ['game', 'obs', 'coding', 'productivity'].every((id) => (presetList.categories ?? []).some((entry) => entry.id === id && entry.count > 0)),
+  (presetList.categories ?? []).map((entry) => `${entry.id}:${entry.count}`).join(','),
+);
+check(
+  '프리셋 필수 필드',
+  ['presetId', 'category', 'name', 'description', 'tags', 'pageCount', 'tileCount', 'source', 'downloadUrl', 'jsonUrl'].every(
+    (key) => key in (presetList.presets?.[0] ?? {}),
+  ),
+  Object.keys(presetList.presets?.[0] ?? {}).join(','),
+);
+check('목록 항목이 가볍다(타일 미포함)', !presetListText.includes('"tiles"'), `${Math.round(presetListText.length / 1024)} KB`);
+check(
+  'OBS 프리셋은 OBS 연결을 요구',
+  (presetList.presets ?? []).some((preset) => preset.presetId === 'obs-stream-room' && (preset.requires ?? []).includes('obs-websocket')),
+  (presetList.presets ?? []).find((preset) => preset.presetId === 'obs-stream-room')?.requires?.join(',') ?? '',
+);
+
+const presetEtag = presetListResponse.headers.get('etag');
+if (presetEtag) {
+  const cachedPresets = await fetch(`${BASE}/api/presets`, { headers: { 'if-none-match': presetEtag } });
+  check('프리셋 If-None-Match → 304', cachedPresets.status === 304, `status ${cachedPresets.status}`);
+}
+
+const presetFiltered = await (await fetch(`${BASE}/api/presets?category=coding`)).json();
+check(
+  '카테고리 필터',
+  (presetFiltered.presets ?? []).length > 0 && (presetFiltered.presets ?? []).every((preset) => preset.category === 'coding'),
+  (presetFiltered.presets ?? []).map((preset) => preset.presetId).join(','),
+);
+
+const gameDownload = await fetch(`${BASE}/api/presets/game-night/download`);
+const gameBytes = new Uint8Array(await gameDownload.arrayBuffer());
+const gameNames = zipNames(gameBytes);
+check('내장 프리셋 .traypreset 200', gameDownload.status === 200, `status ${gameDownload.status}`);
+check('ZIP 시그니처(프리셋)', gameBytes[0] === 0x50 && gameBytes[1] === 0x4b, [...gameBytes.slice(0, 4)].join(','));
+check('preset.json 포함', gameNames.includes('preset.json'), gameNames.join(' '));
+check('Content-Disposition .traypreset', (gameDownload.headers.get('content-disposition') ?? '').includes('game-night.traypreset'), gameDownload.headers.get('content-disposition') ?? '');
+
+const gameJson = await (await fetch(`${BASE}/api/presets/game-night/download?format=json`)).json();
+check('프리셋 JSON 형식', gameJson.format === 'traypreset' && gameJson.presetId === 'game-night' && gameJson.pages?.[0]?.tiles?.length > 0, String(gameJson.presetId));
+
+const uploadPreset = await fetch(`${BASE}/api/presets`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(presetBody),
+});
+const uploadPresetBody = await uploadPreset.json().catch(() => ({}));
+check('POST /api/presets 201', uploadPreset.status === 201, `status ${uploadPreset.status} ${uploadPresetBody.message ?? ''}`);
+
+let createdPreset = null;
+for (let attempt = 0; attempt < 15 && !createdPreset; attempt += 1) {
+  if (attempt) await new Promise((resolve) => setTimeout(resolve, 3000));
+  const listed = await (await fetch(`${BASE}/api/presets?source=community&_=${Date.now()}`)).json();
+  createdPreset = (listed.presets ?? []).find((entry) => entry.presetId === presetId) ?? null;
+}
+check('목록에 커뮤니티 프리셋 등장', createdPreset?.source === 'community', createdPreset ? createdPreset.source : 'not listed after 45s');
+
+const createdPresetPack = await fetch(`${BASE}/api/presets/${presetId}/download`);
+const createdPresetBytes = new Uint8Array(await createdPresetPack.arrayBuffer());
+check('업로드 프리셋 다운로드', createdPresetPack.status === 200 && zipNames(createdPresetBytes).includes('preset.json'), `status ${createdPresetPack.status}`);
+
+const singlePreset = await (await fetch(`${BASE}/api/presets/${presetId}`)).json();
+check('GET /api/presets/:id', singlePreset.ok === true && singlePreset.preset?.presetId === presetId, String(singlePreset.preset?.presetId ?? ''));
+
+const duplicatePreset = await fetch(`${BASE}/api/presets`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(presetBody),
+});
+check('중복 presetId → 409', duplicatePreset.status === 409, `status ${duplicatePreset.status}`);
+
+const badActionType = await fetch(`${BASE}/api/presets`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    ...presetBody,
+    presetId: `api-preset-bad-${presetStamp}`,
+    actions: [{ actionId: 'bad', type: 'shell.exec.anything', name: 'bad', args: {} }],
+  }),
+});
+const badActionBody = await badActionType.json().catch(() => ({}));
+check('알 수 없는 액션 타입 → 400', badActionType.status === 400, `status ${badActionType.status}`);
+check('문제 위치를 알려 줌(액션)', (badActionBody.issues ?? []).some((issue) => String(issue.path).includes('actions')), JSON.stringify(badActionBody.issues ?? []));
+
+const badCategory = await fetch(`${BASE}/api/presets`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ ...presetBody, presetId: `api-preset-cat-${presetStamp}`, category: 'crypto' }),
+});
+check('알 수 없는 카테고리 → 400', badCategory.status === 400, `status ${badCategory.status}`);
+
+const presetPut = await fetch(`${BASE}/api/presets`, { method: 'PUT', body: '{}' });
+check('프리셋 PUT → 405', presetPut.status === 405, `status ${presetPut.status}`);
+
 /* 결과 */
 console.log(`\n${results.length - failures}/${results.length} passed\n`);
 console.log(`테스트로 만든 테마 ID: ${testIds.json} , ${testIds.pack}`);
-console.log('라이브에서 실행했다면 THEMES_KV 에서 위 키를 지우세요: theme:<id>\n');
+console.log(`테스트로 만든 프리셋 ID: ${presetId}`);
+console.log('라이브에서 실행했다면 THEMES_KV 에서 위 키를 지우세요: theme:<id> , preset:<id>\n');
 
 if (failures > 0) process.exitCode = 1;
