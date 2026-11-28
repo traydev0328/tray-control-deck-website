@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT, IOS_PWA } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT, IOS_PWA, assetUrl } from '../../functions/_lib/release';
 import {
   AVAILABLE_RELEASE,
   availableRelease,
@@ -193,7 +193,8 @@ const copy = ko
       verifyBody: '각 에디션의 SHA-256 복사 버튼으로 값을 복사해 아래 명령의 결과와 비교하세요. 값이 같으면 같은 파일입니다.',
       verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
       verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk TRAY_Control_Deck_Tablet_EN.apk',
-      verifySums: 'sha256sum -c SHA256SUMS.txt',
+      verifySums: 'sha256sum -c SHA256SUMS.txt (파일 8종을 한 번에 검증)',
+      checksumsLink: 'SHA256SUMS.txt 내려받기',
       hashesHeading: '설치 파일과 SHA-256',
       hashesLead: '내려받을 수 있는 파일은 실제 릴리스 자산의 크기·해시를 보여 주고, 아직 없는 파일은 “업로드 후 기록”으로 비워 둡니다.',
       hashFile: '파일',
@@ -333,7 +334,8 @@ const copy = ko
       verifyBody: 'Copy an edition’s SHA-256 and compare it with the command below. Matching values mean the same file.',
       verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
       verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk TRAY_Control_Deck_Tablet_EN.apk',
-      verifySums: 'sha256sum -c SHA256SUMS.txt',
+      verifySums: 'sha256sum -c SHA256SUMS.txt (verifies all eight files at once)',
+      checksumsLink: 'Download SHA256SUMS.txt',
       hashesHeading: 'Installers and SHA-256',
       hashesLead: 'Files you can download show the real release size and hash; files that do not exist yet read “recorded after upload”.',
       hashFile: 'File',
@@ -791,6 +793,12 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
           <pre class="cmd" tabindex="0"><code>{copy.verifyApk}</code></pre>
         </div>
         <p class="verify__sums">
+          <a class="checksum-link" href={assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag)} rel="noopener">
+            <Icon name="download" />
+            <span>{copy.checksumsLink}</span>
+            <code>{PUBLISHED_RELEASE.checksums.name}</code>
+            <span class="checksum-link__size">{formatBytes(PUBLISHED_RELEASE.checksums.size)}</span>
+          </a>
           <code>{copy.verifySums}</code>
         </p>
         <p class="verify__links">
@@ -1612,6 +1620,34 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
   .verify__sums code {
     font-family: var(--font-mono);
     font-size: 0.7rem;
+  }
+
+  .checksum-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--text-1);
+    font-size: 0.78rem;
+    text-decoration: none;
+    vertical-align: middle;
+  }
+
+  .checksum-link:hover {
+    border-color: var(--accent, currentColor);
+  }
+
+  .checksum-link :global(.icon) {
+    width: 15px;
+    height: 15px;
+  }
+
+  .checksum-link__size {
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
   }
 
   .verify p,
