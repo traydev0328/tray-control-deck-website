@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import DocsPage from '../../components/DocsPage.astro';
+import { getDocs } from '../../lib/content/docs';
+import { DOC_LINKS, SITE_URL } from '../../lib/site';
+
+const doc = getDocs('ja');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: 'TRAY Control Deck Documentation',
+  description: doc.lead,
+  inLanguage: 'ja-JP',
+  dateModified: doc.updated,
+  url: `${SITE_URL}/en/docs/`,
+  author: { '@type': 'Organization', name: 'TRAY' },
+};
+---
+
+<Base lang="ja" title="ドキュメント" description="TRAY Control Deck のインストール・ペアリング・エディター・映像・アーキテクチャ・プロトコル・セキュリティ・既知の制限のドキュメント。" jsonLd={jsonLd} ogType="article">
+  <DocsPage lang="ja" doc={doc} source={{ href: DOC_LINKS.readmeEn, label: 'Full manual on GitHub' }} />
+</Base>

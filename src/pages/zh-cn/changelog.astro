@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import ChangelogPage from '../../components/ChangelogPage.astro';
+import { getChangelog } from '../../lib/content/changelog';
+
+const content = getChangelog('zh-cn');
+---
+
+<Base lang="zh-cn" title="更新日志" description="TRAY Control Deck v1.5.0 之前的更新日志与设计决策（ADR）。">
+  <ChangelogPage lang="zh-cn" content={content} />
+</Base>

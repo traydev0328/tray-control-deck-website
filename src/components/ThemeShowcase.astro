@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import themesData from '../generated/themes.json';
-import { pathFor, type Lang } from '../lib/i18n';
+import { pick, pathFor, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -43,27 +43,48 @@ const themes: ThemeCard[] = rawThemes.slice(0, 4).map((theme, index) => {
   };
 });
 
-const copy = ko
-  ? {
-      eyebrow: '테마',
-      title: '네 가지 분위기.',
-      lead: '색·반경·모션 토큰이 태블릿 화면 전체에 적용됩니다. 테마는 프로필과 함께 저장되고 내보낼 수 있습니다.',
-      fallback: '본체 테마 파일이 연결되지 않아 예시 프리셋을 보여 줍니다.',
-      note: '본체 v1.3.0의 내장 테마 36종 중 대표 4종입니다. 영상 테마팩 8종은 선택 다운로드로 별도 제공 예정입니다.',
-      light: '라이트',
-      dark: '다크',
-      store: '테마 스토어에서 36종 모두 보기',
-    }
-  : {
-      eyebrow: 'Themes',
-      title: 'Four moods.',
-      lead: 'Colour, radius and motion tokens apply across the tablet screen. Themes are saved and exported with the profile.',
-      fallback: 'The body theme file is not connected, so example presets are shown.',
-      note: 'Four of the 36 built-in themes in body v1.3.0. The eight video theme packs are an optional download that ships separately.',
-      light: 'Light',
-      dark: 'Dark',
-      store: 'See all 36 in the theme store',
-    };
+const copy = pick(lang, {
+  ko:   {
+        eyebrow: '테마',
+        title: '네 가지 분위기.',
+        lead: '색·반경·모션 토큰이 태블릿 화면 전체에 적용됩니다. 테마는 프로필과 함께 저장되고 내보낼 수 있습니다.',
+        fallback: '본체 테마 파일이 연결되지 않아 예시 프리셋을 보여 줍니다.',
+        note: '본체 v1.3.0의 내장 테마 36종 중 대표 4종입니다. 영상 테마팩 8종은 선택 다운로드로 별도 제공 예정입니다.',
+        light: '라이트',
+        dark: '다크',
+        store: '테마 스토어에서 36종 모두 보기',
+      },
+  en:   {
+        eyebrow: 'Themes',
+        title: 'Four moods.',
+        lead: 'Colour, radius and motion tokens apply across the tablet screen. Themes are saved and exported with the profile.',
+        fallback: 'The body theme file is not connected, so example presets are shown.',
+        note: 'Four of the 36 built-in themes in body v1.3.0. The eight video theme packs are an optional download that ships separately.',
+        light: 'Light',
+        dark: 'Dark',
+        store: 'See all 36 in the theme store',
+      },
+  ja:   {
+        eyebrow: 'テーマ',
+        title: '4 つの雰囲気。',
+        lead: '色・角丸・モーションのトークンがタブレット画面全体に適用されます。テーマはプロフィールと一緒に保存され、書き出せます。',
+        fallback: '本体のテーマファイルが接続されていないため、例のプリセットを表示しています。',
+        note: '本体 v1.3.0 の内蔵テーマ 36 種から代表 4 種です。映像テーマパック 8 種は選択ダウンロードとして別途提供予定です。',
+        light: 'ライト',
+        dark: 'ダーク',
+        store: 'テーマストアで 36 種すべてを見る',
+      },
+  'zh-cn':   {
+        eyebrow: '主题',
+        title: '四种氛围。',
+        lead: '颜色、圆角与动效变量会应用到整个平板画面。主题随配置一起保存，也可以导出。',
+        fallback: '本体主题文件未连接，因此显示示例预设。',
+        note: '这是本体 v1.3.0 的 36 种内置主题中的 4 种代表。8 种视频主题包将作为可选下载单独提供。',
+        light: '浅色',
+        dark: '深色',
+        store: '在主题商店查看全部 36 种',
+      },
+});
 ---
 
 {

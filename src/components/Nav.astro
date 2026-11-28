@@ -1,7 +1,17 @@
 ---
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
-import { NAV, pathFor, switchLangPath, t, otherLang, normalizePath, type Lang } from '../lib/i18n';
+import {
+  NAV,
+  LANGS,
+  LANG_LABEL,
+  LANG_NAME,
+  pathFor,
+  switchLangPath,
+  normalizePath,
+  t,
+  type Lang,
+} from '../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -9,9 +19,8 @@ interface Props {
 
 const { lang } = Astro.props;
 const ui = t(lang);
-const other = otherLang(lang);
-const altHref = switchLangPath(Astro.url.pathname, other);
 const current = normalizePath(Astro.url.pathname);
+const here = Astro.url.pathname;
 ---
 
 <header class="nav" data-nav>
@@ -36,14 +45,35 @@ const current = normalizePath(Astro.url.pathname);
     </nav>
 
     <div class="nav__actions">
-      <a class="lang-switch" href={altHref} hreflang={other} lang={other} title={ui.langSwitch}>
-        <span class:list={{ 'lang-switch__current': lang === 'ko' }}>KO</span>
-        <span class="lang-switch__sep" aria-hidden="true">/</span>
-        <span class:list={{ 'lang-switch__current': lang === 'en' }}>EN</span>
-        <span class="sr-only">{ui.langSwitch}</span>
-      </a>
+      <nav class="lang-switch" aria-label={ui.langLabel} data-lang-switch>
+        {LANGS.map((target, index) => (
+          <>
+            {index > 0 && <span class="lang-switch__sep" aria-hidden="true">/</span>}
+            <a
+              class:list={['lang-switch__item', { 'lang-switch__current': target === lang }]}
+              href={switchLangPath(here, target)}
+              hreflang={target}
+              lang={target}
+              data-set-lang={target}
+              aria-current={target === lang ? 'true' : undefined}
+              title={ui.langSwitchTo(LANG_NAME[target])}
+            >
+              {LANG_LABEL[target]}
+              <span class="sr-only">{LANG_NAME[target]}</span>
+            </a>
+          </>
+        ))}
+      </nav>
 
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label={ui.themeToLight} aria-pressed="false">
+      <button
+        class="theme-toggle"
+        type="button"
+        data-theme-toggle
+        data-label-light={ui.themeToDark}
+        data-label-dark={ui.themeToLight}
+        aria-label={ui.themeToLight}
+        aria-pressed="false"
+      >
         <Icon name="sun" class="theme-toggle__sun" />
         <Icon name="moon" class="theme-toggle__moon" />
       </button>
@@ -80,7 +110,24 @@ const current = normalizePath(Astro.url.pathname);
       </ul>
     </nav>
     <div class="nav__panel-meta">
-      <a href={altHref} hreflang={other} lang={other}>{ui.langSwitch}</a>
+      <span class="nav__panel-label">{ui.langLabel}</span>
+      <nav class="lang-switch lang-switch--panel" aria-label={ui.langLabel}>
+        {LANGS.map((target, index) => (
+          <>
+            {index > 0 && <span class="lang-switch__sep" aria-hidden="true">/</span>}
+            <a
+              class:list={['lang-switch__item', { 'lang-switch__current': target === lang }]}
+              href={switchLangPath(here, target)}
+              hreflang={target}
+              lang={target}
+              data-set-lang={target}
+              aria-current={target === lang ? 'true' : undefined}
+            >
+              {LANG_LABEL[target]}
+            </a>
+          </>
+        ))}
+      </nav>
     </div>
   </div>
 </header>
@@ -95,23 +142,25 @@ const current = normalizePath(Astro.url.pathname);
     window.addEventListener('scroll', update, { passive: true });
   }
 
+  // 언어를 직접 고르면 쿠키에 남긴다 — 접속 국가보다 우선하고, 다음 방문에서도 유지된다.
+  // (서버 리다이렉트는 functions/_middleware.ts 가 같은 쿠키를 읽는다.)
+  const LANG_COOKIE = 'tray_lang';
+  document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const value = link.dataset.setLang;
+      if (!value) return;
+      document.cookie = `${LANG_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    });
+  });
+
   const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
   const root = document.documentElement;
 
   const syncLabel = () => {
     if (!toggle) return;
     const isLight = root.getAttribute('data-theme') === 'light';
-    const lang = root.getAttribute('lang') === 'en' ? 'en' : 'ko';
-    toggle.setAttribute(
-      'aria-label',
-      isLight
-        ? lang === 'en'
-          ? 'Switch to dark theme'
-          : '다크 테마로 전환'
-        : lang === 'en'
-          ? 'Switch to light theme'
-          : '라이트 테마로 전환',
-    );
+    const label = isLight ? toggle.dataset.labelLight : toggle.dataset.labelDark;
+    if (label) toggle.setAttribute('aria-label', label);
     toggle.setAttribute('aria-pressed', String(isLight));
   };
 

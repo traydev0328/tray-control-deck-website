@@ -1,0 +1,276 @@
+import type { ChangelogContent } from './changelog';
+
+export const zh: ChangelogContent = {
+  title: '更新日志',
+  lead: '各版本的变更与设计决策（ADR）。未经测试的行为不会写成已完成。',
+  releasesLabel: '版本发布',
+  adrLabel: '设计决策记录（ADR）',
+  artifactsLabel: 'SHA-256 校验和',
+  releases: [
+    {
+      version: '1.5.0',
+      date: '2026-11-28',
+      title: '应用内自动更新 · 四种语言 100% · OBS/Discord/媒体集成 · 声音响应主题与触感',
+      status: '已发布 · 8 种安装程序 + SHA256SUMS.txt + 全量源码 ZIP',
+      summary:
+        'Studio 与平板、手机应用会自行检查新版本，并提示安装程序与 SHA-256；残留的韩语文案也在四种语言中收尾。把 OBS、Discord、Windows 媒体的状态接到实时磁贴，主题随 PC 声音反应，触控更有手感。Windows、平板、手机各 2 种以及 Linux、macOS 主机共 8 种安装程序已发布到 GitHub Release v1.5.0，iPhone/iPad 使用网页面板 PWA。',
+      groups: [
+        {
+          title: '应用内自动更新',
+          items: [
+            'Studio 与平板、手机应用查询 `https://tray-control-deck.pages.dev/api/version` 检查新版本，并以横幅、弹窗提示。',
+            '区分韩语默认版、English 版、Windows、平板、手机，提示对应文件与 SHA-256，下载后比对哈希再显示安装指引。',
+            '离线或 API 无响应时不显示任何内容，安静跳过 —— 检查失败不会妨碍应用运行。',
+            '文件尚未存在时 API 返回 `status: pending`，只告知发布页面。不会为不存在的文件生成直链或推测哈希。',
+          ],
+        },
+        {
+          title: '多语言 100%（ko · en · ja · zh-CN）',
+          items: [
+            '翻译 `docs/KNOWN_LIMITATIONS.md` 中残留的所有韩语区域：托盘菜单与气泡通知、配置校验错误、天气说明、主题包错误、传感器助手提示、经典 WPF 备用界面、Android 连接诊断文案。',
+            '日语中区分显示 接続中（连接中）与 接続済み（已连接）。',
+            '新增文案同样登记到 `i18n/{ko,en,ja,zh-CN}.json` 目录，并保持 `scripts/i18n-build.py`、`i18n-check.py` 的 6/6 检查。',
+          ],
+        },
+        {
+          title: 'OBS · Discord · 媒体实时集成',
+          items: [
+            'OBS WebSocket v5：读取当前场景、开始/停止直播与录制、来源静音状态并显示在磁贴上，也可控制。',
+            'Discord：读取并显示静音与耳麦关闭状态，可直接在磁贴切换。',
+            'Windows 媒体（SMTC）：把播放、暂停与歌曲、艺人信息连接到磁贴与宏流程。',
+            '可直接在 Studio 编辑器和宏流程中选择新的状态与动作。',
+          ],
+        },
+        {
+          title: '声音响应主题与触感',
+          items: [
+            'Windows 引擎通过 WASAPI 回环以低延迟读取音频电平与峰值，再用 WebSocket 发送（包含限流与关闭开关）。',
+            '`themes/runtime/themefx.js` 的辉光与脉冲响应节拍与音量，可在主题工作室预览中调整强度。',
+            'Android 在按钮点击、长按、宏完成时给出触感反馈（`HapticFeedbackConstants`/`VibrationEffect`），可在设置中关闭。',
+          ],
+        },
+        {
+          title: '构建与发布',
+          items: [
+            'GitHub Actions 构建 Windows（.NET 10 + NSIS）、Android（JDK 17 + SDK 36）、Linux（x64）、macOS（arm64）版本，生成 **8 种安装程序** 与 `SHA256SUMS.txt`。',
+            '没有签名密钥的 CI 使用测试签名构建，并在结果中注明未签名或测试签名。',
+            '8 种全部发布到 GitHub Release `v1.5.0`，`SHA256SUMS.txt` 也按 8 种重新生成。下载页面与 `/api/version` 显示相同的实际大小与 SHA-256。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '0da6eed21a68077c73a3c5f1de2d42e8ed3a96a20ee0f8dce6b28b30031f81c7' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: '88ee696b797973ba1e73279a4583f427c5edbbcba25a357509adf4dd8e0e3cad' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'a6cae80b531684fd5131134f0f6c084e42039581632e8fa303f06eb6c6c3a5e5' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d' },
+        { name: 'SHA256SUMS.txt', sha: '4397c32748fbf8f7b4363dd9db54dee88157928d64b64aea6bc598707002bf61' },
+        { name: 'TRAY_Control_Deck_Source_v1.5.0.zip', sha: '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c', note: '开源全量源码（MIT）' },
+      ],
+    },
+    {
+      version: '1.4.0',
+      date: '2026-11-28',
+      title: '四种语言（ko·en·ja·zh-CN）· 首次启动选择语言',
+      status: '源码完成 · 安装程序未发布',
+      summary:
+        '让整个程序可用韩语、English、日本語、中文，并在安装与首次启动时选择语言。1,395 个文案键已对齐四种语言并完成渲染检查，但该环境没有构建工具与签名密钥，无法生成 6 种安装程序 —— 将在 v1.5.0 发布时一起提供。',
+      groups: [
+        {
+          title: '语言',
+          items: [
+            '支持 4 种语言：韩语（ko）· English（en）· 日本語（ja）· 中文（zh-CN）。语言文件为 `i18n/{ko,en,ja,zh-CN}.json`。',
+            '语言决定顺序：用户选择的语言 → 操作系统语言（Windows UI 语言 / Android 系统区域）→ 英语。',
+            '在安装程序（NSIS MUI）与首次启动画面选择语言，并可随时在 Studio 设置与平板、手机设置中更改。',
+            '韩语版与 English 版是同一个应用 —— 包 ID、签名密钥、versionCode 相同，可互相覆盖更新（仅默认语言不同）。',
+            '日期、时间与数字格式随语言改变（移除 `ko-KR` 硬编码），并调整按钮与标签宽度，避免英语中变长的文字溢出。',
+          ],
+        },
+        {
+          title: '已验证',
+          items: [
+            '目录 1,395 键 × 4 种语言：键、插值变量、复数一致，未翻译 0 —— `i18n-check.py` PASS。',
+            '用无界面 Chromium 以 en/ja/zh-CN 渲染 Studio HTML UI 的 13 个画面与平板、手机 4 个画面：DOM 中韩文字符 0、JS 错误 0。截图位于 `evidence/i18n-preview/`。',
+            '源码中界面用韩文字面量 0（扫描 UI/应用 JS，C#、Kotlin、NSIS 排除注释）。',
+          ],
+        },
+        {
+          title: '未完成 · 下一步',
+          items: [
+            '容器中没有 `.NET SDK、JDK、Android SDK、makensis`，无法执行 6 种实际构建与 .NET/Android 测试。',
+            '经典 WPF 备用界面与引擎的部分文案（托盘、验证、天气、主题包、传感器助手）在本版仍为韩语 —— v1.5.0 收尾。',
+          ],
+        },
+      ],
+    },
+    {
+      version: '1.3.0',
+      date: '2026-11-28',
+      title: '主题工作室 · 5 种小组件 · 性能安全机制',
+      summary:
+        '在 Studio 中加入 36 种画廊的主题工作室与宏可视化编辑器，并为平板、手机增加 5 种小组件磁贴、3D 倾斜与彩带等动画，以及基于 FPS 的自动性能调节。',
+      groups: [
+        {
+          title: 'Studio（PC）',
+          items: [
+            '主题工作室：36 种画廊（鼠标悬停播放真实动画）、搜索与标签筛选、24 种背景特效、8 色调色板、覆盖层、背景图片/视频、11 个颜色、9 种磁贴材质与 5 种形状、6 种字体、8 种触摸特效、6 种待机动效、8 种页面切换。',
+            '随机生成、直接编辑 JSON、复制、`.traytheme` 导入导出，以及应用到当前页、全部页与待机画面；预览使用与平板相同的引擎。',
+            '编辑器工具：渐变、边框、图标尺寸、标签位置、徽标、激活状态样式、多磁贴批量编辑、样式复制/粘贴、编辑历史、手机预览。',
+            '新磁贴（计时器、便签、天气、日历、照片幻灯片）与设置 › 天气（Open-Meteo，仅在开启时发送约 1 km 取整的坐标）。',
+          ],
+        },
+        {
+          title: '平板 / 手机应用',
+          items: [
+            '5 种小组件磁贴（计时器、便签、天气、日历、照片幻灯片）—— PC 关机也能使用。',
+            '极致动画：随按下位置倾斜的 3D 效果、长按充能环、成功彩带与失败故障特效、页面飞溅、陀螺仪视差、待机画面电影感切换。',
+            '性能安全机制：测量实际 FPS 与绘制时间，自动在最高 → 均衡 → 省电 → 静止画面之间调节，电量低于 15% 或过热时限制为省电。可在设置 › 图形质量查看当前 FPS。',
+            '平板 APK 文件名改为 `TRAY_Control_Deck_Tablet.apk`。包名（`com.tray.controldeck`）不变，可覆盖更新已有安装。',
+          ],
+        },
+        {
+          title: '宏可视化编辑器',
+          items: [
+            '用节点串联步骤的流程图。条件的真/假分支并排显示，循环与分组以容器表示。',
+            '拖动改变顺序与分支位置，用节点之间的 ＋ 在所需位置添加。支持复制、删除快捷键、放大缩小与字段快速选择。',
+            '运行中的步骤实时发光 —— 引擎在 macro.state 事件中附带当前步骤 ID。',
+          ],
+        },
+        {
+          title: '修复与发布',
+          items: [
+            '修复设备解除连接的原因可能无法传达的问题（分离接收取消令牌，CPU 负载状态测试连续 10 次通过）。',
+            '修复 Android 应用可能把幻灯片照片与主题背景文件当作“未使用文件”删除的问题。',
+            '8 种官方视频主题包（`.traytheme`、1920×1080 H.264 20 秒循环、CC BY 4.0）将作为可选项另行提供，本版本未附带。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138' },
+        { name: 'SHA256SUMS.txt', sha: '7a76bb640b13ea495307c0500f208929571261d2f40ee3f108dbb4d2572687e1' },
+      ],
+    },
+    {
+      version: '1.2.0',
+      date: '2026-11-28',
+      title: '主题引擎 v2 · 36 种原创主题',
+      summary:
+        '新增手机专用 APK，并引入 36 种原创主题、动画引擎 themefx 与 `.traytheme` 主题包。主题定义与运行时以 JSON、JS 文件公开，任何人都可以修改。',
+      groups: [
+        {
+          title: '应用',
+          items: [
+            '新增手机专用 APK `TRAY_Control_Deck_Phone.apk` —— 包名 `com.tray.controldeck.phone`，应用名 “TRAY Deck Phone”，因此与平板应用作为不同应用同时安装，配对也各自进行。',
+            '手机应用固定竖屏，磁贴重排为 3 列（横屏为 5 列），页面上下滚动。',
+            '平板 APK（`TRAY_Control_Deck.apk`）包名仍为 `com.tray.controldeck`，可覆盖更新已有安装。',
+          ],
+        },
+        {
+          title: '36 种主题',
+          items: [
+            '全部为原创设计，`themes/builtin/*.json` 一个文件就是一个主题（例如 NEON CITY、DIGITAL RAIN、NORTHERN AURORA、SAKURA、MOLTEN CORE、HOLOGRAM、GOLD LUXE、DRAGON FIRE）。',
+            '新默认配置的页面主题改为 MIDNIGHT GLASS / FUTURISTIC / NEON CITY / DIGITAL RAIN / GAMER PRO / STORM BREAKER。已有配置保持不变。',
+            '应用时把所用内置主题的最新定义一并存入 revision，使旧版平板也能显示新主题。',
+          ],
+        },
+        {
+          title: 'themefx 引擎',
+          items: [
+            '24 种背景特效（仅运行可见页面，限制 FPS 与分辨率，低电量或过热时降速）、8 种触摸特效、9 种磁贴材质、5 种形状、6 种待机动效、6 种覆盖层、8 种页面切换。',
+            '磁贴依次出现、背景响应触摸，待机画面也应用主题特效。',
+          ],
+        },
+        {
+          title: '主题包与扩展',
+          items: [
+            '`.traytheme` 是把多个主题与图片、视频打包的 ZIP。支持导入导出，以及路径穿越、哈希、大小与格式校验（引擎 IPC `theme.importPack` / `theme.exportPack`）。',
+            '提供 JSON Schema 与 Theme Lab（浏览器预览）；未知字段保留，未知特效名给出警告后按默认值显示。',
+          ],
+        },
+      ],
+    },
+    {
+      version: '1.1.0',
+      date: '2026-11-28',
+      title: 'HTML UI 全面改版',
+      summary:
+        '用本地 HTML/CSS/JS 重做了 Android Player 与 Windows Studio 界面。引擎与协议不变（v1），本次重点是界面与分发体积。',
+      groups: [
+        {
+          title: 'Android 应用',
+          items: [
+            '极光背景、启动动画、玻璃卡片、涟漪与按下反馈、页面滑动（橡皮筋与主题化切换）、磁贴入场动画。',
+            '传感器计数、仪表与迷你曲线，媒体唱片旋转与均衡器，待机画面（防烧屏移动与夜间亮度）。',
+            '重新设计配对画面（扫码 / 手动连接 / 步骤提示），竖屏手机自动重排网格。',
+            '保留 TLS 固定、配对、Keystore、自动重连与 WOL 的原生代码。WebView 无法访问网络（CSP + 请求拦截）。',
+            '移除 Media3、Coil、Material3 → APK 约 6.0 MB → 3.3 MB，versionCode 2。可用同一密钥覆盖更新。',
+          ],
+        },
+        {
+          title: 'Windows',
+          items: [
+            '用 HTML（WebView2）重新设计 Studio：13 个画面、主页仪表盘、实物平板框架编辑器、二维码倒计时、主题预览、弹窗与提示。',
+            '没有 WebView2 运行时时自动以经典 WPF 界面启动（可用 `--classic` 强制）。',
+            '更新安装程序插画与欢迎/完成页面，卸载时清理 Studio 缓存。',
+            '引擎与协议无变化（保持协议 v1，仅应用版本号为 1.1.0）。',
+          ],
+        },
+        {
+          title: '验证',
+          items: [
+            '.NET xUnit 57/57、Android JVM 10/10、lint 错误 0、Android↔.NET 互操作 1/1（`INTEROP OK`）。',
+            '两个 HTML UI 在 Chromium 中以模拟数据渲染 —— JS 错误 0。真实 WebView/WebView2 与真机行为未验证。',
+            '仍未进行真机测试。参见 `evidence/TEST_REPORT.md`。',
+          ],
+        },
+        {
+          title: '许可证与发布',
+          items: [
+            '许可证确定为 MIT License（Copyright (c) 2026 TRAY）。',
+            '以 GitHub 公开仓库 `traydev0328/tray-control-deck` 为准，整理文档、issue 与安全报告路径。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '4cea36dbb349d72bdf22f0edbb553ff00fa9d7ff075fb681325d14ead3f61859' },
+        { name: 'TRAY_Control_Deck.apk', sha: '5f57a56e95586d88e0b6cff2d03912ef9c3612fac2f263ddcf54ca1b1809b838' },
+      ],
+    },
+    {
+      version: '1.0.0',
+      date: '2026-11-27',
+      title: '首次发布',
+      summary: 'Windows Engine（托盘）、Studio（WPF）、传感器助手，Android Player（Compose），通用协议 v1，NSIS 安装程序。',
+      groups: [
+        {
+          title: '组成',
+          items: [
+            '扫码一次与手动配对、TLS 证书固定、自动重连（0.5→30 秒退避）。',
+            '6 个默认页面、52 种动作、宏与自动化、实测传感器、媒体、4 种主题、待机画面、WOL、备份。',
+            '发现并修复的 8 个缺陷以复现、原因、修复、再验证记录在 `evidence/TEST_REPORT.md`。',
+          ],
+        },
+      ],
+    },
+  ],
+  adrs: [
+    { id: 'ADR-001', text: '把引擎逻辑拆分到 net10.0 Core，Windows 功能隔离在 IPlatform 之后 —— 以便在没有 Windows 的情况下也能端到端测试真实的 TLS、DB 与同步。' },
+    { id: 'ADR-002', text: '使用 NSIS 3 而不是 Inno Setup —— 可在 Linux 上复现构建，功能（组件、防火墙、开机启动、卸载清理）相当。' },
+    { id: 'ADR-003', text: 'Android 采用单模块 + 包边界（protocol/net/data/web）而不是多模块 —— 降低构建复杂度。' },
+    { id: 'ADR-004', text: '使用原子文件缓存而不是 Room —— 哈希校验 → 临时文件 → rename，保留上一个 revision。' },
+    { id: 'ADR-005', text: '把规则、宏与提醒包含在配置 revision 中 —— 应用、回滚与导出保持一致。' },
+    { id: 'ADR-006', text: '锁定 NAudio 2.2.1 —— 无法确认最新 3.x 系列 API，使用已验证版本。' },
+    { id: 'ADR-007', text: '固定 Android 工具链：AGP 8.13.0、Kotlin 2.2.20、Compose BOM 2025.10、compile/target 36、minSdk 29。AGP 9 暂缓。' },
+    { id: 'ADR-008', text: '两条配对路径：二维码（256-bit nonce）与手动（50-bit 短期代码 + 26 字符 SPKI 指纹）。没有仅凭 IP 认证的路径。' },
+    { id: 'ADR-009', text: '管理员传感器使用独立的只读进程（SensorHelper）—— 不把整个引擎以管理员身份运行。' },
+    { id: 'ADR-010', text: '不公开 Wi‑Fi Direct —— 无法验证真机兼容性。' },
+    { id: 'ADR-011', text: '升级到 Microsoft.Data.Sqlite 10.0.15 —— 解决 GHSA-2m69-gcr7-jv3q。' },
+    { id: 'ADR-012', text: '许可证为 MIT —— 任何人都可以阅读、修改、再分发，但不提供担保。第三方声明单独维护。' },
+    { id: 'ADR-013', text: '采用 HTML UI（WebView/WebView2）—— 设计一致性与迭代速度。代价是依赖 WebView 运行时、安全边界增加，以及需要验证真机性能与触控。' },
+  ],
+};

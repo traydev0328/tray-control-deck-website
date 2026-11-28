@@ -1,4 +1,8 @@
-/** 변경 기록 콘텐츠 (KO/EN). 원문: CHANGELOG.md · docs/RELEASE_NOTES_KO.md */
+/** 변경 기록 콘텐츠 (KO/EN/JA/ZH). 원문: CHANGELOG.md · docs/RELEASE_NOTES_KO.md */
+
+import type { Lang } from '../i18n';
+import { ja } from './changelog.ja';
+import { zh } from './changelog.zh';
 
 export interface ReleaseGroup {
   title: string;
@@ -576,6 +580,8 @@ const en: ChangelogContent = {
   ],
 };
 
-export function getChangelog(lang: 'ko' | 'en'): ChangelogContent {
+export function getChangelog(lang: Lang): ChangelogContent {
+  if (lang === 'ja') return ja;
+  if (lang === 'zh-cn') return zh;
   return lang === 'ko' ? ko : en;
 }

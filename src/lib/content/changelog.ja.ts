@@ -1,0 +1,276 @@
+import type { ChangelogContent } from './changelog';
+
+export const ja: ChangelogContent = {
+  title: '変更履歴',
+  lead: 'バージョンごとの変更と設計判断（ADR）。検証していない動作は完了として書きません。',
+  releasesLabel: 'リリース',
+  adrLabel: '設計判断記録（ADR）',
+  artifactsLabel: 'SHA-256 チェックサム',
+  releases: [
+    {
+      version: '1.5.0',
+      date: '2026-11-28',
+      title: 'アプリ内自動更新 · 4 言語 100% · OBS/Discord/メディア連携 · サウンド連動テーマ & ハプティクス',
+      status: '公開済み · インストーラー 8 種 + SHA256SUMS.txt + 全ソース ZIP を公開',
+      summary:
+        'Studio とタブレット・スマートフォンのアプリが自分で新しい版を確認し、インストーラーと SHA-256 を案内します。残っていた韓国語の文言も 4 言語で仕上げました。OBS・Discord・Windows メディアの状態をリアルタイムのタイルにつなぎ、テーマが PC の音に反応し、タッチに手触りを加えます。Windows・タブレット・スマートフォン各 2 種と Linux・macOS ホストまで 8 種のインストーラーが GitHub Release v1.5.0 に公開され、iPhone/iPad は Web デッキ PWA で使います。',
+      groups: [
+        {
+          title: 'アプリ内自動更新',
+          items: [
+            'Studio とタブレット・スマートフォンのアプリが `https://tray-control-deck.pages.dev/api/version` を照会して新しい版を確認し、バナー・モーダルで知らせます。',
+            '韓国語の既定版・English 版・Windows・タブレット・スマートフォンを区別して適切なファイルと SHA-256 を案内し、ダウンロードしたファイルのハッシュを照合してからインストール案内を出します。',
+            'オフラインや API が応答しないときは何も表示せず静かに進みます — 確認の失敗がアプリの動作を止めません。',
+            'API はファイルがまだない場合 `status: pending` と答え、リリースページだけを知らせます。存在しないファイルの直リンクや推測ハッシュは作りません。',
+          ],
+        },
+        {
+          title: '多言語 100%（ko · en · ja · zh-CN）',
+          items: [
+            '`docs/KNOWN_LIMITATIONS.md` に残っていた韓国語の領域をすべて翻訳します：トレイメニュー・バルーン通知、プロフィール検証のエラー、天気の説明、テーマパックのエラー、センサー補助の案内、クラシック WPF の代替画面、Android 接続診断の文言。',
+            '日本語では 接続中（接続中）と 接続済み（接続済み）を区別して表示します。',
+            '新しい文言も `i18n/{ko,en,ja,zh-CN}.json` カタログに登録し、`scripts/i18n-build.py`・`i18n-check.py` の 6/6 検査を維持します。',
+          ],
+        },
+        {
+          title: 'OBS · Discord · メディアのリアルタイム連携',
+          items: [
+            'OBS WebSocket v5：現在のシーン、配信・録画の開始/停止、ソースのミュート状態を読み取ってタイルに表示し、操作します。',
+            'Discord：ミュート・デフンの状態を読み取って表示し、タイルからすぐ切り替えます。',
+            'Windows メディア（SMTC）：再生・一時停止と曲・アーティスト情報をタイルとマクロフローにつなぎます。',
+            'Studio エディターとマクロフローから新しい状態・アクションをそのまま選べます。',
+          ],
+        },
+        {
+          title: 'サウンド連動テーマ & ハプティクス',
+          items: [
+            'Windows エンジンが WASAPI ループバックでオーディオのレベル・ピークを低遅延で読み、WebSocket で送ります（スロットリングとオフの切り替えを含む）。',
+            '`themes/runtime/themefx.js` のグロー・パルスがビートと音量に反応し、テーマスタジオのプレビューで強さを調整します。',
+            'Android はボタンのタップ・長押し・マクロ完了にハプティクス（`HapticFeedbackConstants`/`VibrationEffect`）を返し、設定で切れます。',
+          ],
+        },
+        {
+          title: 'ビルド・配布',
+          items: [
+            'GitHub Actions で Windows（.NET 10 + NSIS）・Android（JDK 17 + SDK 36）・Linux（x64）・macOS（arm64）のリリースをビルドし、**8 種のインストーラー** と `SHA256SUMS.txt` を作ります。',
+            '署名キーのない CI ではテスト署名でビルドし、未署名・テスト署名の別を結果に明記します。',
+            '8 種すべてが GitHub Release `v1.5.0` に公開され、`SHA256SUMS.txt` も 8 種基準で作り直しました。ダウンロードページと `/api/version` は同じ実際のサイズ・SHA-256 をそのまま示します。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '0da6eed21a68077c73a3c5f1de2d42e8ed3a96a20ee0f8dce6b28b30031f81c7' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: '88ee696b797973ba1e73279a4583f427c5edbbcba25a357509adf4dd8e0e3cad' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'a6cae80b531684fd5131134f0f6c084e42039581632e8fa303f06eb6c6c3a5e5' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d' },
+        { name: 'SHA256SUMS.txt', sha: '4397c32748fbf8f7b4363dd9db54dee88157928d64b64aea6bc598707002bf61' },
+        { name: 'TRAY_Control_Deck_Source_v1.5.0.zip', sha: '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c', note: 'オープンソース全ソース（MIT）' },
+      ],
+    },
+    {
+      version: '1.4.0',
+      date: '2026-11-28',
+      title: '4 言語（ko·en·ja·zh-CN）· 初回起動の言語選択',
+      status: 'ソース完成 · インストーラー未配布',
+      summary:
+        'プログラム全体を韓国語・English・日本語・中文で使えるようにし、インストールと初回起動で言語を選べるようにしました。文言カタログ 1,395 キーを 4 言語に合わせ、描画検査まで終えましたが、この環境にビルドツールと署名キーがないためインストーラー 6 種は作れませんでした — v1.5.0 のリリースでまとめて配布します。',
+      groups: [
+        {
+          title: '言語',
+          items: [
+            '対応言語 4 つ：韓国語（ko）· English（en）· 日本語（ja）· 中文（zh-CN）。言語ファイルは `i18n/{ko,en,ja,zh-CN}.json` です。',
+            '言語の決定順：ユーザーが選んだ言語 → OS 言語（Windows UI 言語 / Android システムロケール）→ 英語。',
+            'インストーラー（NSIS MUI）と初回起動画面で言語を選び、Studio 設定とタブレット・スマートフォン設定でいつでも変えられます。',
+            '韓国語版と English 版は同じアプリです — パッケージ ID・署名キー・versionCode が同じため互いに上書き更新されます（既定言語だけが違います）。',
+            '日付・時刻・数値の形式を言語に合わせ（`ko-KR` のハードコードを除去）、英語で長くなったラベルがはみ出さないようボタン・チップの幅を調整しました。',
+          ],
+        },
+        {
+          title: '検証したこと',
+          items: [
+            'カタログ 1,395 キー × 4 言語：キー・補間変数・複数形の一致、未翻訳 0 — `i18n-check.py` PASS。',
+            'Studio HTML UI の 13 画面とタブレット・スマートフォンの 4 画面をヘッドレス Chromium で en/ja/zh-CN 描画：DOM のハングル 0 文字、JS エラー 0。スクリーンショットは `evidence/i18n-preview/`。',
+            'ソースに画面用のハングルリテラル 0（UI/アプリ JS、C#・Kotlin・NSIS はコメントを除いて走査）。',
+          ],
+        },
+        {
+          title: '未完了 · 次の段階',
+          items: [
+            '`.NET SDK・JDK・Android SDK・makensis` のないコンテナのため、6 種の実ビルドと .NET/Android テストを実行できませんでした。',
+            'クラシック WPF の代替画面とエンジンの一部の文言（トレイ・検証・天気・テーマパック・センサー補助）はこの版ではまだ韓国語です — v1.5.0 で仕上げます。',
+          ],
+        },
+      ],
+    },
+    {
+      version: '1.3.0',
+      date: '2026-11-28',
+      title: 'テーマスタジオ · ウィジェット 5 種 · 性能の安全装置',
+      summary:
+        'Studio に 36 種ギャラリーのテーマスタジオとマクロのビジュアルエディターを入れ、タブレット・スマートフォンにウィジェットタイル 5 種と 3D チルト・紙吹雪などのアニメーション、FPS による自動性能調整を加えました。',
+      groups: [
+        {
+          title: 'Studio（PC）',
+          items: [
+            'テーマスタジオ：36 種ギャラリー（マウスを重ねると実際のアニメーション）、検索・タグフィルター、背景効果 24 種・パレット 8 色・オーバーレイ・背景画像/映像、色 11 個、タイル素材 9 種・形 5 種、フォント 6 種、タッチ効果 8 種・待機モーション 6 種・ページ遷移 8 種を編集します。',
+            'ランダム生成、JSON の直接編集、複製、`.traytheme` の読み込み・書き出し、現在のページ・すべてのページ・常時表示への適用に対応し、プレビューはタブレットと同じエンジンです。',
+            'エディターの道具：グラデーション・枠線・アイコンサイズ・ラベル位置・バッジ、有効状態のスタイル、複数タイルの一括編集、スタイルのコピー/貼り付け、編集履歴、スマートフォンプレビュー。',
+            '新しいタイル（タイマー・メモ・天気・カレンダー・写真スライド）と設定 › 天気（Open-Meteo、有効にした場合のみ約 1 km に丸めた座標を送信）。',
+          ],
+        },
+        {
+          title: 'タブレット / スマートフォン',
+          items: [
+            'ウィジェットタイル 5 種（タイマー・メモ・天気・カレンダー・写真スライド）— PC の電源が切れていても動きます。',
+            '極上のアニメーション：押した位置へ傾く 3D チルト、長押しのチャージリング、成功の紙吹雪/失敗のグリッチ、ページスプラッシュ、ジャイロ視差、常時表示のシネマティック遷移。',
+            '性能の安全装置：実際の FPS・描画時間を測り、最高 → バランス → 省電力 → 静止画へ自動調整し、バッテリー 15% 以下・過熱時は省電力に制限します。設定 › グラフィック品質で現在の FPS を確認します。',
+            'タブレット APK のファイル名が `TRAY_Control_Deck_Tablet.apk` に変わりました。パッケージ（`com.tray.controldeck`）はそのままなので既存のインストールに上書き更新されます。',
+          ],
+        },
+        {
+          title: 'マクロのビジュアルエディター',
+          items: [
+            '手順をノードでつなぐフローチャート。条件の真/偽の分岐を並べて示し、繰り返し・グループはコンテナで表します。',
+            'ドラッグで順序と分岐位置を変え、ノード間の ＋ で好きな位置に追加します。複製・削除のショートカット、拡大・縮小、フィールドのクイック選択に対応します。',
+            '実行中の手順がリアルタイムで光ります — エンジンが macro.state イベントに現在の手順 ID を添えて送ります。',
+          ],
+        },
+        {
+          title: '修正 · 配布',
+          items: [
+            'デバイス接続解除の理由が伝わらないことがあった問題を直しました（受信キャンセルトークンの分離、CPU 負荷状態のテスト 10 回連続通過）。',
+            'Android アプリがスライドショーの写真・テーマ背景ファイルを「使っていないファイル」と見なして消すことがあった問題を直しました。',
+            '公式の映像テーマパック 8 種（`.traytheme`、1920×1080 H.264 20 秒ループ、CC BY 4.0）は選択ダウンロード項目として別途提供予定で、このリリースには添付していません。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: 'e620cb39a2f8f300e7553c2542820d252a2703ae8a3192aaf53b6952e35c713f' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '6eb62747b2457754b0d4fe60e0664e489214f580a550b3e3e2f8d91e10f4d138' },
+        { name: 'SHA256SUMS.txt', sha: '7a76bb640b13ea495307c0500f208929571261d2f40ee3f108dbb4d2572687e1' },
+      ],
+    },
+    {
+      version: '1.2.0',
+      date: '2026-11-28',
+      title: 'テーマエンジン v2 · オリジナルテーマ 36 種',
+      summary:
+        'スマートフォン専用 APK を追加し、オリジナルテーマ 36 種とアニメーションエンジン themefx、`.traytheme` テーマパックを導入しました。テーマ定義とランタイムは JSON・JS ファイルとして公開し、誰でも変更できます。',
+      groups: [
+        {
+          title: 'アプリ',
+          items: [
+            'スマートフォン専用 APK `TRAY_Control_Deck_Phone.apk` を追加 — パッケージ `com.tray.controldeck.phone`、アプリ名「TRAY Deck Phone」なのでタブレットアプリとは別アプリとして一緒に入り、ペアリングも別です。',
+            'スマートフォンアプリは縦固定で、タイルを 3 列（横向きなら 5 列）に並べ直し、ページは上下にスクロールします。',
+            'タブレット APK（`TRAY_Control_Deck.apk`）はパッケージ `com.tray.controldeck` のままなので既存のインストールに上書き更新されます。',
+          ],
+        },
+        {
+          title: 'テーマ 36 種',
+          items: [
+            'すべてオリジナルデザインで、`themes/builtin/*.json` のファイル 1 つがテーマ 1 つです（例：NEON CITY、DIGITAL RAIN、NORTHERN AURORA、SAKURA、MOLTEN CORE、HOLOGRAM、GOLD LUXE、DRAGON FIRE）。',
+            '新しい既定プロフィールのページテーマを MIDNIGHT GLASS / FUTURISTIC / NEON CITY / DIGITAL RAIN / GAMER PRO / STORM BREAKER に変えました。既存のプロフィールはそのままです。',
+            '適用時に使用中の内蔵テーマの最新定義をリビジョンに一緒に保存し、古いタブレットでも新しいテーマを表示できます。',
+          ],
+        },
+        {
+          title: 'themefx エンジン',
+          items: [
+            '背景効果 24 種（表示中のページだけ実行、FPS・解像度の上限、低電力・過熱時の減速）、タッチ効果 8 種、タイル素材 9 種、形 5 種、待機モーション 6 種、オーバーレイ 6 種、ページ遷移 8 種。',
+            'タイルの順次登場、背景のタッチ反応、常時表示にもテーマ効果を適用します。',
+          ],
+        },
+        {
+          title: 'テーマパック · 拡張',
+          items: [
+            '`.traytheme` は複数のテーマと画像・映像をまとめた ZIP です。読み込み・書き出しと、パス巡回・ハッシュ・サイズ・形式の検証に対応します（エンジン IPC `theme.importPack` / `theme.exportPack`）。',
+            'JSON Schema と Theme Lab（ブラウザプレビュー）を提供し、未知のフィールドは保持、未知の効果名は警告のうえ既定値で表示します。',
+          ],
+        },
+      ],
+    },
+    {
+      version: '1.1.0',
+      date: '2026-11-28',
+      title: 'HTML UI 全面刷新',
+      summary:
+        'Android Player と Windows Studio の画面をローカルの HTML/CSS/JS で作り直しました。エンジンとプロトコルはそのまま（v1）で、今回の中心は画面と配布サイズです。',
+      groups: [
+        {
+          title: 'Android アプリ',
+          items: [
+            'オーロラ背景、起動アニメーション、ガラスカード、リップル・押し込みのフィードバック、ページスワイプ（ラバーバンド・テーマ別遷移）、タイル登場アニメーション。',
+            'センサーのカウントアップ・ゲージ・スパークライン、メディアのレコード回転・イコライザー、常時表示（焼き付き移動・夜間の明るさ）。',
+            'ペアリング画面の再設計（QR スキャン / 手動接続 / 手順表示）、縦向きスマートフォンでのグリッド自動再配置。',
+            'TLS ピン留め・ペアリング・Keystore・自動再接続・WOL は既存のネイティブコードを維持。WebView はネットワークアクセス不可（CSP + リクエスト横取り）。',
+            'Media3・Coil・Material3 を削除 → APK 約 6.0 MB → 3.3 MB、versionCode 2。同じキーで上書き更新できます。',
+          ],
+        },
+        {
+          title: 'Windows',
+          items: [
+            'Studio を HTML（WebView2）で再設計：13 画面、ホームダッシュボード、実物タブレットフレームのエディター、QR カウントダウン、テーマプレビュー、モーダル・トースト。',
+            'WebView2 ランタイムがなければクラシック WPF 画面で自動起動（`--classic` で強制可能）。',
+            'インストーラーのアートワーク・ようこそ/完了ページを更新し、アンインストール時に Studio のキャッシュを整理。',
+            'エンジン・プロトコルの変更なし（プロトコル v1 を維持、アプリ版のみ 1.1.0）。',
+          ],
+        },
+        {
+          title: '検証',
+          items: [
+            '.NET xUnit 57/57、Android JVM 10/10、lint エラー 0、Android↔.NET 相互運用 1/1（`INTEROP OK`）。',
+            '2 つの HTML UI を Chromium でモックデータにより描画 — JS エラー 0。実際の WebView/WebView2 と実機の動作は未検証。',
+            '実機試験は依然として行っていません。`evidence/TEST_REPORT.md` を参照。',
+          ],
+        },
+        {
+          title: 'ライセンス · 配布',
+          items: [
+            'ライセンスを MIT License に確定（Copyright (c) 2026 TRAY）。',
+            'GitHub 公開リポジトリ `traydev0328/tray-control-deck` を基準に、文書・issue・セキュリティ報告の経路を整理。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '4cea36dbb349d72bdf22f0edbb553ff00fa9d7ff075fb681325d14ead3f61859' },
+        { name: 'TRAY_Control_Deck.apk', sha: '5f57a56e95586d88e0b6cff2d03912ef9c3612fac2f263ddcf54ca1b1809b838' },
+      ],
+    },
+    {
+      version: '1.0.0',
+      date: '2026-11-27',
+      title: '最初のリリース',
+      summary: 'Windows Engine（トレイ）・Studio（WPF）・センサー補助、Android Player（Compose）、共通プロトコル v1、NSIS インストーラー。',
+      groups: [
+        {
+          title: '構成',
+          items: [
+            'QR 1 回・手動ペアリング、TLS 証明書の固定、自動再接続（0.5→30 秒バックオフ）。',
+            '6 つの既定ページ、52 種のアクション、マクロ・自動化、実測センサー、メディア、4 種のテーマ、常時表示、WOL、バックアップ。',
+            '発見・修正した欠陥 8 件は `evidence/TEST_REPORT.md` に再現・原因・修正・再検証として記録。',
+          ],
+        },
+      ],
+    },
+  ],
+  adrs: [
+    { id: 'ADR-001', text: 'エンジンのロジックを net10.0 Core に分離し、Windows 機能は IPlatform の背後に隔離 — Windows なしでも実際の TLS・DB・同期を E2E で試すため。' },
+    { id: 'ADR-002', text: 'Inno Setup ではなく NSIS 3 — Linux で再現できるビルド。機能（コンポーネント・ファイアウォール・自動起動・アンインストール整理）は同等。' },
+    { id: 'ADR-003', text: 'Android のマルチモジュールではなく単一モジュール + パッケージ境界（protocol/net/data/web）— ビルドの複雑さを減らす。' },
+    { id: 'ADR-004', text: 'Room ではなく原子的なファイルキャッシュ — ハッシュ検証 → 一時ファイル → rename、以前の revision を保持。' },
+    { id: 'ADR-005', text: 'ルール・マクロ・アラートをプロフィール revision に含める — 適用・ロールバック・書き出しの一貫性。' },
+    { id: 'ADR-006', text: 'NAudio 2.2.1 に固定 — 新しい 3.x 系の API を確認できず、検証済みの版を使う。' },
+    { id: 'ADR-007', text: 'Android ツールチェーンを固定：AGP 8.13.0、Kotlin 2.2.20、Compose BOM 2025.10、compile/target 36、minSdk 29。AGP 9 は保留。' },
+    { id: 'ADR-008', text: 'ペアリングの 2 経路：QR（256-bit nonce）+ 手動（50-bit 短期コード + SPKI 指紋 26 文字）。IP だけで認証する経路はない。' },
+    { id: 'ADR-009', text: '管理者センサーは別の読み取り専用プロセス（SensorHelper）— エンジン全体を管理者として動かさない。' },
+    { id: 'ADR-010', text: 'Wi‑Fi Direct は非公開 — 実機での互換性を検証できない。' },
+    { id: 'ADR-011', text: 'Microsoft.Data.Sqlite 10.0.15 に更新 — GHSA-2m69-gcr7-jv3q を解消。' },
+    { id: 'ADR-012', text: 'ライセンスは MIT — 誰でも読み・変更し・再配布できるが保証はしない。サードパーティ表示は別途維持。' },
+    { id: 'ADR-013', text: 'HTML UI（WebView/WebView2）を採用 — デザインの一貫性と反復速度。代償は WebView ランタイムへの依存、セキュリティ境界の増加、実機の性能・タッチ検証の必要性。' },
+  ],
+};

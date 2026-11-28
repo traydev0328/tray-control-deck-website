@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import OpenSourcePage from '../../components/OpenSourcePage.astro';
+import { getOpenSource } from '../../lib/content/opensource';
+
+const content = getOpenSource('zh-cn');
+---
+
+<Base lang="zh-cn" title="开源" description="TRAY Control Deck 以 MIT License 发布。仓库、第三方声明、安全报告与贡献指南。">
+  <OpenSourcePage lang="zh-cn" content={content} />
+</Base>

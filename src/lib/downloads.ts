@@ -44,8 +44,8 @@ export interface PlatformTarget {
   /** `in_place` = 같은 패키지·서명 키로 덮어쓰기 업데이트, `separate_app` = 별도 설치·별도 페어링. */
   updateMode: UpdateMode;
   icon: string;
-  requirement: { ko: string; en: string };
-  build: { ko: string; en: string };
+  requirement: { ko: string; en: string; ja?: string; 'zh-cn'?: string };
+  build: { ko: string; en: string; ja?: string; 'zh-cn'?: string };
   preview: {
     src: string;
     width: number;
@@ -53,9 +53,9 @@ export interface PlatformTarget {
     /** 같은 그림의 760px 변형(있으면 srcset 으로 내려받는다). */
     small?: string;
     smallWidth?: number;
-    alt: { ko: string; en: string };
+    alt: { ko: string; en: string; ja?: string; 'zh-cn'?: string };
   };
-  summary: { ko: string; en: string };
+  summary: { ko: string; en: string; ja?: string; 'zh-cn'?: string };
 }
 
 /** 홈페이지가 말하는 제품 버전(v1.5.0). 설치 파일 업로드 전일 수 있다. */
@@ -78,22 +78,26 @@ export const DOWNLOAD_TARGETS: PlatformTarget[] = [
     packageId: PLATFORMS.windows.packageId,
     updateMode: PLATFORMS.windows.updateMode,
     icon: 'windows',
-    requirement: { ko: 'Windows 11 x64 (Windows 10 1903+ 포함)', en: 'Windows 11 x64 (Windows 10 1903+)' },
-    build: { ko: '설치 파일 1개 · 자체 포함 .NET 10', en: 'Single installer · self-contained .NET 10' },
+    requirement: { ko: 'Windows 11 x64 (Windows 10 1903+ 포함)', en: 'Windows 11 x64 (Windows 10 1903+)', ja: 'Windows 11 x64（Windows 10 1903 以降）', 'zh-cn': 'Windows 11 x64（含 Windows 10 1903+）' },
+    build: { ko: '설치 파일 1개 · 자체 포함 .NET 10', en: 'Single installer · self-contained .NET 10', ja: 'インストーラー 1 本 · 自己完結 .NET 10', 'zh-cn': '单个安装程序 · 自包含 .NET 10' },
     preview: {
-      src: '/evidence/studio-home.webp',
+      src: '/images/screens/ko/studio-home.webp',
       width: 1520,
       height: 900,
-      small: '/evidence/studio-home-760.webp',
+      small: '/images/screens/ko/studio-home-760.webp',
       smallWidth: 760,
       alt: {
         ko: 'Windows Studio 홈 대시보드 미리보기',
         en: 'Preview of the Windows Studio home dashboard',
+        ja: 'Windows Studio のホームダッシュボードのプレビュー',
+        'zh-cn': 'Windows Studio 主页仪表盘预览',
       },
     },
     summary: {
       ko: '엔진(트레이 상주)·Studio(조작대 편집기)·센서 도우미를 한 번에 설치합니다. 설치 프로그램에서 한국어/English/日本語/中文를 고를 수 있고, 나중에 Studio 설정에서 바꿉니다.',
       en: 'Installs the tray engine, Studio deck editor and the sensor helper in one go. The installer lets you pick Korean, English, Japanese or Chinese, and Studio settings can change it later.',
+      ja: 'エンジン（トレイ常駐）・Studio（デッキエディター）・センサー補助をまとめてインストールします。インストーラーで韓国語・English・日本語・中文を選べ、後から Studio 設定で変更できます。',
+      'zh-cn': '一次性安装引擎（托盘常驻）、Studio（面板编辑器）与传感器助手。安装程序中可选择韩语、English、日本語、中文，之后可在 Studio 设置中更改。',
     },
   },
   {
@@ -103,25 +107,31 @@ export const DOWNLOAD_TARGETS: PlatformTarget[] = [
     packageId: PLATFORMS.tablet.packageId,
     updateMode: PLATFORMS.tablet.updateMode,
     icon: 'tablet',
-    requirement: { ko: 'Android 10+ (API 29~36) 태블릿', en: 'Android 10+ (API 29–36) tablet' },
+    requirement: { ko: 'Android 10+ (API 29~36) 태블릿', en: 'Android 10+ (API 29–36) tablet', ja: 'Android 10+（API 29〜36）タブレット', 'zh-cn': 'Android 10+（API 29–36）平板' },
     build: {
       ko: '패키지 com.tray.controldeck · APK v2 서명 · versionCode 6',
       en: 'Package com.tray.controldeck · APK v2 signed · versionCode 6',
+      ja: 'パッケージ com.tray.controldeck · APK v2 署名 · versionCode 6',
+      'zh-cn': '包名 com.tray.controldeck · APK v2 签名 · versionCode 6',
     },
     preview: {
-      src: '/evidence/deck-main.webp',
-      width: 2000,
-      height: 1200,
-      small: '/evidence/deck-main-760.webp',
+      src: '/images/screens/ko/deck-main.webp',
+      width: 1333,
+      height: 800,
+      small: '/images/screens/ko/deck-main-760.webp',
       smallWidth: 760,
       alt: {
         ko: '태블릿 조작대 메인 화면 미리보기',
         en: 'Preview of the tablet deck main screen',
+        ja: 'タブレットデッキのメイン画面プレビュー',
+        'zh-cn': '平板面板主界面预览',
       },
     },
     summary: {
       ko: '가로 화면 조작대. 5×3 격자, 페이지 스와이프, 대기 화면, 영상 재생. v1.3.0의 위젯 5종·극강 애니메이션에 v1.5.0은 사운드 반응형 테마와 햅틱을 더합니다.',
       en: 'Landscape deck: 5×3 grid, page swiping, ambient screen and video playback. On top of the v1.3.0 widgets and animations, v1.5.0 adds sound-reactive themes and haptics.',
+      ja: '横向きの操作盤。5×3 グリッド、ページスワイプ、常時表示、映像再生。v1.3.0 のウィジェット 5 種とアニメーションに、v1.5.0 はサウンド連動テーマとハプティクスを加えます。',
+      'zh-cn': '横屏操作面板。5×3 网格、页面滑动、待机画面、视频播放。在 v1.3.0 的 5 种小组件与动画之上，v1.5.0 增加了声音响应主题与触感。',
     },
   },
   {
@@ -131,25 +141,31 @@ export const DOWNLOAD_TARGETS: PlatformTarget[] = [
     packageId: PLATFORMS.phone.packageId,
     updateMode: PLATFORMS.phone.updateMode,
     icon: 'devices',
-    requirement: { ko: 'Android 10+ (API 29~36) 폰 · 세로 고정', en: 'Android 10+ (API 29–36) phone · portrait' },
+    requirement: { ko: 'Android 10+ (API 29~36) 폰 · 세로 고정', en: 'Android 10+ (API 29–36) phone · portrait', ja: 'Android 10+（API 29〜36）スマートフォン · 縦固定', 'zh-cn': 'Android 10+（API 29–36）手机 · 固定竖屏' },
     build: {
       ko: '패키지 com.tray.controldeck.phone · 태블릿 앱과 함께 설치',
       en: 'Package com.tray.controldeck.phone · installs beside the tablet app',
+      ja: 'パッケージ com.tray.controldeck.phone · タブレットアプリと一緒にインストール',
+      'zh-cn': '包名 com.tray.controldeck.phone · 与平板应用一起安装',
     },
     preview: {
-      src: '/evidence/phone-main.webp',
-      width: 824,
-      height: 1830,
-      small: '/evidence/phone-main-760.webp',
+      src: '/images/screens/ko/deck-phone-main.webp',
+      width: 760,
+      height: 1688,
+      small: '/images/screens/ko/deck-phone-main-760.webp',
       smallWidth: 760,
       alt: {
         ko: '폰 화면 조작대 미리보기',
         en: 'Preview of the phone deck screen',
+        ja: 'スマートフォンのデッキ画面プレビュー',
+        'zh-cn': '手机面板界面预览',
       },
     },
     summary: {
       ko: '태블릿 앱과 별개인 폰 전용 앱. 타일을 3열로 다시 배치하고 위아래로 스크롤하며, 페어링도 따로 합니다.',
       en: 'A separate phone-only app. Tiles reflow into three columns and scroll vertically, and it pairs on its own.',
+      ja: 'タブレットアプリとは別のスマートフォン専用アプリ。タイルを 3 列に並べ直して縦にスクロールし、ペアリングも別に行います。',
+      'zh-cn': '与平板应用分开的手机专用应用。磁贴重排为三列并上下滚动，配对也单独进行。',
     },
   },
 ];
@@ -169,7 +185,7 @@ const ALIASES: Record<string, RegExp[]> = {
 
 export interface EditionAsset {
   edition: Edition;
-  label: { ko: string; en: string };
+  label: { ko: string; en: string; ja?: string; 'zh-cn'?: string };
   language: string;
   /** 기대 자산 이름(업로드 전에도 화면에 보여 줄 수 있는 이름). */
   filename: string;
@@ -361,7 +377,7 @@ export interface ResolvedHost {
   id: HostId;
   appName: string;
   platform: 'Linux' | 'macOS';
-  requirement: { ko: string; en: string };
+  requirement: { ko: string; en: string; ja?: string; 'zh-cn'?: string };
   run: string;
   filename: string;
   state: 'ready' | 'pending';

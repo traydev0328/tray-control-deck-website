@@ -1,4 +1,9 @@
-/** 오픈소스 페이지 콘텐츠 (KO/EN). 원문: LICENSE · LICENSES/THIRD_PARTY_NOTICES.md · CONTRIBUTING.md · SECURITY.md */
+/** 오픈소스 페이지 콘텐츠 (KO/EN/JA/ZH). 원문: LICENSE · LICENSES/THIRD_PARTY_NOTICES.md · CONTRIBUTING.md · SECURITY.md */
+
+import type { Lang } from '../i18n';
+import { MIT_TEXT, REPO, SITE_REPO } from './license';
+import { ja } from './opensource.ja';
+import { zh } from './opensource.zh';
 
 export interface NoticeTable {
   title: string;
@@ -31,31 +36,6 @@ export interface OpenSourceContent {
   fontBody: string;
   fontLink: string;
 }
-
-const MIT_TEXT = `MIT License
-
-Copyright (c) 2026 TRAY
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.`;
-
-const REPO = 'https://github.com/traydev0328/tray-control-deck';
-const SITE_REPO = 'https://github.com/traydev0328/tray-control-deck-website';
 
 const ko: OpenSourceContent = {
   title: '오픈소스',
@@ -223,6 +203,8 @@ const en: OpenSourceContent = {
   fontLink: 'https://github.com/orioncactus/pretendard',
 };
 
-export function getOpenSource(lang: 'ko' | 'en'): OpenSourceContent {
+export function getOpenSource(lang: Lang): OpenSourceContent {
+  if (lang === 'ja') return ja;
+  if (lang === 'zh-cn') return zh;
   return lang === 'ko' ? ko : en;
 }

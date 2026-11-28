@@ -12,7 +12,7 @@ import {
   resolveHosts,
   resolveTargets,
 } from '../lib/downloads';
-import type { Lang } from '../lib/i18n';
+import { tr, type Lang } from '../lib/i18n';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -50,7 +50,7 @@ const files = [
       name: edition.name,
       platform: entry.target.platform as string,
       edition: edition.edition as string | null,
-      editionLabel: edition.label[lang],
+      editionLabel: tr(edition.label, lang),
       size: edition.size,
       sha256: edition.sha256,
       state: edition.state,
@@ -445,7 +445,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
           <li>
             <Icon name={entry.target.icon} />
             <span>{entry.target.appName}</span>
-            <span class="head-facts__editions">{entry.editions.map((edition) => edition.label[lang]).join(' · ')}</span>
+            <span class="head-facts__editions">{entry.editions.map((edition) => tr(edition.label, lang)).join(' · ')}</span>
           </li>
         ))}
       </ul>
@@ -531,14 +531,14 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
           >
             <a
               class:list={['target__preview', entry.target.id === 'phone' && 'target__preview--portrait']}
-              href={entry.target.preview.src}
+              href={entry.target.preview.src.replace('/images/screens/ko/', `/images/screens/${lang}/`)}
             >
               <img
-                src={entry.target.preview.src}
-                alt={entry.target.preview.alt[lang]}
+                src={entry.target.preview.src.replace('/images/screens/ko/', `/images/screens/${lang}/`)}
+                alt={tr(entry.target.preview.alt, lang)}
                 width={entry.target.preview.width}
                 height={entry.target.preview.height}
-                srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src} ${entry.target.preview.width}w` : undefined}
+                srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src.replace('/images/screens/ko/', `/images/screens/${lang}/`)} ${entry.target.preview.width}w` : undefined}
                 sizes={entry.target.id === 'phone' ? '(max-width: 900px) 90vw, 300px' : '(max-width: 900px) 100vw, 560px'}
                 loading={index === 0 ? 'eager' : 'lazy'}
                 fetchpriority={index === 0 ? 'high' : undefined}
@@ -562,16 +562,16 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
                       : copy.pendingChip}
                 </span>
               </div>
-              <p class="target__summary">{entry.target.summary[lang]}</p>
+              <p class="target__summary">{tr(entry.target.summary, lang)}</p>
 
               <dl class="target__specs">
                 <div>
                   <dt>{copy.requirement}</dt>
-                  <dd>{entry.target.requirement[lang]}</dd>
+                  <dd>{tr(entry.target.requirement, lang)}</dd>
                 </div>
                 <div>
                   <dt>{copy.detail}</dt>
-                  <dd>{entry.target.build[lang]}</dd>
+                  <dd>{tr(entry.target.build, lang)}</dd>
                 </div>
                 <div>
                   <dt>{copy.updateLabel}</dt>
@@ -586,7 +586,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
                 {entry.editions.map((edition) => (
                   <div class="edition" data-edition={edition.edition} data-state={edition.state}>
                     <div class="edition__head">
-                      <span class="edition__label">{edition.label[lang]}</span>
+                      <span class="edition__label">{tr(edition.label, lang)}</span>
                       <span class="edition__lang">{edition.language}</span>
                       <span class="edition__chip" data-state={edition.state}>
                         {edition.state === 'ready' ? `v${edition.version}` : copy.editionPending}
@@ -616,7 +616,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
                               type="button"
                               data-copy={edition.sha256}
                               data-copied-label={copy.copied}
-                              aria-label={`${entry.target.appName} ${edition.label[lang]} SHA-256 ${copy.copyHash}`}
+                              aria-label={`${entry.target.appName} ${tr(edition.label, lang)} SHA-256 ${copy.copyHash}`}
                             >
                               <Icon name="copy" />
                               <span data-copy-text>{copy.copyShort}</span>
@@ -653,7 +653,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
                 </span>
               </div>
               <h3>{host.appName}</h3>
-              <p class="host-card__req">{host.requirement[lang]}</p>
+              <p class="host-card__req">{tr(host.requirement, lang)}</p>
               <code class="host-card__file">{host.name}</code>
               <p class="host-card__run">
                 <span>{copy.hostsRun}</span> <code>{host.run}</code>

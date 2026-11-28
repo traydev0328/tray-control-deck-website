@@ -1,0 +1,71 @@
+---
+import Base from '../../layouts/Base.astro';
+import Hero from '../../components/Hero.astro';
+import Statement from '../../components/Statement.astro';
+import Showcase from '../../components/Showcase.astro';
+import Features from '../../components/Features.astro';
+import HowItWorks from '../../components/HowItWorks.astro';
+import SecuritySummary from '../../components/SecuritySummary.astro';
+import ThemeShowcase from '../../components/ThemeShowcase.astro';
+import DownloadCta from '../../components/DownloadCta.astro';
+import Faq from '../../components/Faq.astro';
+import { SITE_DESCRIPTION_EN, SITE_NAME, SITE_URL } from '../../lib/site';
+import { getReleases } from '../../lib/releases';
+import { PRODUCT_RELEASE } from '../../../functions/_lib/release';
+import { availableRelease, productReleaseIn, resolveTargets } from '../../lib/downloads';
+
+const releases = await getReleases();
+// Fall back to the verified v1.3.0 snapshot when the GitHub lookup fails.
+const available = availableRelease(releases);
+const product = productReleaseIn(releases);
+const downloadUrls = resolveTargets(releases)
+  .flatMap((entry) => entry.editions.filter((edition) => edition.state === 'ready' && edition.url))
+  .map((edition) => edition.url as string);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: SITE_NAME,
+  description: SITE_DESCRIPTION_EN,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Windows 10, Windows 11, Android',
+  url: `${SITE_URL}/en/`,
+  inLanguage: 'zh-CN',
+  license: 'https://github.com/traydev0328/tray-control-deck/blob/main/LICENSE',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  author: {
+    '@type': 'Organization',
+    name: 'TRAY',
+    url: SITE_URL,
+  },
+  ...(downloadUrls.length > 0 && available
+    ? {
+        softwareVersion: available.version,
+        datePublished: available.publishedAt,
+        downloadUrl: downloadUrls,
+      }
+    : {}),
+  ...(product
+    ? {
+        releaseNotes: `${SITE_URL}/en/changelog`,
+        softwareRequirements: `v${PRODUCT_RELEASE.version} — Windows 11 x64, Android 10+`,
+      }
+    : {}),
+};
+---
+
+<Base lang="zh-cn" jsonLd={jsonLd}>
+  <Hero lang="zh-cn" releases={releases} />
+  <Statement lang="zh-cn" />
+  <Showcase lang="zh-cn" />
+  <Features lang="zh-cn" />
+  <HowItWorks lang="zh-cn" />
+  <SecuritySummary lang="zh-cn" />
+  <ThemeShowcase lang="zh-cn" />
+  <DownloadCta lang="zh-cn" releases={releases} />
+  <Faq lang="zh-cn" />
+</Base>

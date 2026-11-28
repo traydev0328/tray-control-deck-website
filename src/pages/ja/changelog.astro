@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import ChangelogPage from '../../components/ChangelogPage.astro';
+import { getChangelog } from '../../lib/content/changelog';
+
+const content = getChangelog('ja');
+---
+
+<Base lang="ja" title="変更履歴" description="TRAY Control Deck v1.5.0 までの変更履歴と設計判断（ADR）。">
+  <ChangelogPage lang="ja" content={content} />
+</Base>

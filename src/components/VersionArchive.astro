@@ -11,7 +11,7 @@ import Icon from './Icon.astro';
 import { formatBytes, formatDate, RELEASES_URL, REPO_URL } from '../lib/site';
 import { PRODUCT_RELEASE, NEXT_RELEASE, EDITIONS, HOST_ORDER, TARGET_ORDER, INSTALLER_COUNT, expectedAssetName, expectedHostAssetName } from '../../functions/_lib/release';
 import { buildArchive, latestStable, type ArchiveFile, type ArchiveRelease } from '../../functions/_lib/archive';
-import type { Lang } from '../lib/i18n';
+import { tr, type Lang } from '../lib/i18n';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -245,10 +245,10 @@ const expectedCount = INSTALLER_COUNT;
                     {statusLabel(entry)}
                   </span>
                 </p>
-                <p class="ver__summary">{entry.summary[lang]}</p>
-                {entry.highlights[lang].length > 0 && (
+                <p class="ver__summary">{tr(entry.summary, lang)}</p>
+                {tr(entry.highlights, lang).length > 0 && (
                   <ul class="ver__chips" aria-label={copy.notes}>
-                    {entry.highlights[lang].map((item, index) => (
+                    {tr(entry.highlights, lang).map((item, index) => (
                       <li style={`--i:${index}`}>{item}</li>
                     ))}
                   </ul>
@@ -303,7 +303,7 @@ const expectedCount = INSTALLER_COUNT;
                       <Icon name={iconFor(file)} />
                     </span>
                     <span class="ver__file-main">
-                      <span class="ver__file-label">{file.label[lang]}</span>
+                      <span class="ver__file-label">{tr(file.label, lang)}</span>
                       <code class="ver__file-name">{file.name}</code>
                       {fileKindNote(file) && <span class="ver__file-note">{fileKindNote(file)}</span>}
                     </span>
@@ -350,7 +350,7 @@ const expectedCount = INSTALLER_COUNT;
                     <li>
                       <Icon name="clock" />
                       <code>{file.name}</code>
-                      <span>{file.label[lang]}</span>
+                      <span>{tr(file.label, lang)}</span>
                     </li>
                   ))}
                   {plannedFiles(entry).length === 0 && <li class="ver__empty-line">{copy.noFiles}</li>}

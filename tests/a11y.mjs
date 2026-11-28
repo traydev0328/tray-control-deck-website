@@ -1,12 +1,12 @@
 /**
  * 접근성 검사 (axe-core)
- * 사용: BASE_URL=http://127.0.0.1:4321 node tests/a11y.mjs
+ * 사용: BASE_URL=https://tray-control-deck.pages.dev node tests/a11y.mjs
  */
 import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:4321';
-const targets = ['/', '/downloads', '/themes', '/docs', '/changelog', '/open-source', '/privacy', '/en/', '/en/downloads', '/en/themes', '/en/docs'];
+const targets = ['/', '/downloads', '/themes', '/docs', '/changelog', '/open-source', '/privacy', '/en/', '/en/downloads', '/en/themes', '/en/docs', '/ja/', '/ja/downloads', '/ja/docs', '/zh-cn/', '/zh-cn/downloads', '/zh-cn/docs'];
 
 const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 let violations = 0;

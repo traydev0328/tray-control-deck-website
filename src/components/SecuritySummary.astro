@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { pathFor, type Lang } from '../lib/i18n';
+import { pick, pathFor, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -9,33 +9,59 @@ interface Props {
 const { lang } = Astro.props;
 const ko = lang === 'ko';
 
-const items = ko
-  ? [
-      { icon: 'lock', title: '계정이 없습니다', body: '이메일도 비밀번호도 만들지 않습니다. 앱은 로그인 없이 동작합니다.' },
-      { icon: 'wifi', title: '클라우드가 없습니다', body: 'PC와 태블릿이 같은 네트워크에서 TLS로 직접 연결됩니다. 중계 서버가 없습니다.' },
-      { icon: 'shield', title: '지문을 고정합니다', body: 'QR의 인증서 지문과 다른 서버는 TLS 단계에서 거부합니다.' },
-      { icon: 'code', title: '소스를 공개합니다', body: 'MIT License. 직접 읽고, 고치고, 다시 배포할 수 있습니다.' },
-    ]
-  : [
-      { icon: 'lock', title: 'No account', body: 'No email, no password. The app works without signing in.' },
-      { icon: 'wifi', title: 'No cloud', body: 'PC and tablet connect directly over TLS on the same network. No relay server.' },
-      { icon: 'shield', title: 'Pinned fingerprint', body: 'A server whose certificate does not match the QR fingerprint is rejected at TLS.' },
-      { icon: 'code', title: 'Open source', body: 'MIT License. Read it, change it, redistribute it.' },
-    ];
+const items = pick(lang, {
+  ko:   [
+        { icon: 'lock', title: '계정이 없습니다', body: '이메일도 비밀번호도 만들지 않습니다. 앱은 로그인 없이 동작합니다.' },
+        { icon: 'wifi', title: '클라우드가 없습니다', body: 'PC와 태블릿이 같은 네트워크에서 TLS로 직접 연결됩니다. 중계 서버가 없습니다.' },
+        { icon: 'shield', title: '지문을 고정합니다', body: 'QR의 인증서 지문과 다른 서버는 TLS 단계에서 거부합니다.' },
+        { icon: 'code', title: '소스를 공개합니다', body: 'MIT License. 직접 읽고, 고치고, 다시 배포할 수 있습니다.' },
+      ],
+  en:   [
+        { icon: 'lock', title: 'No account', body: 'No email, no password. The app works without signing in.' },
+        { icon: 'wifi', title: 'No cloud', body: 'PC and tablet connect directly over TLS on the same network. No relay server.' },
+        { icon: 'shield', title: 'Pinned fingerprint', body: 'A server whose certificate does not match the QR fingerprint is rejected at TLS.' },
+        { icon: 'code', title: 'Open source', body: 'MIT License. Read it, change it, redistribute it.' },
+      ],
+  ja:   [
+        { icon: 'lock', title: 'アカウントがありません', body: 'メールもパスワードも作りません。アプリはログインなしで動きます。' },
+        { icon: 'wifi', title: 'クラウドがありません', body: 'PC とタブレットが同じネットワークで TLS により直接接続します。中継サーバーはありません。' },
+        { icon: 'shield', title: '指紋を固定します', body: 'QR の証明書指紋と違うサーバーは TLS の段階で拒否します。' },
+        { icon: 'code', title: 'ソースを公開します', body: 'MIT License。自分で読み、変更し、再配布できます。' },
+      ],
+  'zh-cn':   [
+        { icon: 'lock', title: '没有账号', body: '不创建邮箱与密码。应用无需登录即可使用。' },
+        { icon: 'wifi', title: '没有云端', body: 'PC 与平板在同一网络中通过 TLS 直接连接。没有中继服务器。' },
+        { icon: 'shield', title: '固定指纹', body: '证书与二维码中的指纹不一致的服务器，会在 TLS 阶段被拒绝。' },
+        { icon: 'code', title: '公开源码', body: 'MIT License。你可以阅读、修改并再次分发。' },
+      ],
+});
 
-const copy = ko
-  ? {
-      eyebrow: '보안',
-      title: '보내지 않으니까,\n새지 않습니다.',
-      lead: '제어 신호는 내 방 안에서 기기끼리만 오갑니다. 계정, 클라우드, 추적 쿠키 어느 것도 필요하지 않습니다.',
-      link: '보안 정책과 위협 모델',
-    }
-  : {
-      eyebrow: 'Security',
-      title: 'We don’t send it,\nso it can’t leak.',
-      lead: 'Control signals stay between your devices, inside your room. No account, cloud or tracking cookie is required.',
-      link: 'Security policy and threat model',
-    };
+const copy = pick(lang, {
+  ko:   {
+        eyebrow: '보안',
+        title: '보내지 않으니까,\n새지 않습니다.',
+        lead: '제어 신호는 내 방 안에서 기기끼리만 오갑니다. 계정, 클라우드, 추적 쿠키 어느 것도 필요하지 않습니다.',
+        link: '보안 정책과 위협 모델',
+      },
+  en:   {
+        eyebrow: 'Security',
+        title: 'We don’t send it,\nso it can’t leak.',
+        lead: 'Control signals stay between your devices, inside your room. No account, cloud or tracking cookie is required.',
+        link: 'Security policy and threat model',
+      },
+  ja:   {
+        eyebrow: 'セキュリティ',
+        title: '送らないから、\n漏れません。',
+        lead: '制御信号は部屋の中の端末同士だけで行き来します。アカウント、クラウド、追跡 Cookie のどれも要りません。',
+        link: 'セキュリティポリシーと脅威モデル',
+      },
+  'zh-cn':   {
+        eyebrow: '安全',
+        title: '不发送，\n就不会泄露。',
+        lead: '控制信号只在你房间里的设备之间往来。不需要账号、云端或跟踪 Cookie。',
+        link: '安全政策与威胁模型',
+      },
+});
 ---
 
 <section class="section security" id="security">

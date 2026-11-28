@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import LiveBuild from './LiveBuild.astro';
-import { pathFor, type Lang } from '../lib/i18n';
+import { pathFor, pick, L, screen, screenAlt, type Lang } from '../lib/i18n';
 import { formatDate } from '../lib/site';
 import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT } from '../../functions/_lib/release';
 import { availableRelease, productReleaseIn, releaseAssetCount } from '../lib/downloads';
@@ -13,7 +13,6 @@ interface Props {
 }
 
 const { lang, releases = null } = Astro.props;
-const ko = lang === 'ko';
 
 // 배포 상태는 릴리스 데이터에서 만든다. GitHub 조회가 실패하면 확인된 v1.3.0 스냅샷을 쓴다.
 const product = productReleaseIn(releases);
@@ -23,37 +22,90 @@ const productReady = product ? releaseAssetCount(product) : 0;
 // v1.5.0 설치 파일이 아직 없으면 "준비 중"과 함께 지금 받을 수 있는 버전을 밝힌다.
 const status = product && productReady > 0
   ? productReady === INSTALLER_COUNT
-    ? ko
-      ? `v${PRODUCT_RELEASE.version} 배포됨 · 설치 파일 8종`
-      : `v${PRODUCT_RELEASE.version} released · eight installers`
-    : ko
-      ? `v${PRODUCT_RELEASE.version} 릴리스 · 설치 파일 ${productReady}/${INSTALLER_COUNT} 업로드됨`
-      : `v${PRODUCT_RELEASE.version} release · ${productReady}/${INSTALLER_COUNT} installers uploaded`
-  : ko
-    ? `v${PRODUCT_RELEASE.version} 준비 중 · 지금은 v${available?.version ?? PUBLISHED_RELEASE.version} 배포본`
-    : `v${PRODUCT_RELEASE.version} in preparation · v${available?.version ?? PUBLISHED_RELEASE.version} available now`;
+    ? L(
+        lang,
+        `v${PRODUCT_RELEASE.version} 배포됨 · 설치 파일 8종`,
+        `v${PRODUCT_RELEASE.version} released · eight installers`,
+        `v${PRODUCT_RELEASE.version} 公開中 · インストーラー 8 種`,
+        `v${PRODUCT_RELEASE.version} 已发布 · 8 种安装程序`,
+      )
+    : L(
+        lang,
+        `v${PRODUCT_RELEASE.version} 릴리스 · 설치 파일 ${productReady}/${INSTALLER_COUNT} 업로드됨`,
+        `v${PRODUCT_RELEASE.version} release · ${productReady}/${INSTALLER_COUNT} installers uploaded`,
+        `v${PRODUCT_RELEASE.version} リリース · インストーラー ${productReady}/${INSTALLER_COUNT} 個アップロード済み`,
+        `v${PRODUCT_RELEASE.version} 版本 · 已上传 ${productReady}/${INSTALLER_COUNT} 种安装程序`,
+      )
+  : L(
+      lang,
+      `v${PRODUCT_RELEASE.version} 준비 중 · 지금은 v${available?.version ?? PUBLISHED_RELEASE.version} 배포본`,
+      `v${PRODUCT_RELEASE.version} in preparation · v${available?.version ?? PUBLISHED_RELEASE.version} available now`,
+      `v${PRODUCT_RELEASE.version} 準備中 · 現在は v${available?.version ?? PUBLISHED_RELEASE.version} を配布中`,
+      `v${PRODUCT_RELEASE.version} 准备中 · 目前提供 v${available?.version ?? PUBLISHED_RELEASE.version}`,
+    );
 
-const copy = ko
-  ? {
-      label: 'TRAY CONTROL DECK',
-      titleA: 'PC를,',
-      titleB: '태블릿 위에.',
-      lead: 'Windows PC의 모든 버튼과 센서를 Android 태블릿으로. 같은 네트워크에서만, 서버 없이.',
-      primary: '다운로드',
-      secondary: '문서 보기',
-      meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4개 언어', 'MIT License', '설치 파일 8종'],
-      caption: '개발 스튜디오 미리보기 — Chromium에서 모의 데이터로 렌더링한 화면이며 실기기 캡처가 아닙니다.',
-    }
-  : {
-      label: 'TRAY CONTROL DECK',
-      titleA: 'Your PC,',
-      titleB: 'on a tablet.',
-      lead: 'Every button and sensor of your Windows PC, on an Android tablet. Same network only. No server.',
-      primary: 'Download',
-      secondary: 'Read the docs',
-      meta: ['Windows 11 x64', 'Android 10+', 'Linux and macOS', '4 languages', 'MIT License', 'Eight installers'],
-      caption: 'Development Studio preview — rendered in Chromium with mock data, not a real-device capture.',
-    };
+const copy = pick(lang, {
+  ko: {
+    label: 'TRAY CONTROL DECK',
+    titleA: 'PC를,',
+    titleB: '태블릿 위에.',
+    lead: 'Windows PC의 모든 버튼과 센서를 Android 태블릿으로. 같은 네트워크에서만, 서버 없이.',
+    primary: '다운로드',
+    secondary: '문서 보기',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4개 언어', 'MIT License', '설치 파일 8종'],
+    caption: '개발 스튜디오 미리보기 — Chromium에서 모의 데이터로 렌더링한 화면이며 실기기 캡처가 아닙니다.',
+    facts: '제품 정보',
+    availableNow: '지금 내려받기',
+    inPreparation: `v${PRODUCT_RELEASE.version} 설치 파일 준비 중`,
+  },
+  en: {
+    label: 'TRAY CONTROL DECK',
+    titleA: 'Your PC,',
+    titleB: 'on a tablet.',
+    lead: 'Every button and sensor of your Windows PC, on an Android tablet. Same network only. No server.',
+    primary: 'Download',
+    secondary: 'Read the docs',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux and macOS', '4 languages', 'MIT License', 'Eight installers'],
+    caption: 'Development Studio preview — rendered in Chromium with mock data, not a real-device capture.',
+    facts: 'Product facts',
+    availableNow: 'Available now',
+    inPreparation: `v${PRODUCT_RELEASE.version} installers in preparation`,
+  },
+  ja: {
+    label: 'TRAY CONTROL DECK',
+    titleA: 'PC を、',
+    titleB: 'タブレットの上に。',
+    lead: 'Windows PC のすべてのボタンとセンサーを Android タブレットへ。同じネットワーク内だけで、サーバーなし。',
+    primary: 'ダウンロード',
+    secondary: 'ドキュメントを見る',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4 言語', 'MIT License', 'インストーラー 8 種'],
+    caption: '開発スタジオのプレビュー — Chromium でモックデータを描画した画面で、実機のキャプチャではありません。',
+    facts: '製品情報',
+    availableNow: '今すぐダウンロード',
+    inPreparation: `v${PRODUCT_RELEASE.version} のインストーラーを準備中`,
+  },
+  'zh-cn': {
+    label: 'TRAY CONTROL DECK',
+    titleA: '把你的 PC，',
+    titleB: '放到平板之上。',
+    lead: 'Windows PC 的所有按钮与传感器，全部搬到 Android 平板。只在同一网络内，不需要服务器。',
+    primary: '下载',
+    secondary: '查看文档',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4 种语言', 'MIT License', '8 种安装程序'],
+    caption: '开发工作室预览 —— 在 Chromium 中用模拟数据渲染的画面，并非真机截图。',
+    facts: '产品信息',
+    availableNow: '立即下载',
+    inPreparation: `v${PRODUCT_RELEASE.version} 安装程序准备中`,
+  },
+});
+
+// 화면 언어에 맞는 본체 스크린샷
+const heroShot = {
+  full: screen(lang, 'studioHome', 'full'),
+  small: screen(lang, 'studioHome', 'small'),
+  mobile: screen(lang, 'studioHome', 'mobile'),
+  alt: screenAlt(lang, 'studioHome'),
+};
 ---
 
 <section class="hero">
@@ -83,18 +135,18 @@ const copy = ko
       <a class="btn btn--ghost" href={pathFor(lang, '/docs')}>{copy.secondary}</a>
     </div>
 
-    <ul class="hero__meta" data-lb-target="meta" aria-label={ko ? '제품 정보' : 'Product facts'}>
+    <ul class="hero__meta" data-lb-target="meta" aria-label={copy.facts}>
       {copy.meta.map((item) => <li>{item}</li>)}
       <li class="hero__meta-status">{status}</li>
     </ul>
 
     {available && (
       <p class="hero__release">
-        {ko ? '지금 내려받기' : 'Available now'} <strong>v{available.version}</strong>
+        {copy.availableNow} <strong>v{available.version}</strong>
         <span aria-hidden="true">·</span> {formatDate(available.publishedAt, lang)}
         {product && productReady === 0 && (
           <>
-            <span aria-hidden="true">·</span> {ko ? `v${PRODUCT_RELEASE.version} 설치 파일 준비 중` : `v${PRODUCT_RELEASE.version} installers in preparation`}
+            <span aria-hidden="true">·</span> {copy.inPreparation}
           </>
         )}
       </p>
@@ -109,12 +161,12 @@ const copy = ko
         <i>PAGE 1 / 6</i>
       </div>
       <div class="hero__deck-grid">
-        <span class="hero__tile" data-deck-tile><Icon name="timer" /><em>{ko ? '타이머' : 'Timer'}</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="note" /><em>{ko ? '메모' : 'Memo'}</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="wxcloud" /><em>{ko ? '날씨' : 'Weather'}</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="calendar" /><em>{ko ? '달력' : 'Calendar'}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="timer" /><em>{L(lang, '타이머', 'Timer', 'タイマー', '计时器')}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="note" /><em>{L(lang, '메모', 'Memo', 'メモ', '便签')}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="wxcloud" /><em>{L(lang, '날씨', 'Weather', '天気', '天气')}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="calendar" /><em>{L(lang, '달력', 'Calendar', 'カレンダー', '日历')}</em></span>
         <span class="hero__tile" data-deck-tile><Icon name="record" /><em>OBS</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="music" /><em>{ko ? '미디어' : 'Media'}</em></span>
+        <span class="hero__tile" data-deck-tile><Icon name="music" /><em>{L(lang, '미디어', 'Media', 'メディア', '媒体')}</em></span>
       </div>
       <div class="hero__deck-foot">
         <span class="hero__deck-swatch" data-deck-swatch></span>
@@ -133,14 +185,14 @@ const copy = ko
         <span class="frame-window__title">TRAY CONTROL DECK STUDIO</span>
       </div>
       <picture>
-        <source media="(max-width: 760px)" srcset="/evidence/studio-home-mobile.webp" />
+        <source media="(max-width: 760px)" srcset={heroShot.mobile} />
         <img
-          src="/evidence/studio-home.webp"
-          srcset="/evidence/studio-home-760.webp 760w, /evidence/studio-home.webp 1520w"
+          src={heroShot.full}
+          srcset={`${heroShot.small} 760w, ${heroShot.full} 1520w`}
           sizes="(max-width: 760px) 100vw, 1240px"
           width="1520"
           height="900"
-          alt={ko ? 'TRAY Control Deck Studio 홈 화면 미리보기' : 'TRAY Control Deck Studio home screen preview'}
+          alt={heroShot.alt}
           loading="eager"
           fetchpriority="high"
           decoding="async"

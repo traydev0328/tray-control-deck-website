@@ -1,5 +1,5 @@
 ---
-import type { Lang } from '../lib/i18n';
+import { pick, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -8,21 +8,35 @@ interface Props {
 const { lang } = Astro.props;
 const ko = lang === 'ko';
 
-const steps = ko
-  ? [
-      { n: '01', title: 'PC에 설치', body: '엔진과 Studio를 설치하고 트레이에서 실행합니다. 관리자 권한은 설치와 선택적 센서 도우미에만 쓰입니다.' },
-      { n: '02', title: 'QR로 한 번만', body: '태블릿이 QR을 스캔하고, PC에서 승인합니다. 인증서 지문은 기기에 고정됩니다.' },
-      { n: '03', title: '태블릿에서 조작', body: '타일과 센서가 실시간으로 갱신됩니다. 연결은 두 기기 사이에만 있고, 중간에 서버가 없습니다.' },
-    ]
-  : [
-      { n: '01', title: 'Install on the PC', body: 'Install Engine and Studio, then run them from the tray. Admin rights are used only for install and the optional sensor helper.' },
-      { n: '02', title: 'Pair once with QR', body: 'The tablet scans the QR code and the PC approves it. The certificate fingerprint is pinned to the device.' },
-      { n: '03', title: 'Control from the tablet', body: 'Tiles and sensors update live. The connection is between your two devices only — no server in between.' },
-    ];
+const steps = pick(lang, {
+  ko:   [
+        { n: '01', title: 'PC에 설치', body: '엔진과 Studio를 설치하고 트레이에서 실행합니다. 관리자 권한은 설치와 선택적 센서 도우미에만 쓰입니다.' },
+        { n: '02', title: 'QR로 한 번만', body: '태블릿이 QR을 스캔하고, PC에서 승인합니다. 인증서 지문은 기기에 고정됩니다.' },
+        { n: '03', title: '태블릿에서 조작', body: '타일과 센서가 실시간으로 갱신됩니다. 연결은 두 기기 사이에만 있고, 중간에 서버가 없습니다.' },
+      ],
+  en:   [
+        { n: '01', title: 'Install on the PC', body: 'Install Engine and Studio, then run them from the tray. Admin rights are used only for install and the optional sensor helper.' },
+        { n: '02', title: 'Pair once with QR', body: 'The tablet scans the QR code and the PC approves it. The certificate fingerprint is pinned to the device.' },
+        { n: '03', title: 'Control from the tablet', body: 'Tiles and sensors update live. The connection is between your two devices only — no server in between.' },
+      ],
+  ja:   [
+        { n: '01', title: 'PC にインストール', body: 'エンジンと Studio を入れてトレイから起動します。管理者権限はインストールと任意のセンサー補助にだけ使います。' },
+        { n: '02', title: 'QR で一度だけ', body: 'タブレットが QR を読み取り、PC で承認します。証明書の指紋は端末に固定されます。' },
+        { n: '03', title: 'タブレットで操作', body: 'タイルとセンサーがリアルタイムで更新されます。接続は 2 台の間だけで、途中にサーバーはありません。' },
+      ],
+  'zh-cn':   [
+        { n: '01', title: '安装到 PC', body: '安装引擎与 Studio，从托盘启动。管理员权限只用于安装与可选的传感器助手。' },
+        { n: '02', title: '扫码一次即可', body: '平板扫描二维码，PC 上批准。证书指纹固定在设备上。' },
+        { n: '03', title: '在平板上操作', body: '磁贴与传感器实时更新。连接只在两台设备之间，中间没有服务器。' },
+      ],
+});
 
-const copy = ko
-  ? { eyebrow: '작동 방식', title: '세 단계면, 끝.', lead: '설치와 페어링은 한 번만. 그 뒤로는 태블릿을 켜고 타일을 누르면 됩니다.' }
-  : { eyebrow: 'How it works', title: 'Three steps. Once.', lead: 'Install and pair once. After that, open the tablet and tap a tile.' };
+const copy = pick(lang, {
+  ko:   { eyebrow: '작동 방식', title: '세 단계면, 끝.', lead: '설치와 페어링은 한 번만. 그 뒤로는 태블릿을 켜고 타일을 누르면 됩니다.' },
+  en:   { eyebrow: 'How it works', title: 'Three steps. Once.', lead: 'Install and pair once. After that, open the tablet and tap a tile.' },
+  ja:   { eyebrow: '使い方', title: '3 ステップで、完了。', lead: 'インストールとペアリングは一度だけ。あとはタブレットを開いてタイルを押すだけです。' },
+  'zh-cn':   { eyebrow: '使用方式', title: '三步，就好。', lead: '安装与配对只需一次。之后打开平板，点一下磁贴即可。' },
+});
 ---
 
 <section class="section how" id="how">

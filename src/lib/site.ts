@@ -10,6 +10,8 @@
  * 릴리스가 없으면 다운로드 UI는 가짜 링크를 만들지 않고 "미연결" 상태를 그대로 보여 준다.
  */
 
+import { DATE_LOCALE, type Lang } from './i18n';
+
 export const SITE_NAME = 'TRAY Control Deck';
 export const SITE_TAGLINE = 'PC를 태블릿으로, 손끝으로.';
 export const SITE_TAGLINE_EN = 'Your PC, on a tablet, at your fingertips.';
@@ -17,6 +19,43 @@ export const SITE_DESCRIPTION =
   'TRAY Control Deck은 Windows PC를 Android 태블릿 스트림덱·실시간 모니터로 바꾸는 오픈소스(MIT) 앱입니다. 외부 서버 없이 같은 네트워크에서만 연결됩니다.';
 export const SITE_DESCRIPTION_EN =
   'TRAY Control Deck is an open-source (MIT) app that turns a Windows PC into a Stream Deck and live monitor on an Android tablet. No external server — devices connect only on the same local network.';
+export const SITE_TAGLINE_JA = 'PC をタブレットに、指先で。';
+export const SITE_DESCRIPTION_JA =
+  'TRAY Control Deck は、Windows PC を Android タブレットの Stream Deck・リアルタイムモニターに変えるオープンソース（MIT）アプリです。外部サーバーはなく、同じネットワーク内だけで接続します。';
+export const SITE_TAGLINE_ZH = '把 PC 放到平板，指尖即控。';
+export const SITE_DESCRIPTION_ZH =
+  'TRAY Control Deck 是一款开源（MIT）应用，把 Windows PC 变成 Android 平板上的 Stream Deck 和实时监视器。没有外部服务器，只在同一局域网内连接。';
+
+/** 언어별 기본 설명·표어 */
+export const SITE_DESCRIPTION_BY_LANG: Record<Lang, string> = {
+  ko: SITE_DESCRIPTION,
+  en: SITE_DESCRIPTION_EN,
+  ja: SITE_DESCRIPTION_JA,
+  'zh-cn': SITE_DESCRIPTION_ZH,
+};
+
+export const SITE_TAGLINE_BY_LANG: Record<Lang, string> = {
+  ko: 'PC를 태블릿으로, 손끝으로.',
+  en: 'Your PC, on a tablet.',
+  ja: 'PC を、タブレットの上に。',
+  'zh-cn': '把 PC，放到平板之上。',
+};
+
+/** 언어별 통화 (구조화 데이터의 Offer) */
+export const PRICE_CURRENCY: Record<Lang, string> = {
+  ko: 'KRW',
+  en: 'USD',
+  ja: 'JPY',
+  'zh-cn': 'CNY',
+};
+
+/** 언어별 오픈그래프 로캘 태그용 (i18n.ts 의 OG_LOCALE 와 같은 값) */
+export const LANG_HTML: Record<Lang, string> = {
+  ko: 'ko-KR',
+  en: 'en-US',
+  ja: 'ja-JP',
+  'zh-cn': 'zh-CN',
+};
 
 export const SITE_URL = import.meta.env.SITE ?? 'https://tray-control-deck.pages.dev';
 
@@ -78,10 +117,10 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
 
-export function formatDate(iso: string, lang: 'ko' | 'en' = 'ko'): string {
+export function formatDate(iso: string, lang: Lang = 'ko'): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : 'en-US', {
+  return new Intl.DateTimeFormat(DATE_LOCALE[lang], {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

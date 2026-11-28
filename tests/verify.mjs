@@ -1,7 +1,7 @@
 /**
  * 사이트 전체 검증 (Playwright)
  *
- * - 14개 페이지 × 1280/360: 콘솔 오류, 페이지 오류, 가로 넘침, 이미지 로드
+ * - 페이지 × 1280/360 (ko·en·ja·zh-cn): 콘솔 오류, 페이지 오류, 가로 넘침, 이미지 로드
  * - 내부 링크 HTTP 상태 (깨진 링크 0)
  * - KO/EN 전환, 모바일 메뉴, 테마 유지, 문서 목차
  * - 다운로드 페이지 버전 아카이브 전환(v1.5.0 → v1.3.0)과 OTA 5단계 다이어그램 조작
@@ -36,6 +36,12 @@ const PAGES = [
   '/en/privacy',
   '/404',
   '/en/404',
+  '/ja/',
+  '/ja/downloads',
+  '/ja/docs',
+  '/zh-cn/',
+  '/zh-cn/downloads',
+  '/zh-cn/docs',
 ];
 
 const results = { base: BASE, pages: [], console: [], overflow: [], links: [], checks: [], screenshots: [] };
@@ -151,7 +157,8 @@ for (const viewport of [
 
     // 언어 전환
     await page.goto(BASE + '/docs', { waitUntil: 'networkidle' });
-    await page.locator('.lang-switch').first().click();
+    // 헤더 스위처는 KO / EN / JA / 中文 네 링크다 — EN 링크를 누른다.
+    await page.locator('.lang-switch__item[hreflang="en"]').first().click();
     await page.waitForURL(/\/en\/docs\/?$/, { timeout: 5000 }).catch(() => {});
     const langState = await page.evaluate(() => ({
       lang: document.documentElement.lang,
@@ -163,6 +170,19 @@ for (const viewport of [
       pass: langState.lang === 'en' && /\/en\/docs/.test(langState.path),
       detail: JSON.stringify(langState),
     });
+
+    // JA / 中文 스위처도 같은 페이지를 유지하는지
+    for (const [target, tag] of [['ja', 'ja'], ['zh-cn', 'zh-CN']]) {
+      await page.goto(BASE + '/docs/');
+      await page.locator(`.lang-switch__item[hreflang="${target}"]`).first().click();
+      await page.waitForURL(new RegExp(`/${target}/docs/?$`), { timeout: 5000 }).catch(() => {});
+      const state = await page.evaluate(() => ({ lang: document.documentElement.lang, path: location.pathname }));
+      results.checks.push({
+        name: `KO → ${target.toUpperCase()} switch on docs`,
+        pass: state.lang === tag && new RegExp(`/${target}/docs`).test(state.path),
+        detail: JSON.stringify(state),
+      });
+    }
 
     // 문서 목차 이동
     await page.goto(BASE + '/docs', { waitUntil: 'networkidle' });

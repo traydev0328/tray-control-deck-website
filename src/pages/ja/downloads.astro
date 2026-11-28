@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import DownloadPage from '../../components/DownloadPage.astro';
+import { getReleases } from '../../lib/releases';
+
+const releases = await getReleases();
+---
+
+<Base
+  lang="ja"
+  title="ダウンロード"
+  description="Windows 11 のインストーラーと Android タブレット・スマートフォン APK を、韓国語の既定版と English 版で。GitHub Releases の公開状況と SHA-256 の確認方法、アプリ内自動更新も案内します。"
+>
+  <DownloadPage lang="ja" releases={releases} />
+</Base>

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/images/*",
+    "/fonts/*",
+    "/_astro/*",
+    "/theme-runtime/*",
+    "/evidence/*",
+    "/favicon.svg",
+    "/theme-init.js",
+    "/robots.txt",
+    "/sitemap-index.xml",
+    "/sitemap-0.xml"
+  ]
+}

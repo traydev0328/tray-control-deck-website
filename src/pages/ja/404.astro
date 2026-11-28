@@ -1,0 +1,61 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<Base lang="ja" title="ページが見つかりません" description="お探しのページはありません。ホームに戻って TRAY Control Deck をご確認ください。">
+  <section class="lost">
+    <div class="container">
+      <p class="eyebrow">404</p>
+      <h1 class="display">Page not<br />found.</h1>
+      <p class="lead">The address changed, or the page has not been built yet.</p>
+      <div class="btn-row lost__actions">
+        <a class="btn btn--primary" href="/en/">Home</a>
+        <a class="btn btn--ghost" href="/en/downloads">
+          <Icon name="download" class="btn__icon" />
+          Download
+        </a>
+      </div>
+      <p class="lost__links">
+        <a href="/en/docs">Docs</a>
+        <span aria-hidden="true">/</span>
+        <a href="/">한국어</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost {
+    position: relative;
+    padding-block: clamp(96px, 16vw, 220px);
+    overflow: clip;
+  }
+
+  .lost .display {
+    max-width: 14ch;
+    font-size: clamp(3rem, 1.8rem + 5vw, 5.6rem);
+  }
+
+  .lost .lead {
+    max-width: 40ch;
+  }
+
+  .lost__actions {
+    margin-top: 40px;
+  }
+
+  .lost__links {
+    display: flex;
+    gap: 12px;
+    margin-top: 56px;
+    color: var(--text-3);
+    font-size: var(--fs-sm);
+  }
+
+  .lost__links a {
+    color: var(--text-2);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>

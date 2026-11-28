@@ -1,119 +1,222 @@
 ---
 import Icon from './Icon.astro';
-import type { Lang } from '../lib/i18n';
+import { pick, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
-const ko = lang === 'ko';
 
-const features = ko
-  ? [
-      {
-        icon: 'lock',
-        title: '서버 없는 연결',
-        body: 'QR 한 번으로 페어링하고 인증서 지문을 고정합니다. 중계 서버 없이 같은 네트워크 안에서만.',
-      },
-      {
-        icon: 'cpu',
-        title: '실시간 센서',
-        body: 'CPU·GPU·메모리·디스크·네트워크·온도. 측정할 수 없는 값은 숫자로 꾸미지 않고 “미지원”으로 표시합니다.',
-      },
-      {
-        icon: 'bolt',
-        title: '52종 액션과 라이브 연동',
-        body: '앱·URL·파일·단축키·오디오·미디어·스크립트·디스플레이·전원·Wake-on-LAN. v1.5.0은 OBS(장면·방송·녹화·음소거)와 디스코드(음소거·디픈), Windows 미디어의 곡·아티스트 상태까지 실시간으로 잇습니다.',
-        tag: 'v1.5.0',
-      },
-      {
-        icon: 'globe',
-        title: '4개 언어, 첫 실행에서 선택',
-        body: '한국어·English·日本語·中文. 설치와 첫 실행에서 언어를 고르고, Studio와 태블릿 설정에서 언제든 바꿉니다. 문구 1,395개를 4개 언어로 맞췄습니다.',
-        tag: 'v1.4.0',
-      },
-      {
-        icon: 'refresh',
-        title: '앱 안에서 자동 업데이트',
-        body: '앱이 /api/version으로 새 버전을 확인하고, 한국어판·English판·Windows·태블릿·폰을 구분해 파일과 SHA-256을 안내합니다. 오프라인이면 조용히 넘어갑니다.',
-        tag: 'v1.5.0',
-      },
-      {
-        icon: 'music',
-        title: '소리 반응 테마와 햅틱',
-        body: 'Windows의 오디오 레벨을 WASAPI 루프백으로 읽어 테마의 글로우·펄스가 비트에 맞춰 움직입니다. 태블릿·폰은 누름·길게 누르기·매크로 완료에 손맛을 더합니다.',
-        tag: 'v1.5.0',
-      },
-      {
-        icon: 'activity',
-        title: '매크로와 자동화',
-        body: '여러 입력을 타일 하나로 묶고, 전면 앱·시간 같은 조건에 따라 페이지를 바꿉니다.',
-      },
-      {
-        icon: 'moon',
-        title: '대기 화면과 WOL',
-        body: '시계·센서·음악·사진·영상 대기 화면, 야간 밝기, 매직 패킷으로 PC 깨우기.',
-      },
-    ]
-  : [
-      {
-        icon: 'lock',
-        title: 'No-server connection',
-        body: 'Pair once with a QR code and pin the certificate fingerprint. Direct on your network, with no relay.',
-      },
-      {
-        icon: 'cpu',
-        title: 'Live sensors',
-        body: 'CPU, GPU, memory, disk, network and temperature. Unmeasurable values say “unsupported”, not a made-up number.',
-      },
-      {
-        icon: 'bolt',
-        title: '52 action types, live integrations',
-        body: 'Apps, URLs, files, hotkeys, audio, media, scripts, displays, power and Wake-on-LAN. v1.5.0 adds live OBS (scene, stream, record, mute), Discord (mute, deafen) and Windows media track and artist status.',
-        tag: 'v1.5.0',
-      },
-      {
-        icon: 'globe',
-        title: 'Four languages, chosen at first run',
-        body: 'Korean, English, Japanese and Chinese. Pick the language in the installer and on first run, then change it any time in Studio or the tablet settings. 1,395 strings in four languages.',
-        tag: 'v1.4.0',
-      },
-      {
-        icon: 'refresh',
-        title: 'Updates inside the app',
-        body: 'The app asks /api/version, then tells you exactly which file to take — Korean or English, Windows, tablet or phone — with its SHA-256. Offline, it stays quiet.',
-        tag: 'v1.5.0',
-      },
-      {
-        icon: 'music',
-        title: 'Sound-reactive themes and haptics',
-        body: 'Windows audio levels come from WASAPI loopback so the theme’s glow and pulse follow the beat. Tablet and phone taps, long presses and finished macros get haptic feedback.',
-        tag: 'v1.5.0',
-      },
-      {
-        icon: 'activity',
-        title: 'Macros and automation',
-        body: 'Bundle inputs into one tile and switch pages on conditions such as the foreground app or time.',
-      },
-      {
-        icon: 'moon',
-        title: 'Ambient screen and WOL',
-        body: 'Clock, sensors, music, photos and video ambience, night brightness, and Wake-on-LAN.',
-      },
-    ];
+const features = pick(lang, {
+  ko:   [
+        {
+          icon: 'lock',
+          title: '서버 없는 연결',
+          body: 'QR 한 번으로 페어링하고 인증서 지문을 고정합니다. 중계 서버 없이 같은 네트워크 안에서만.',
+        },
+        {
+          icon: 'cpu',
+          title: '실시간 센서',
+          body: 'CPU·GPU·메모리·디스크·네트워크·온도. 측정할 수 없는 값은 숫자로 꾸미지 않고 “미지원”으로 표시합니다.',
+        },
+        {
+          icon: 'bolt',
+          title: '52종 액션과 라이브 연동',
+          body: '앱·URL·파일·단축키·오디오·미디어·스크립트·디스플레이·전원·Wake-on-LAN. v1.5.0은 OBS(장면·방송·녹화·음소거)와 디스코드(음소거·디픈), Windows 미디어의 곡·아티스트 상태까지 실시간으로 잇습니다.',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'globe',
+          title: '4개 언어, 첫 실행에서 선택',
+          body: '한국어·English·日本語·中文. 설치와 첫 실행에서 언어를 고르고, Studio와 태블릿 설정에서 언제든 바꿉니다. 문구 1,395개를 4개 언어로 맞췄습니다.',
+          tag: 'v1.4.0',
+        },
+        {
+          icon: 'refresh',
+          title: '앱 안에서 자동 업데이트',
+          body: '앱이 /api/version으로 새 버전을 확인하고, 한국어판·English판·Windows·태블릿·폰을 구분해 파일과 SHA-256을 안내합니다. 오프라인이면 조용히 넘어갑니다.',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'music',
+          title: '소리 반응 테마와 햅틱',
+          body: 'Windows의 오디오 레벨을 WASAPI 루프백으로 읽어 테마의 글로우·펄스가 비트에 맞춰 움직입니다. 태블릿·폰은 누름·길게 누르기·매크로 완료에 손맛을 더합니다.',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'activity',
+          title: '매크로와 자동화',
+          body: '여러 입력을 타일 하나로 묶고, 전면 앱·시간 같은 조건에 따라 페이지를 바꿉니다.',
+        },
+        {
+          icon: 'moon',
+          title: '대기 화면과 WOL',
+          body: '시계·센서·음악·사진·영상 대기 화면, 야간 밝기, 매직 패킷으로 PC 깨우기.',
+        },
+      ],
+  en:   [
+        {
+          icon: 'lock',
+          title: 'No-server connection',
+          body: 'Pair once with a QR code and pin the certificate fingerprint. Direct on your network, with no relay.',
+        },
+        {
+          icon: 'cpu',
+          title: 'Live sensors',
+          body: 'CPU, GPU, memory, disk, network and temperature. Unmeasurable values say “unsupported”, not a made-up number.',
+        },
+        {
+          icon: 'bolt',
+          title: '52 action types, live integrations',
+          body: 'Apps, URLs, files, hotkeys, audio, media, scripts, displays, power and Wake-on-LAN. v1.5.0 adds live OBS (scene, stream, record, mute), Discord (mute, deafen) and Windows media track and artist status.',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'globe',
+          title: 'Four languages, chosen at first run',
+          body: 'Korean, English, Japanese and Chinese. Pick the language in the installer and on first run, then change it any time in Studio or the tablet settings. 1,395 strings in four languages.',
+          tag: 'v1.4.0',
+        },
+        {
+          icon: 'refresh',
+          title: 'Updates inside the app',
+          body: 'The app asks /api/version, then tells you exactly which file to take — Korean or English, Windows, tablet or phone — with its SHA-256. Offline, it stays quiet.',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'music',
+          title: 'Sound-reactive themes and haptics',
+          body: 'Windows audio levels come from WASAPI loopback so the theme’s glow and pulse follow the beat. Tablet and phone taps, long presses and finished macros get haptic feedback.',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'activity',
+          title: 'Macros and automation',
+          body: 'Bundle inputs into one tile and switch pages on conditions such as the foreground app or time.',
+        },
+        {
+          icon: 'moon',
+          title: 'Ambient screen and WOL',
+          body: 'Clock, sensors, music, photos and video ambience, night brightness, and Wake-on-LAN.',
+        },
+      ],
+  ja:   [
+        {
+          icon: 'lock',
+          title: 'サーバーなしの接続',
+          body: 'QR を一度読むだけでペアリングし、証明書の指紋を固定します。中継サーバーなしで、同じネットワークの中だけ。',
+        },
+        {
+          icon: 'cpu',
+          title: 'リアルタイムセンサー',
+          body: 'CPU・GPU・メモリ・ディスク・ネットワーク・温度。測れない値は数字で飾らず「未対応」と表示します。',
+        },
+        {
+          icon: 'bolt',
+          title: '52 種のアクションとライブ連携',
+          body: 'アプリ・URL・ファイル・ショートカット・オーディオ・メディア・スクリプト・ディスプレイ・電源・Wake-on-LAN。v1.5.0 は OBS（シーン・配信・録画・ミュート）と Discord（ミュート・デフン）、Windows メディアの曲・アーティスト状態までリアルタイムにつなぎます。',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'globe',
+          title: '4 言語、初回起動で選択',
+          body: '韓国語・English・日本語・中文。インストールと初回起動で言語を選び、Studio とタブレットの設定でいつでも変えられます。1,395 の文言を 4 言語に合わせました。',
+          tag: 'v1.4.0',
+        },
+        {
+          icon: 'refresh',
+          title: 'アプリの中で自動更新',
+          body: 'アプリが /api/version で新しい版を確認し、韓国語版・English 版・Windows・タブレット・スマートフォンを区別してファイルと SHA-256 を案内します。オフラインなら静かに進みます。',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'music',
+          title: '音に反応するテーマとハプティクス',
+          body: 'Windows のオーディオレベルを WASAPI ループバックで読み、テーマのグロー・パルスがビートに合わせて動きます。タブレット・スマートフォンはタップ・長押し・マクロ完了に手触りを加えます。',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'activity',
+          title: 'マクロと自動化',
+          body: '複数の入力をタイルひとつにまとめ、前面のアプリや時間などの条件でページを切り替えます。',
+        },
+        {
+          icon: 'moon',
+          title: '常時表示と WOL',
+          body: '時計・センサー・音楽・写真・映像の常時表示、夜間の明るさ、マジックパケットで PC を起こす機能。',
+        },
+      ],
+  'zh-cn':   [
+        {
+          icon: 'lock',
+          title: '无需服务器的连接',
+          body: '扫一次二维码完成配对，并固定证书指纹。没有中继服务器，只在同一网络内直连。',
+        },
+        {
+          icon: 'cpu',
+          title: '实时传感器',
+          body: 'CPU、GPU、内存、磁盘、网络与温度。无法测量的值不美化，直接显示“不支持”。',
+        },
+        {
+          icon: 'bolt',
+          title: '52 种动作与实时集成',
+          body: '应用、URL、文件、快捷键、音频、媒体、脚本、显示器、电源与 Wake-on-LAN。v1.5.0 还实时连接 OBS（场景、直播、录制、静音）、Discord（静音、耳麦关闭）以及 Windows 媒体的歌曲与艺人状态。',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'globe',
+          title: '四种语言，首次启动选择',
+          body: '韩语、English、日本語、中文。在安装与首次启动时选择语言，之后可随时在 Studio 与平板设置中更改。1,395 条文案已对齐四种语言。',
+          tag: 'v1.4.0',
+        },
+        {
+          icon: 'refresh',
+          title: '在应用内自动更新',
+          body: '应用通过 /api/version 检查新版本，区分韩语版、English 版、Windows、平板与手机，提示文件与 SHA-256。离线时安静跳过。',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'music',
+          title: '声音响应主题与触感',
+          body: '通过 WASAPI 回环读取 Windows 的音频电平，主题的辉光与脉冲随节拍变化。平板与手机在点击、长按、宏完成时增加手感。',
+          tag: 'v1.5.0',
+        },
+        {
+          icon: 'activity',
+          title: '宏与自动化',
+          body: '把多个输入合并到一个磁贴，并按前台应用或时间等条件切换页面。',
+        },
+        {
+          icon: 'moon',
+          title: '待机画面与 WOL',
+          body: '时钟、传感器、音乐、照片、视频待机画面，夜间亮度，以及用魔术包唤醒 PC。',
+        },
+      ],
+});
 
-const copy = ko
-  ? {
-      eyebrow: '기능',
-      title: '필요한 것만,\n정확하게.',
-      lead: '기능을 늘어놓기보다, 매일 쓰는 조작이 한 화면에서 끝나게 만들었습니다.',
-    }
-  : {
-      eyebrow: 'Features',
-      title: 'Only what you need,\ndone precisely.',
-      lead: 'Rather than a list of features, the controls you use every day finish on one screen.',
-    };
+const copy = pick(lang, {
+  ko:   {
+        eyebrow: '기능',
+        title: '필요한 것만,\n정확하게.',
+        lead: '기능을 늘어놓기보다, 매일 쓰는 조작이 한 화면에서 끝나게 만들었습니다.',
+      },
+  en:   {
+        eyebrow: 'Features',
+        title: 'Only what you need,\ndone precisely.',
+        lead: 'Rather than a list of features, the controls you use every day finish on one screen.',
+      },
+  ja:   {
+        eyebrow: '機能',
+        title: '必要なものだけ、\n正確に。',
+        lead: '機能を並べるのではなく、毎日使う操作がひとつの画面で終わるように作りました。',
+      },
+  'zh-cn':   {
+        eyebrow: '功能',
+        title: '只做需要的，\n做到准确。',
+        lead: '不追求功能清单，而是让你每天使用的操作在一个画面里完成。',
+      },
+});
 ---
 
 <section class="section features" id="features">

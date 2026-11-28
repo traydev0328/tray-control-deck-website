@@ -5,8 +5,8 @@ import '../styles/motion.css';
 import '../styles/fx.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
-import { SITE_NAME, SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_URL } from '../lib/site';
-import { switchLangPath, t, otherLang, type Lang } from '../lib/i18n';
+import { SITE_NAME, SITE_DESCRIPTION_BY_LANG, SITE_TAGLINE_BY_LANG, SITE_URL } from '../lib/site';
+import { alternates, switchLangPath, t, HTML_LANG, OG_LOCALE, LANGS, LANG_PREFIX, type Lang } from '../lib/i18n';
 
 interface Props {
   title?: string;
@@ -20,36 +20,39 @@ interface Props {
 const {
   lang = 'ko',
   title = SITE_NAME,
-  description = lang === 'ko' ? SITE_DESCRIPTION : SITE_DESCRIPTION_EN,
+  description = SITE_DESCRIPTION_BY_LANG[lang],
   jsonLd,
   ogType = 'website',
 } = Astro.props;
 
 const ui = t(lang);
-const pageTitle = title === SITE_NAME ? `${SITE_NAME} — ${lang === 'ko' ? 'PC를 태블릿으로, 손끝으로.' : 'Your PC, on a tablet.'}` : `${title} — ${SITE_NAME}`;
+const pageTitle = title === SITE_NAME ? `${SITE_NAME} — ${SITE_TAGLINE_BY_LANG[lang]}` : `${title} — ${SITE_NAME}`;
 
 const pathname = Astro.url.pathname;
 // 404 는 디렉터리가 아니라 /404.html 로 제공되므로 대체 경로도 파일 기준으로 둔다.
 const is404 = /\/404\/?$/.test(pathname);
-const koPath = is404 ? '/404' : lang === 'ko' ? pathname : switchLangPath(pathname, 'ko');
-const enPath = is404 ? '/en/404' : lang === 'en' ? pathname : switchLangPath(pathname, 'en');
-const canonicalPath = is404 ? (lang === 'en' ? '/en/404' : '/404') : pathname;
+const canonicalPath = is404 ? (lang === 'ko' ? '/404' : `${LANG_PREFIX[lang]}/404`) : pathname;
 const canonical = new URL(canonicalPath, Astro.site ?? SITE_URL).href;
-const koUrl = new URL(koPath, Astro.site ?? SITE_URL).href;
-const enUrl = new URL(enPath, Astro.site ?? SITE_URL).href;
-const other = otherLang(lang);
+
+// 네 언어의 같은 페이지 주소 (hreflang)
+const alts = alternates(is404 ? (lang === 'ko' ? '/404' : `${LANG_PREFIX[lang]}/404`) : pathname).map((alt) => ({
+  ...alt,
+  url: new URL(alt.href, Astro.site ?? SITE_URL).href,
+  hreflang: HTML_LANG[alt.lang],
+}));
+const koUrl = alts.find((a) => a.lang === 'ko')!.url;
+const otherLocales = LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]);
 ---
 
 <!doctype html>
-<html lang={lang} data-theme="dark">
+<html lang={HTML_LANG[lang]} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="ko" href={koUrl} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
+    {alts.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.url} />)}
     <link rel="alternate" hreflang="x-default" href={koUrl} />
     <meta name="generator" content={Astro.generator} />
     <meta name="color-scheme" content="dark light" />
@@ -59,8 +62,8 @@ const other = otherLang(lang);
     <!-- 공유 -->
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
-    <meta property="og:locale:alternate" content={lang === 'ko' ? 'en_US' : 'ko_KR'} />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    {otherLocales.map((locale) => <meta property="og:locale:alternate" content={locale} />)}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />

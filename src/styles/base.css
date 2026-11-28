@@ -424,24 +424,49 @@ html[data-theme='light'] .text-grad {
 .lang-switch {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--text-2);
+  gap: 4px;
+  color: var(--text-3);
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+}
+
+.lang-switch__item {
+  padding: 4px 2px;
+  border-radius: 6px;
+  color: var(--text-2);
   transition: color var(--dur-2) var(--ease);
 }
 
-.lang-switch:hover {
+.lang-switch__item:hover {
   color: var(--text);
 }
 
-.lang-switch__current {
+.lang-switch__item[aria-current='true'] {
   color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--text) 55%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 
 .lang-switch__sep {
   color: var(--text-3);
+  font-weight: 400;
+}
+
+.nav__panel-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lang-switch--panel {
+  font-size: 0.95rem;
+  gap: 8px;
 }
 
 .theme-toggle {
@@ -592,6 +617,10 @@ html[data-theme='light'] .theme-toggle__moon {
   .nav__actions {
     margin-left: auto;
     gap: 14px;
+  }
+
+  .nav__actions .lang-switch {
+    display: none;
   }
 
   .nav__menu {

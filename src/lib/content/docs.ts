@@ -1,5 +1,8 @@
 import type { DocPage } from './types';
 import { DOC_LINKS } from '../site';
+import type { Lang } from '../i18n';
+import { ja } from './docs.ja';
+import { zh } from './docs.zh';
 
 /**
  * 문서 페이지 콘텐츠.
@@ -1382,6 +1385,8 @@ const en: DocPage = {
   ],
 };
 
-export function getDocs(lang: 'ko' | 'en'): DocPage {
+export function getDocs(lang: Lang): DocPage {
+  if (lang === 'ja') return ja;
+  if (lang === 'zh-cn') return zh;
   return lang === 'ko' ? ko : en;
 }

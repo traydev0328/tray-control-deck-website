@@ -1,22 +1,21 @@
 ---
 import Logo from './Logo.astro';
-import { LICENSE, LICENSE_HOLDER, LICENSE_YEAR, REPO_URL, SITE_UPDATED, WEBSITE_REPO_URL } from '../lib/site';
-import { pathFor, switchLangPath, t, otherLang, type Lang } from '../lib/i18n';
+import { LICENSE, LICENSE_HOLDER, REPO_URL, SITE_UPDATED, WEBSITE_REPO_URL } from '../lib/site';
+import { pathFor, switchLangPath, t, LANGS, LANG_LABEL, LANG_NAME, DATE_LOCALE, HTML_LANG, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
-const ko = lang === 'ko';
 const ui = t(lang);
-const other = otherLang(lang);
 const year = new Date().getFullYear();
-const updated = new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : 'en-US', {
+const updated = new Intl.DateTimeFormat(DATE_LOCALE[lang], {
   year: 'numeric',
   month: 'long',
   day: 'numeric',
 }).format(new Date(`${SITE_UPDATED}T00:00:00+09:00`));
+const here = Astro.url.pathname;
 ---
 
 <footer class="footer">
@@ -70,11 +69,23 @@ const updated = new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : 'en-US', {
         · {updated}
       </span>
       <span class="footer__meta">
-        <a href={WEBSITE_REPO_URL} rel="noopener">{ko ? '홈페이지 소스' : 'Website source'}</a>
+        <a href={WEBSITE_REPO_URL} rel="noopener">{ui.footerWebsiteSource}</a>
         <span aria-hidden="true">·</span>
-        <a href={switchLangPath(Astro.url.pathname, other)} hreflang={other} lang={other}>
-          {other === 'en' ? 'English' : '한국어'}
-        </a>
+        {LANGS.map((target, index) => (
+          <>
+            {index > 0 && <span aria-hidden="true">·</span>}
+            <a
+              href={switchLangPath(here, target)}
+              hreflang={HTML_LANG[target]}
+              lang={HTML_LANG[target]}
+              data-set-lang={target}
+              aria-current={target === lang ? 'true' : undefined}
+              title={ui.langSwitchTo(LANG_NAME[target])}
+            >
+              {LANG_LABEL[target]}
+            </a>
+          </>
+        ))}
       </span>
     </div>
   </div>

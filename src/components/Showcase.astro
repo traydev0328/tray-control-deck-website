@@ -1,5 +1,6 @@
 ---
 import type { Lang } from '../lib/i18n';
+import { pick, screen, screenAlt } from '../lib/i18n';
 import { REPO_URL } from '../lib/site';
 
 interface Props {
@@ -7,129 +8,217 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const ko = lang === 'ko';
 
-const rows = ko
-  ? [
-      {
-        index: '01',
-        title: '편집은 크게,\n조작은 가볍게.',
-        body: '페이지·타일·센서·매크로·테마를 13개 화면에서. 실물 태블릿 프레임 위로 끌어 놓으면 그대로 적용됩니다.',
-        caption: 'Studio · 조작대 편집기 — 개발 스튜디오 캡처(모의 데이터)',
-        image: '/evidence/studio-editor.webp',
-        imageSmall: '/evidence/studio-editor-760.webp',
-        mobile: '/evidence/studio-editor-mobile.webp',
-        width: 1520,
-        height: 900,
-        alt: 'TRAY Control Deck Studio 편집기 미리보기',
-        window: 'STUDIO · DECK EDITOR',
-      },
-      {
-        index: '02',
-        title: '태블릿은,\n조작대가 됩니다.',
-        body: '5×3 타일, 좌우 스와이프, 눌림과 리플. PC의 상태는 같은 화면에서 실시간으로 갱신됩니다.',
-        caption: 'Control Deck Player · MAIN — 개발 스튜디오 캡처(모의 데이터)',
-        image: '/evidence/deck-main.webp',
-        imageSmall: '/evidence/deck-main-760.webp',
-        mobile: '/evidence/deck-main-mobile.webp',
-        width: 2000,
-        height: 1200,
-        alt: 'TRAY Control Deck 태블릿 조작대 미리보기',
-        window: '',
-      },
-      {
-        index: '03',
-        title: 'PC의 상태를,\n손안에서.',
-        body: 'CPU·GPU·메모리·네트워크·온도. 지원하지 않는 센서는 0이 아니라 “미지원”으로 표시합니다.',
-        caption: 'Studio · 센서 — 개발 스튜디오 캡처(모의 데이터)',
-        image: '/evidence/studio-sensors.webp',
-        imageSmall: '/evidence/studio-sensors-760.webp',
-        mobile: '/evidence/studio-sensors-mobile.webp',
-        width: 1520,
-        height: 900,
-        alt: 'TRAY Control Deck Studio 센서 화면 미리보기',
-        window: 'STUDIO · TELEMETRY',
-      },
-      {
-        index: '04',
-        title: '영상은,\n오프라인에서도.',
-        body: '가져온 영상은 해시 검증 후 태블릿에 저장됩니다. PC 미디어는 재생·다음·위치까지 한 화면에서.',
-        caption: 'Control Deck Player · MEDIA — 개발 스튜디오 캡처(모의 데이터)',
-        image: '/evidence/deck-media.webp',
-        imageSmall: '/evidence/deck-media-760.webp',
-        mobile: '/evidence/deck-media-mobile.webp',
-        width: 2000,
-        height: 1200,
-        alt: 'TRAY Control Deck 태블릿 미디어 페이지 미리보기',
-        window: '',
-      },
-    ]
-  : [
-      {
-        index: '01',
-        title: 'Edit big.\nTap light.',
-        body: 'Pages, tiles, sensors, macros and themes across 13 screens. Drag on a life-size tablet frame and apply.',
-        caption: 'Studio · Deck editor — development studio capture (mock data)',
-        image: '/evidence/studio-editor.webp',
-        imageSmall: '/evidence/studio-editor-760.webp',
-        mobile: '/evidence/studio-editor-mobile.webp',
-        width: 1520,
-        height: 900,
-        alt: 'TRAY Control Deck Studio editor preview',
-        window: 'STUDIO · DECK EDITOR',
-      },
-      {
-        index: '02',
-        title: 'Your tablet\nbecomes the deck.',
-        body: 'A 5×3 grid, page swipes, press and ripple feedback. PC status updates live on the same screen.',
-        caption: 'Control Deck Player · MAIN — development studio capture (mock data)',
-        image: '/evidence/deck-main.webp',
-        imageSmall: '/evidence/deck-main-760.webp',
-        mobile: '/evidence/deck-main-mobile.webp',
-        width: 2000,
-        height: 1200,
-        alt: 'TRAY Control Deck tablet deck preview',
-        window: '',
-      },
-      {
-        index: '03',
-        title: 'Your PC,\nin your hand.',
-        body: 'CPU, GPU, memory, network and temperature. An unsupported sensor says “unsupported”, never 0.',
-        caption: 'Studio · Sensors — development studio capture (mock data)',
-        image: '/evidence/studio-sensors.webp',
-        imageSmall: '/evidence/studio-sensors-760.webp',
-        mobile: '/evidence/studio-sensors-mobile.webp',
-        width: 1520,
-        height: 900,
-        alt: 'TRAY Control Deck Studio sensors preview',
-        window: 'STUDIO · TELEMETRY',
-      },
-      {
-        index: '04',
-        title: 'Video that works\noffline.',
-        body: 'Imported video is hash-verified and stored on the tablet. PC media plays, skips and seeks from the same screen.',
-        caption: 'Control Deck Player · MEDIA — development studio capture (mock data)',
-        image: '/evidence/deck-media.webp',
-        imageSmall: '/evidence/deck-media-760.webp',
-        mobile: '/evidence/deck-media-mobile.webp',
-        width: 2000,
-        height: 1200,
-        alt: 'TRAY Control Deck tablet media page preview',
-        window: '',
-      },
-    ];
+const shot = (key: Parameters<typeof screen>[1]) => ({
+  image: screen(lang, key),
+  imageSmall: screen(lang, key, 'small'),
+  mobile: screen(lang, key, 'mobile'),
+  alt: screenAlt(lang, key),
+});
 
-const copy = ko
-  ? {
-      eyebrow: '미리보기',
-      title: '제품의 실제 화면을,\n먼저.',
-      lead: '아래 화면은 본체 v1.3.0의 HTML UI를 개발 환경에서 렌더링한 캡처입니다. 실기기 캡처가 아니며, 모의 데이터를 사용했습니다.',
-    }
-  : {
-      eyebrow: 'Preview',
-      title: 'See the real screens,\nfirst.',
-      lead: 'These are captures of the v1.3.0 HTML UI rendered in the development environment — not real-device photos, and rendered with mock data.',
-    };
+const rows = pick(lang, {
+  ko: [
+    {
+      index: '01',
+      title: '편집은 크게,\n조작은 가볍게.',
+      body: '페이지·타일·센서·매크로·테마를 13개 화면에서. 실물 태블릿 프레임 위로 끌어 놓으면 그대로 적용됩니다.',
+      caption: 'Studio · 조작대 편집기 — 개발 스튜디오 캡처(모의 데이터)',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · DECK EDITOR',
+      key: 'studioEditor' as const,
+    },
+    {
+      index: '02',
+      title: '태블릿은,\n조작대가 됩니다.',
+      body: '5×3 타일, 좌우 스와이프, 눌림과 리플. PC의 상태는 같은 화면에서 실시간으로 갱신됩니다.',
+      caption: 'Control Deck Player · MAIN — 개발 스튜디오 캡처(모의 데이터)',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMain' as const,
+    },
+    {
+      index: '03',
+      title: 'PC의 상태를,\n손안에서.',
+      body: 'CPU·GPU·메모리·네트워크·온도. 지원하지 않는 센서는 0이 아니라 “미지원”으로 표시합니다.',
+      caption: 'Studio · 센서 — 개발 스튜디오 캡처(모의 데이터)',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · TELEMETRY',
+      key: 'studioSensors' as const,
+    },
+    {
+      index: '04',
+      title: '영상은,\n오프라인에서도.',
+      body: '가져온 영상은 해시 검증 후 태블릿에 저장됩니다. PC 미디어는 재생·다음·위치까지 한 화면에서.',
+      caption: 'Control Deck Player · MEDIA — 개발 스튜디오 캡처(모의 데이터)',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMedia' as const,
+    },
+  ],
+  en: [
+    {
+      index: '01',
+      title: 'Edit big.\nTap light.',
+      body: 'Pages, tiles, sensors, macros and themes across 13 screens. Drag on a life-size tablet frame and apply.',
+      caption: 'Studio · Deck editor — development studio capture (mock data)',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · DECK EDITOR',
+      key: 'studioEditor' as const,
+    },
+    {
+      index: '02',
+      title: 'Your tablet\nbecomes the deck.',
+      body: 'A 5×3 grid, page swipes, press and ripple feedback. PC status updates live on the same screen.',
+      caption: 'Control Deck Player · MAIN — development studio capture (mock data)',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMain' as const,
+    },
+    {
+      index: '03',
+      title: 'Your PC,\nin your hand.',
+      body: 'CPU, GPU, memory, network and temperature. An unsupported sensor says “unsupported”, never 0.',
+      caption: 'Studio · Sensors — development studio capture (mock data)',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · TELEMETRY',
+      key: 'studioSensors' as const,
+    },
+    {
+      index: '04',
+      title: 'Video that works\noffline.',
+      body: 'Imported video is hash-verified and stored on the tablet. PC media plays, skips and seeks from the same screen.',
+      caption: 'Control Deck Player · MEDIA — development studio capture (mock data)',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMedia' as const,
+    },
+  ],
+  ja: [
+    {
+      index: '01',
+      title: '編集は大きく、\n操作は軽く。',
+      body: 'ページ・タイル・センサー・マクロ・テーマを 13 画面で。実物大のタブレットフレームにドラッグすればそのまま適用されます。',
+      caption: 'Studio · デッキエディター — 開発スタジオのキャプチャ（モックデータ）',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · DECK EDITOR',
+      key: 'studioEditor' as const,
+    },
+    {
+      index: '02',
+      title: 'タブレットが、\n操作盤になります。',
+      body: '5×3 のタイル、左右スワイプ、押し込みとリップル。PC の状態は同じ画面でリアルタイムに更新されます。',
+      caption: 'Control Deck Player · MAIN — 開発スタジオのキャプチャ（モックデータ）',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMain' as const,
+    },
+    {
+      index: '03',
+      title: 'PC の状態を、\n手のひらに。',
+      body: 'CPU・GPU・メモリ・ネットワーク・温度。未対応のセンサーは 0 ではなく「未対応」と表示します。',
+      caption: 'Studio · センサー — 開発スタジオのキャプチャ（モックデータ）',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · TELEMETRY',
+      key: 'studioSensors' as const,
+    },
+    {
+      index: '04',
+      title: '映像は、\nオフラインでも。',
+      body: '読み込んだ映像はハッシュ検証のうえタブレットに保存されます。PC のメディアは再生・次へ・位置まで同じ画面で。',
+      caption: 'Control Deck Player · MEDIA — 開発スタジオのキャプチャ（モックデータ）',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMedia' as const,
+    },
+  ],
+  'zh-cn': [
+    {
+      index: '01',
+      title: '编辑要大，\n操作要轻。',
+      body: '在 13 个画面中管理页面、磁贴、传感器、宏与主题。在实物平板框架上拖放，立刻生效。',
+      caption: 'Studio · 面板编辑器 —— 开发工作室截图（模拟数据）',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · DECK EDITOR',
+      key: 'studioEditor' as const,
+    },
+    {
+      index: '02',
+      title: '平板，\n就是操作面板。',
+      body: '5×3 磁贴、左右滑动、按下与涟漪反馈。PC 状态在同一画面实时更新。',
+      caption: 'Control Deck Player · MAIN —— 开发工作室截图（模拟数据）',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMain' as const,
+    },
+    {
+      index: '03',
+      title: 'PC 的状态，\n握在手中。',
+      body: 'CPU、GPU、内存、网络与温度。不支持的传感器显示“不支持”，而不是 0。',
+      caption: 'Studio · 传感器 —— 开发工作室截图（模拟数据）',
+      width: 1520,
+      height: 900,
+      window: 'STUDIO · TELEMETRY',
+      key: 'studioSensors' as const,
+    },
+    {
+      index: '04',
+      title: '视频，\n离线也能看。',
+      body: '导入的视频经哈希校验后保存在平板。PC 媒体可在同一画面播放、下一首与定位。',
+      caption: 'Control Deck Player · MEDIA —— 开发工作室截图（模拟数据）',
+      width: 1333,
+      height: 800,
+      window: '',
+      key: 'deckMedia' as const,
+    },
+  ],
+});
+
+const items = rows.map((row) => ({ ...row, ...shot(row.key) }));
+
+const copy = pick(lang, {
+  ko: {
+    eyebrow: '미리보기',
+    title: '제품의 실제 화면을,\n먼저.',
+    lead: '아래 화면은 본체 v1.6.0의 HTML UI를 개발 환경에서 렌더링한 캡처입니다. 실기기 캡처가 아니며, 모의 데이터를 사용했습니다.',
+    more: '더 많은 화면: ',
+    moreNote: ' — GitHub에서 원본을 볼 수 있습니다.',
+  },
+  en: {
+    eyebrow: 'Preview',
+    title: 'See the real screens,\nfirst.',
+    lead: 'These are captures of the v1.6.0 HTML UI rendered in the development environment — not real-device photos, and rendered with mock data.',
+    more: 'More screens: ',
+    moreNote: ' — originals on GitHub.',
+  },
+  ja: {
+    eyebrow: 'プレビュー',
+    title: '製品の実際の画面を、\n先に。',
+    lead: '下の画面は本体 v1.6.0 の HTML UI を開発環境で描画したキャプチャです。実機の写真ではなく、モックデータを使っています。',
+    more: 'さらに多くの画面：',
+    moreNote: ' — 原本は GitHub で見られます。',
+  },
+  'zh-cn': {
+    eyebrow: '预览',
+    title: '先看产品的\n真实画面。',
+    lead: '以下画面是在开发环境中渲染本体 v1.6.0 HTML UI 的截图，并非真机照片，使用了模拟数据。',
+    more: '更多画面：',
+    moreNote: ' —— 原始文件可在 GitHub 查看。',
+  },
+});
 ---
 
 <section class="section showcase" id="preview">
@@ -140,7 +229,7 @@ const copy = ko
       <p class="lead">{copy.lead}</p>
     </div>
 
-    {rows.map((row) => (
+    {items.map((row) => (
       <article class="showcase__row reveal">
         <div class="showcase__text">
           <div>
@@ -201,11 +290,11 @@ const copy = ko
     ))}
 
     <p class="section-note showcase__more reveal">
-      {ko ? '더 많은 화면: ' : 'More screens: '}
+      {copy.more}
       <a href={`${REPO_URL}/tree/main/evidence/studio-preview`} rel="noopener">Studio 18</a>
       <span aria-hidden="true">·</span>
       <a href={`${REPO_URL}/tree/main/evidence/ui-preview`} rel="noopener">Player 11</a>
-      {ko ? ' — GitHub에서 원본을 볼 수 있습니다.' : ' — originals on GitHub.'}
+      {copy.moreNote}
     </p>
   </div>
 </section>

@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import DocsPage from '../../components/DocsPage.astro';
+import { getPrivacy } from '../../lib/content/privacy';
+import { SITE_URL } from '../../lib/site';
+
+const doc = getPrivacy('zh-cn');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: 'Privacy',
+  description: doc.lead,
+  inLanguage: 'zh-CN',
+  dateModified: doc.updated,
+  url: `${SITE_URL}/en/privacy/`,
+};
+---
+
+<Base lang="zh-cn" title="隐私" description="TRAY Control Deck 的隐私：无账号、无外部传输、无跟踪。应用与网站处理的数据与权限。" jsonLd={jsonLd}>
+  <DocsPage lang="zh-cn" doc={doc} />
+</Base>

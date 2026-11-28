@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { pathFor, type Lang } from '../lib/i18n';
+import { pick, pathFor, tr, type Lang } from '../lib/i18n';
 import { RELEASES_URL, formatBytes, formatDate } from '../lib/site';
 import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT } from '../../functions/_lib/release';
 import { availableRelease, releaseAssetCount, resolveTargets } from '../lib/downloads';
@@ -18,35 +18,63 @@ const available = availableRelease(releases);
 const productReady = releases?.find((release) => release.tag === PRODUCT_RELEASE.tag) ?? null;
 const productCount = productReady ? releaseAssetCount(productReady) : 0;
 
-const pendingText = ko
-  ? `지금 내려받을 수 있는 배포본은 v${available?.version ?? PUBLISHED_RELEASE.version} 한국어 기본 3종입니다. v${PRODUCT_RELEASE.version} 설치 파일 8종은 GitHub Release 업로드 대기 중이며, 없는 파일 링크는 만들지 않습니다.`
-  : `The newest files you can download today are the three Korean v${available?.version ?? PUBLISHED_RELEASE.version} installers. The eight v${PRODUCT_RELEASE.version} installers are waiting for their GitHub Release upload — we never link to a file that does not exist.`;
+const pendingText = pick(lang, {
+  ko:   `지금 내려받을 수 있는 배포본은 v${available?.version ?? PUBLISHED_RELEASE.version} 한국어 기본 3종입니다. v${PRODUCT_RELEASE.version} 설치 파일 8종은 GitHub Release 업로드 대기 중이며, 없는 파일 링크는 만들지 않습니다.`,
+  en:   `The newest files you can download today are the three Korean v${available?.version ?? PUBLISHED_RELEASE.version} installers. The eight v${PRODUCT_RELEASE.version} installers are waiting for their GitHub Release upload — we never link to a file that does not exist.`,
+  ja:   `今すぐダウンロードできるのは v${available?.version ?? PUBLISHED_RELEASE.version} の韓国語既定版 3 種です。v${PRODUCT_RELEASE.version} のインストーラー 8 種は GitHub Release へのアップロード待ちで、存在しないファイルへのリンクは作りません。`,
+  'zh-cn':   `目前可以下载的是 v${available?.version ?? PUBLISHED_RELEASE.version} 的韩语默认版 3 种。v${PRODUCT_RELEASE.version} 的 8 种安装程序正在等待上传到 GitHub Release，我们不会链接不存在的文件。`,
+});
 
-const copy = ko
-  ? {
-      eyebrow: '다운로드',
-      title: '여덟 가지 설치 파일.',
-      lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 각각 한국어 기본판과 English 에디션으로, Linux·macOS 호스트와 함께 냅니다. 파일은 GitHub Releases에서만 배포하며, 설정과 페어링은 그대로 두고 덮어쓰면 됩니다.',
-      primary: '다운로드 페이지',
-      secondary: '변경 기록',
+const copy = pick(lang, {
+  ko:   {
+        eyebrow: '다운로드',
+        title: '여덟 가지 설치 파일.',
+        lead: 'Windows 11 설치 파일과 태블릿·폰 APK를 각각 한국어 기본판과 English 에디션으로, Linux·macOS 호스트와 함께 냅니다. 파일은 GitHub Releases에서만 배포하며, 설정과 페어링은 그대로 두고 덮어쓰면 됩니다.',
+        primary: '다운로드 페이지',
+        secondary: '변경 기록',
 
-      ready: '다운로드 가능',
-      pendingChip: '업로드 대기',
-      releases: 'GitHub Releases',
-      facts: ['Windows 11 x64', 'Android 10+', '4개 언어', 'MIT License', '계정 없음'],
-    }
-  : {
-      eyebrow: 'Download',
-      title: 'Eight installers.',
-      lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition, along with Linux and macOS hosts. Files ship only on GitHub Releases; install over the old build to keep your settings and pairing.',
-      primary: 'Download page',
-      secondary: 'Changelog',
+        ready: '다운로드 가능',
+        pendingChip: '업로드 대기',
+        releases: 'GitHub Releases',
+        facts: ['Windows 11 x64', 'Android 10+', '4개 언어', 'MIT License', '계정 없음'],
+      },
+  en:   {
+        eyebrow: 'Download',
+        title: 'Eight installers.',
+        lead: 'A Windows 11 installer plus tablet and phone APKs, each as a Korean default build and an English edition, along with Linux and macOS hosts. Files ship only on GitHub Releases; install over the old build to keep your settings and pairing.',
+        primary: 'Download page',
+        secondary: 'Changelog',
 
-      ready: 'Available',
-      pendingChip: 'Pending upload',
-      releases: 'GitHub Releases',
-      facts: ['Windows 11 x64', 'Android 10+', '4 languages', 'MIT License', 'No account'],
-    };
+        ready: 'Available',
+        pendingChip: 'Pending upload',
+        releases: 'GitHub Releases',
+        facts: ['Windows 11 x64', 'Android 10+', '4 languages', 'MIT License', 'No account'],
+      },
+  ja:   {
+        eyebrow: 'ダウンロード',
+        title: '8 つのインストーラー。',
+        lead: 'Windows 11 インストーラーとタブレット・スマートフォン APK を、それぞれ韓国語既定版と English 版、さらに Linux・macOS ホストと一緒に提供します。ファイルは GitHub Releases でのみ配布し、設定とペアリングをそのままに上書きできます。',
+        primary: 'ダウンロードページ',
+        secondary: '変更履歴',
+
+        ready: 'ダウンロード可能',
+        pendingChip: 'アップロード待ち',
+        releases: 'GitHub Releases',
+        facts: ['Windows 11 x64', 'Android 10+', '4 言語', 'MIT License', 'アカウント不要'],
+      },
+  'zh-cn':   {
+        eyebrow: '下载',
+        title: '八种安装程序。',
+        lead: 'Windows 11 安装程序与平板、手机 APK，各有韩语默认版与 English 版，另外还有 Linux、macOS 主机。文件只在 GitHub Releases 发布，覆盖安装即可保留设置与配对。',
+        primary: '下载页面',
+        secondary: '更新日志',
+
+        ready: '可下载',
+        pendingChip: '等待上传',
+        releases: 'GitHub Releases',
+        facts: ['Windows 11 x64', 'Android 10+', '4 种语言', 'MIT License', '无需账号'],
+      },
+});
 ---
 
 <section class="section download section--glow" id="download">
@@ -83,13 +111,13 @@ const copy = ko
         const firstReady = entry.editions.find((edition) => edition.state === 'ready') ?? null;
         return (
           <article class="dl-card reveal" data-spotlight style={`--reveal-delay:${index * 80}ms`} data-state={entry.state}>
-            <a class="dl-card__thumb" href={pathFor(lang, '/downloads')} aria-label={entry.target.preview.alt[lang]}>
+            <a class="dl-card__thumb" href={pathFor(lang, '/downloads')} aria-label={tr(entry.target.preview.alt, lang)}>
               <img
-                src={entry.target.preview.src}
-                alt={entry.target.preview.alt[lang]}
+                src={entry.target.preview.src.replace('/images/screens/ko/', `/images/screens/${lang}/`)}
+                alt={tr(entry.target.preview.alt, lang)}
                 width={entry.target.preview.width}
                 height={entry.target.preview.height}
-                srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src} ${entry.target.preview.width}w` : undefined}
+                srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src.replace('/images/screens/ko/', `/images/screens/${lang}/`)} ${entry.target.preview.width}w` : undefined}
                 sizes="(max-width: 900px) 100vw, 360px"
                 loading="lazy"
                 decoding="async"
@@ -101,12 +129,12 @@ const copy = ko
                 {entry.target.platform}
               </span>
               <h3>{entry.target.appName}</h3>
-              <p>{entry.target.summary[lang]}</p>
+              <p>{tr(entry.target.summary, lang)}</p>
 
               <ul class="dl-card__editions" aria-label={ko ? '에디션' : 'Editions'}>
                 {entry.editions.map((edition) => (
                   <li data-edition={edition.edition} data-state={edition.state}>
-                    <span class="dl-card__edition-name">{edition.label[lang]}</span>
+                    <span class="dl-card__edition-name">{tr(edition.label, lang)}</span>
                     <span class="dl-card__edition-state">
                       {edition.state === 'ready'
                         ? `v${edition.version}`

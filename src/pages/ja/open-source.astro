@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import OpenSourcePage from '../../components/OpenSourcePage.astro';
+import { getOpenSource } from '../../lib/content/opensource';
+
+const content = getOpenSource('ja');
+---
+
+<Base lang="ja" title="オープンソース" description="TRAY Control Deck は MIT License で公開されています。リポジトリ、サードパーティ表示、セキュリティ報告、コントリビュート案内。">
+  <OpenSourcePage lang="ja" content={content} />
+</Base>
