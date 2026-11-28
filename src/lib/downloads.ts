@@ -4,8 +4,9 @@
  * 원칙(지시서 8장)
  * - 없는 파일로 가는 링크를 만들지 않는다. 바이너리가 GitHub Releases에 아직 없으면
  *   "업로드 대기(Pending release upload)" 상태를 그대로 보여 주고 Releases 페이지만 연결한다.
- * - 사용자가 v1.2.0 릴리스에 아래 파일 이름으로 자산을 올리면, 다음 빌드부터 자동으로
- *   실제 다운로드 버튼으로 바뀐다(코드 수정 불필요). 그 구조를 여기서 한 곳에 모은다.
+ * - 버전을 하드코딩하지 않는다. 가장 높은 버전의 발행 릴리스에서 아래 파일 이름(또는 별칭)을
+ *   찾아 자동으로 연결하므로, v1.3.0 릴리스에 자산을 올리면 다음 빌드부터 코드 수정 없이
+ *   실제 다운로드 버튼이 된다. 자산이 일부만 올라온 릴리스에서는 있는 카드만 활성화된다.
  */
 import { REPO_URL, RELEASES_URL } from './site';
 import type { ReleaseAsset, ReleaseInfo } from './releases';
@@ -23,16 +24,25 @@ export interface DownloadTarget {
   icon: string;
   requirement: { ko: string; en: string };
   size: { ko: string; en: string };
-  preview: { src: string; width: number; height: number; alt: { ko: string; en: string } };
+  preview: {
+    src: string;
+    width: number;
+    height: number;
+    /** 같은 그림의 760px 변형(있으면 srcset 으로 내려받는다). */
+    small?: string;
+    smallWidth?: number;
+    alt: { ko: string; en: string };
+  };
   summary: { ko: string; en: string };
-  steps: { ko: string[]; en: string[] };
 }
 
-/** 릴리스에 이 이름들이 보이면 해당 버전의 배포 준비가 끝난 것으로 본다. */
-export const EXPECTED_RELEASE = {
-  version: '1.2.0',
-  tag: 'v1.2.0',
-  notes: '테마 엔진 v2 · 오리지널 테마 36종',
+/**
+ * 다음 릴리스(준비 중) 표기용. 실제 버전은 GitHub Releases에서 자동으로 읽으므로
+ * 이 값은 "아직 v1.3.0 자산이 없다"는 사실을 화면에 정직하게 적기 위해서만 쓴다.
+ */
+export const NEXT_RELEASE = {
+  version: '1.3.0',
+  tag: 'v1.3.0',
 } as const;
 
 export const DOWNLOAD_TARGETS: DownloadTarget[] = [
@@ -48,7 +58,9 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
     preview: {
       src: '/evidence/studio-home.webp',
       width: 1520,
-      height: 950,
+      height: 900,
+      small: '/evidence/studio-home-760.webp',
+      smallWidth: 760,
       alt: {
         ko: 'Windows Studio 홈 대시보드 미리보기',
         en: 'Preview of the Windows Studio home dashboard',
@@ -57,18 +69,6 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
     summary: {
       ko: '엔진(트레이 상주)·Studio(조작대 편집기)·센서 도우미를 한 번에 설치합니다.',
       en: 'Installs the tray engine, Studio deck editor and the sensor helper in one go.',
-    },
-    steps: {
-      ko: [
-        '설치 파일을 실행하고 SmartScreen이 뜨면 파일 해시를 먼저 비교합니다.',
-        '추가 정보 → 실행을 선택합니다. 백신을 끌 필요는 없습니다.',
-        '엔진과 Studio가 함께 설치되고, Studio에서 QR로 태블릿을 페어링합니다.',
-      ],
-      en: [
-        'Run the installer; if SmartScreen appears, compare the file hash first.',
-        'Choose More info → Run anyway. You do not need to disable your antivirus.',
-        'The engine and Studio install together; pair the tablet with a QR code in Studio.',
-      ],
     },
   },
   {
@@ -83,7 +83,9 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
     preview: {
       src: '/evidence/deck-main.webp',
       width: 2000,
-      height: 1250,
+      height: 1200,
+      small: '/evidence/deck-main-760.webp',
+      smallWidth: 760,
       alt: {
         ko: '태블릿 조작대 메인 화면 미리보기',
         en: 'Preview of the tablet deck main screen',
@@ -92,18 +94,6 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
     summary: {
       ko: '가로 화면 조작대. 5×3 격자, 페이지 스와이프, 대기 화면, 영상 재생.',
       en: 'Landscape deck: 5×3 grid, page swiping, ambient screen and video playback.',
-    },
-    steps: {
-      ko: [
-        'APK를 태블릿으로 옮깁니다(USB·클라우드·메신저).',
-        '파일 앱에서 이 앱에만 "출처를 알 수 없는 앱" 설치를 허용합니다.',
-        '같은 서명 키의 새 버전은 페어링을 유지한 채 덮어쓰기 설치됩니다.',
-      ],
-      en: [
-        'Copy the APK to the tablet (USB, cloud or messenger).',
-        'In the Files app, allow installing unknown apps for this app only.',
-        'New builds signed with the same key update in place and keep pairing.',
-      ],
     },
   },
   {
@@ -117,8 +107,10 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
     size: { ko: '패키지 com.tray.controldeck.phone · 태블릿 앱과 함께 설치', en: 'Package com.tray.controldeck.phone · installs beside the tablet app' },
     preview: {
       src: '/evidence/phone-main.webp',
-      width: 900,
-      height: 1950,
+      width: 824,
+      height: 1830,
+      small: '/evidence/phone-main-760.webp',
+      smallWidth: 760,
       alt: {
         ko: '폰 화면 조작대 미리보기',
         en: 'Preview of the phone deck screen',
@@ -127,18 +119,6 @@ export const DOWNLOAD_TARGETS: DownloadTarget[] = [
     summary: {
       ko: '세로 화면 전용 앱. 타일을 3열로 다시 배치하고 위아래로 스크롤합니다.',
       en: 'Portrait-only app: tiles reflow into three columns and scroll vertically.',
-    },
-    steps: {
-      ko: [
-        '폰에 APK를 설치합니다. 태블릿 앱과 별도 앱으로 함께 설치됩니다.',
-        'Studio에서 폰을 따로 페어링합니다(QR 또는 수동 코드).',
-        '가로로 돌리면 5열로 다시 배치됩니다.',
-      ],
-      en: [
-        'Install the APK on the phone — it sits beside the tablet app.',
-        'Pair the phone separately in Studio (QR or manual code).',
-        'Rotate to landscape and the tiles reflow into five columns.',
-      ],
     },
   },
 ];
@@ -192,9 +172,9 @@ function findAsset(release: ReleaseInfo, target: DownloadTarget): ReleaseAsset |
  * - 릴리스가 없으면 no_release
  */
 export function resolveTargets(releases: ReleaseInfo[] | null): ResolvedTarget[] {
+  // 발행된 릴리스를 버전 내림차순으로 본다(초안은 releases.ts에서 이미 제외).
   const sorted = (releases ?? []).slice().sort((a, b) => compareVersion(b.tag, a.tag));
   const latest = sorted[0] ?? null;
-  const expected = sorted.find((release) => compareVersion(release.tag, EXPECTED_RELEASE.version) >= 0) ?? latest;
 
   return DOWNLOAD_TARGETS.map((target) => {
     for (const release of sorted) {
@@ -213,9 +193,9 @@ export function resolveTargets(releases: ReleaseInfo[] | null): ResolvedTarget[]
     return {
       target,
       state: 'pending' as const,
-      pendingReason: expected ? ('asset_missing' as const) : ('no_release' as const),
+      pendingReason: latest ? ('asset_missing' as const) : ('no_release' as const),
       asset: null,
-      release: expected,
+      release: latest,
       url: RELEASES_URL,
       releaseUrl: RELEASES_URL,
     };

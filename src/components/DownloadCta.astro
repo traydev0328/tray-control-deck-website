@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 import { pathFor, type Lang } from '../lib/i18n';
 import { RELEASES_URL, formatBytes, formatDate } from '../lib/site';
-import { resolveTargets } from '../lib/downloads';
+import { NEXT_RELEASE, resolveTargets } from '../lib/downloads';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -15,6 +15,10 @@ const ko = lang === 'ko';
 const targets = resolveTargets(releases);
 const readyCount = targets.filter((entry) => entry.state === 'ready').length;
 const latest = (releases ?? []).slice().sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0] ?? null;
+const latestLabel = latest ? `v${latest.version}` : `v${NEXT_RELEASE.version}`;
+const pendingText = ko
+  ? `${latestLabel} 릴리스 · 설치 파일 ${readyCount}/3 업로드됨 — 없는 파일 링크는 만들지 않습니다.`
+  : `${latestLabel} release · ${readyCount}/3 installers uploaded — we never link to files that do not exist.`;
 
 const copy = ko
   ? {
@@ -23,7 +27,7 @@ const copy = ko
       lead: 'Windows 11 설치 파일, 태블릿 APK, 폰 APK. 파일은 GitHub Releases에서만 배포하며, 업로드가 끝나면 이 카드의 버튼이 실제 다운로드로 바뀝니다.',
       primary: '다운로드 페이지',
       secondary: '변경 기록',
-      pending: 'v1.2.0 릴리스 바이너리 업로드 대기 중 — 없는 파일 링크는 만들지 않습니다.',
+
       ready: '다운로드 가능',
       pendingChip: '업로드 대기',
       releases: 'GitHub Releases',
@@ -35,7 +39,7 @@ const copy = ko
       lead: 'A Windows 11 installer, a tablet APK and a phone APK. Files ship only through GitHub Releases; once uploaded, these cards turn into real downloads.',
       primary: 'Download page',
       secondary: 'Changelog',
-      pending: 'v1.2.0 release binaries are pending upload — we never link to files that do not exist.',
+
       ready: 'Available',
       pendingChip: 'Pending upload',
       releases: 'GitHub Releases',
@@ -68,7 +72,7 @@ const copy = ko
           <span aria-hidden="true">·</span> {readyCount}/{targets.length}
         </p>
       ) : (
-        <p class="download__pending">{copy.pending}</p>
+        <p class="download__pending">{pendingText}</p>
       )}
     </div>
 
@@ -81,6 +85,8 @@ const copy = ko
               alt={entry.target.preview.alt[lang]}
               width={entry.target.preview.width}
               height={entry.target.preview.height}
+              srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src} ${entry.target.preview.width}w` : undefined}
+              sizes="(max-width: 900px) 100vw, 360px"
               loading="lazy"
               decoding="async"
             />

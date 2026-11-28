@@ -3,6 +3,37 @@
   display: none !important;
 }
 
+/* 토스트 — 복사 완료 같은 짧은 확인. 화면 아래 가운데, 레이아웃을 밀지 않는다. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  max-width: min(92vw, 420px);
+  padding: 11px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  transform: translate3d(-50%, 12px, 0);
+  transition:
+    opacity var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+  pointer-events: none;
+}
+
+.toast.is-on {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+
 /* ============================================================
    TRAY Control Deck — 기본 레이아웃
    ============================================================ */
@@ -132,6 +163,11 @@ button {
 }
 
 .section--hairline {
+  border-top: 1px solid var(--line-soft);
+}
+
+/* 인접한 섹션 사이에만 실선 하나 — 페이지가 길어져도 리듬이 유지된다. */
+main > section + section {
   border-top: 1px solid var(--line-soft);
 }
 

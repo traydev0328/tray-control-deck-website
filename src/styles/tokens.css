@@ -20,7 +20,7 @@
   /* 글자 */
   --text: #f4f5f7;
   --text-2: #a3a6ae;
-  --text-3: #777b85;
+  --text-3: #82868f; /* 8-10px 보조 텍스트도 WCAG AA(4.5:1)를 넘도록 밝기 조정 */
   --text-invert: #08090b;
 
   /* 브랜드 — 화면에는 거의 쓰지 않고 글로우·포커스에만 */
@@ -97,7 +97,7 @@ html[data-theme='light'] {
 
   --text: #0b0c10;
   --text-2: #555963;
-  --text-3: #858a95;
+  --text-3: #6a6f79; /* 라이트 표면에서도 WCAG AA(4.5:1) */
   --text-invert: #ffffff;
 
   --accent: #3d63d8;

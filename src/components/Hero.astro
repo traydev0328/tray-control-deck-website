@@ -2,6 +2,7 @@
 import Icon from './Icon.astro';
 import { pathFor, type Lang } from '../lib/i18n';
 import { formatDate } from '../lib/site';
+import { NEXT_RELEASE, resolveTargets } from '../lib/downloads';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -12,6 +13,20 @@ interface Props {
 const { lang, latestRelease = null } = Astro.props;
 const ko = lang === 'ko';
 
+// 배포 상태는 릴리스 데이터에서 만든다(버전을 문구에 하드코딩하지 않는다).
+const readyCount = latestRelease ? resolveTargets([latestRelease]).filter((entry) => entry.state === 'ready').length : 0;
+const status = latestRelease
+  ? readyCount === 3
+    ? ko
+      ? `v${latestRelease.version} 배포됨 · 설치 파일 3종`
+      : `v${latestRelease.version} released · three installers`
+    : ko
+      ? `v${latestRelease.version} 릴리스 · 설치 파일 ${readyCount}/3 업로드됨`
+      : `v${latestRelease.version} release · ${readyCount}/3 installers uploaded`
+  : ko
+    ? `v${NEXT_RELEASE.version} 준비 중 · 테스트 통과`
+    : `v${NEXT_RELEASE.version} in preparation · tests pass`;
+
 const copy = ko
   ? {
       label: 'TRAY CONTROL DECK',
@@ -21,7 +36,6 @@ const copy = ko
       primary: '다운로드',
       secondary: '문서 보기',
       meta: ['Windows 11 x64', 'Android 10+', 'MIT License', '세 가지 설치 파일'],
-      status: '자동 테스트 통과 · v1.2.0 바이너리 업로드 대기',
       caption: '개발 스튜디오 미리보기 — Chromium에서 모의 데이터로 렌더링한 화면이며 실기기 캡처가 아닙니다.',
     }
   : {
@@ -32,7 +46,6 @@ const copy = ko
       primary: 'Download',
       secondary: 'Read the docs',
       meta: ['Windows 11 x64', 'Android 10+', 'MIT License', 'Three installers'],
-      status: 'Automated tests pass · v1.2.0 binaries pending upload',
       caption: 'Development Studio preview — rendered in Chromium with mock data, not a real-device capture.',
     };
 ---
@@ -63,7 +76,7 @@ const copy = ko
 
     <ul class="hero__meta" aria-label={ko ? '제품 정보' : 'Product facts'}>
       {copy.meta.map((item) => <li>{item}</li>)}
-      <li class="hero__meta-status">{copy.status}</li>
+      <li class="hero__meta-status">{status}</li>
     </ul>
 
     {latestRelease && (
@@ -111,6 +124,50 @@ const copy = ko
 
   .hero__eyebrow {
     margin-bottom: 26px;
+    /* 오로라 글로우 위에서도 12px 라벨이 4.5:1 을 넘도록 한 단계 밝게 */
+    color: var(--text-2);
+  }
+
+  /* 제목(LCP)은 즉시 그리고, 주변 요소만 짧게 감속 등장한다. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__eyebrow,
+    .hero__lead,
+    .hero__actions,
+    .hero__meta,
+    .hero__release {
+      animation: hero-in 640ms var(--ease) both;
+    }
+
+    .hero__eyebrow {
+      animation-delay: 40ms;
+    }
+
+    .hero__lead {
+      animation-delay: 90ms;
+    }
+
+    .hero__actions {
+      animation-delay: 150ms;
+    }
+
+    .hero__meta {
+      animation-delay: 210ms;
+    }
+
+    .hero__release {
+      animation-delay: 250ms;
+    }
+  }
+
+  @keyframes hero-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .hero__title {
@@ -181,13 +238,18 @@ const copy = ko
   }
 
   @media (max-width: 560px) {
+    /* 줄바꿈될 때 구분 점이 줄 첫머리에 남지 않도록 간격으로만 나눈다. */
+    .hero__meta {
+      gap: 4px 14px;
+    }
+
+    .hero__meta li + li::before {
+      display: none;
+    }
+
     .hero__meta-status {
       flex-basis: 100%;
       margin-top: 4px;
-    }
-
-    .hero__meta-status::before {
-      display: none;
     }
   }
 </style>

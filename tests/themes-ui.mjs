@@ -10,6 +10,8 @@
  *  · 보이는 카드만 캔버스를 켜고, 동시 실행 수가 상한을 넘지 않는다
  *  · 검색·출처·이펙트·정렬 필터가 실제로 카드를 줄인다
  *  · 미리보기 모달에서 themefx 캔버스가 뜬다
+ *  · 태그 칩 필터가 줄이고/풀며, 모달의 테마 링크 복사가 토스트와 클립보드에 닿는다
+ *  · ?theme=<id> 딥링크가 같은 테마 미리보기를 연다
  *  · 업로드 모달의 '직접 만들기' 미리보기가 동작한다
  *  · 데스크톱/모바일 스크린샷 저장
  */
@@ -35,7 +37,12 @@ for (const viewport of [
   { name: 'desktop', width: 1440, height: 1000 },
   { name: 'mobile', width: 390, height: 844 },
 ]) {
-  const context = await browser.newContext({ viewport, colorScheme: 'dark', locale: 'ko-KR' });
+  const context = await browser.newContext({
+    viewport,
+    colorScheme: 'dark',
+    locale: 'ko-KR',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
   const page = await context.newPage();
   watch(page, viewport.name);
 
@@ -108,6 +115,25 @@ for (const viewport of [
   console.log(`[${viewport.name}] first by name: ${firstName}`);
   await page.selectOption('[data-sort]', 'new');
 
+  // 태그 칩 — 누르면 줄고, 다시 누르면 풀린다
+  await page.selectOption('[data-filter-source]', 'all');
+  const chipCount = await page.locator('[data-chip]').count();
+  console.log(`[${viewport.name}] tag chips: ${chipCount}`);
+  if (chipCount < 5) issues.push(`${viewport.name}: expected tag chips, got ${chipCount}`);
+  const chip = page.locator('[data-chip]').nth(1);
+  await chip.click();
+  await page.waitForTimeout(400);
+  const chipFiltered = await page.locator('[data-theme-card]:visible').count();
+  const chipPressed = await chip.getAttribute('aria-pressed');
+  console.log(`[${viewport.name}] chip filter: ${chipFiltered} visible, pressed=${chipPressed}`);
+  if (chipFiltered === 0 || chipFiltered >= total) issues.push(`${viewport.name}: tag chip filter ineffective (${chipFiltered})`);
+  if (chipPressed !== 'true') issues.push(`${viewport.name}: tag chip aria-pressed not set`);
+  await chip.click();
+  await page.waitForTimeout(400);
+  const chipCleared = await page.locator('[data-theme-card]:visible').count();
+  console.log(`[${viewport.name}] chip cleared: ${chipCleared} visible`);
+  if (chipCleared !== total) issues.push(`${viewport.name}: clearing tag chip did not restore cards (${chipCleared}/${total})`);
+
   // 미리보기 모달
   await page.locator('[data-theme-card]:visible [data-action="preview"]').first().click();
   await page.waitForTimeout(900);
@@ -116,9 +142,30 @@ for (const viewport of [
   console.log(`[${viewport.name}] preview open: ${dialogOpen}, canvas: ${modalCanvas}`);
   if (!dialogOpen) issues.push(`${viewport.name}: preview dialog did not open`);
   if (!modalCanvas) issues.push(`${viewport.name}: preview dialog has no themefx canvas`);
+
+  // 모달의 테마 링크 복사 → 토스트 + 클립보드
+  await page.locator('#theme-preview [data-copy-link]').click();
+  await page.waitForTimeout(350);
+  const toastText = (await page.locator('[data-toast]').textContent()) ?? '';
+  const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+  console.log(`[${viewport.name}] copy link toast: ${toastText.trim()} / clip has theme=: ${clip.includes('theme=')}`);
+  if (!toastText.includes('복사')) issues.push(`${viewport.name}: copy-link toast missing`);
+  if (!clip.includes('theme=')) issues.push(`${viewport.name}: theme link not on clipboard`);
+
   await page.screenshot({ path: path.join(OUT, `${viewport.name}-preview.png`), fullPage: false });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
+
+  // 딥링크 ?theme=<id> 는 같은 테마를 바로 연다
+  const deepId = await page.locator('[data-theme-card]').first().getAttribute('data-id');
+  await page.goto(`${BASE}/themes?theme=${encodeURIComponent(deepId ?? '')}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+  const deepOpen = await page.locator('#theme-preview[open]').count();
+  const deepName = await page.locator('#theme-preview [data-preview-name]').textContent();
+  console.log(`[${viewport.name}] deep link open: ${deepOpen}, name: ${deepName}`);
+  if (!deepOpen) issues.push(`${viewport.name}: ?theme= deep link did not open the preview`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
 
   await page.screenshot({ path: path.join(OUT, `${viewport.name}-store.png`), fullPage: false });
 

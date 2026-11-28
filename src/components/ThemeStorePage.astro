@@ -42,6 +42,19 @@ const effects = Array.from(
   new Set(builtin.map((theme) => String(theme.fx?.background ?? 'none'))),
 ).sort((a, b) => EFFECT_ORDER.indexOf(a) - EFFECT_ORDER.indexOf(b));
 
+/** 자주 쓰는 태그를 칩으로 먼저 보여 준다(많이 쓰인 순, 동률은 이름순). */
+const tagCounts = new Map<string, number>();
+for (const theme of builtin) {
+  for (const tag of theme.tags ?? []) {
+    if (typeof tag !== 'string' || !tag.trim()) continue;
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+const topTags = [...tagCounts.entries()]
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+  .slice(0, 10)
+  .map(([tag]) => tag);
+
 /** 미리보기에 필요한 부분만 카드에 싣는다. */
 function previewTheme(theme: ThemeDef) {
   return JSON.stringify({
@@ -179,6 +192,18 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
         </div>
       </div>
 
+      <div class="chips" data-chips aria-label={copy.tags}>
+        <span class="chips__label">{copy.tags}</span>
+        <button class="chip is-active" type="button" data-chip="" aria-pressed="true">
+          {copy.tagsAll}
+        </button>
+        {topTags.map((tag) => (
+          <button class="chip" type="button" data-chip={tag} aria-pressed="false">
+            {tagLabel(tag, lang)}
+          </button>
+        ))}
+      </div>
+
       <p class="count" aria-live="polite">
         <strong data-count>{builtin.length}</strong> <span data-count-label>{copy.results}</span>
         <span class="count__load" data-loading hidden>{copy.loading}</span>
@@ -293,13 +318,27 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       </div>
 
       <footer class="modal__foot">
-        <a class="btn btn--primary btn--sm" data-download-pack download>
+        <a
+          class="btn btn--primary btn--sm"
+          data-download-pack
+          href={`/api/themes/${builtin[0]?.themeId ?? 'classic'}/download`}
+          download
+        >
           <Icon name="download" class="btn__icon" />
           {copy.downloadPack}
         </a>
-        <a class="btn btn--ghost btn--sm" data-download-json download>
+        <a
+          class="btn btn--ghost btn--sm"
+          data-download-json
+          href={`/api/themes/${builtin[0]?.themeId ?? 'classic'}/download?format=json`}
+          download
+        >
           {copy.downloadJson}
         </a>
+        <button class="btn btn--ghost btn--sm" type="button" data-copy-link>
+          <Icon name="copy" class="btn__icon" />
+          {copy.copyLink}
+        </button>
         <button class="btn btn--ghost btn--sm" type="button" data-close>{copy.close}</button>
       </footer>
     </div>
@@ -678,6 +717,59 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
 
   .toolbar__reset:hover {
     color: var(--text);
+  }
+
+  /* ── 태그 칩 — 한 번에 한 태그, 다시 누르면 해제 ── */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .chips__label {
+    margin-right: 2px;
+    color: var(--text-3);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .chip {
+    padding: 6px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-size: 0.74rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    transition:
+      color var(--dur-1) var(--ease),
+      border-color var(--dur-1) var(--ease),
+      background var(--dur-1) var(--ease),
+      transform var(--dur-1) var(--ease);
+  }
+
+  .chip:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .chip:active {
+    transform: scale(0.97);
+  }
+
+  .chip.is-active {
+    border-color: transparent;
+    background: var(--text);
+    color: var(--text-invert);
+    font-weight: 600;
+  }
+
+  .chip.is-active:hover {
+    color: var(--text-invert);
   }
 
   .count {
@@ -1163,6 +1255,7 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
   }
 
   .drop {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1172,18 +1265,39 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
     border-radius: var(--r-md);
     background: var(--surface);
     text-align: center;
-    transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+    transition:
+      border-color var(--dur-1) var(--ease),
+      background var(--dur-1) var(--ease),
+      box-shadow var(--dur-1) var(--ease),
+      transform var(--dur-1) var(--ease);
   }
 
   .drop.is-over {
     border-color: var(--accent);
+    border-style: solid;
     background: var(--accent-soft);
+    box-shadow:
+      0 0 0 4px var(--accent-soft),
+      0 28px 70px -48px var(--accent);
+    transform: translateY(-1px);
   }
 
   .drop__icon {
     width: 26px;
     height: 26px;
     color: var(--text-3);
+    transition:
+      color var(--dur-1) var(--ease),
+      transform var(--dur-2) var(--ease);
+  }
+
+  .drop.is-over .drop__icon {
+    color: var(--accent);
+    transform: translateY(-3px) scale(1.08);
+  }
+
+  .drop.is-over .drop__title {
+    color: var(--text);
   }
 
   .drop__title {
@@ -1453,6 +1567,7 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
 
 <script>
   import { createFx, applyTheme } from '../generated/themefx.js';
+  import { copyText, toast } from '../scripts/toast.ts';
 
   type Dict = Record<string, unknown>;
   type Entry = {
@@ -1485,6 +1600,7 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
     const loadingEl = root.querySelector<HTMLElement>('[data-loading]');
     const offlineEl = root.querySelector<HTMLElement>('[data-offline]');
     const emptyEl = root.querySelector<HTMLElement>('[data-empty]');
+    const chips = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-chip]'));
     const communityStat = root.querySelector<HTMLElement>('[data-stat-value="community"]');
     const uploadDialog = root.querySelector<HTMLDialogElement>('#theme-upload');
     const previewDialog = root.querySelector<HTMLDialogElement>('#theme-preview');
@@ -1682,6 +1798,7 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
 
     /* ── filtering ── */
     const normalize = (value: string) => value.normalize('NFC').toLowerCase();
+    let activeTag = '';
 
     function currentFilters() {
       return {
@@ -1689,12 +1806,14 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
         source: sourceFilter?.value ?? 'all',
         effect: effectFilter?.value ?? 'all',
         sort: sortSelect?.value ?? 'new',
+        tag: activeTag,
       };
     }
 
     function matches(entry: Entry, filters: ReturnType<typeof currentFilters>) {
       if (filters.source !== 'all' && entry.source !== filters.source) return false;
       if (filters.effect !== 'all' && entry.effect !== filters.effect) return false;
+      if (filters.tag && !entry.tags.includes(filters.tag)) return false;
       if (!filters.query) return true;
       const haystack = normalize([entry.name, entry.author, entry.id, entry.description, ...entry.tags].join(' '));
       return filters.query.split(/\s+/).every((token) => haystack.includes(token));
@@ -1711,6 +1830,8 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       else url.searchParams.delete('effect');
       if (filters.sort !== 'new') url.searchParams.set('sort', filters.sort);
       else url.searchParams.delete('sort');
+      if (filters.tag) url.searchParams.set('tag', filters.tag);
+      else url.searchParams.delete('tag');
       window.history.replaceState(null, '', url);
     }
 
@@ -1751,6 +1872,11 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       if (countEl) countEl.textContent = String(visible.length);
       if (emptyEl) emptyEl.hidden = visible.length !== 0;
       if (clearSearch) clearSearch.hidden = !(search?.value ?? '').length;
+      for (const chip of chips) {
+        const on = (chip.dataset.chip ?? '') === activeTag;
+        chip.classList.toggle('is-active', on);
+        chip.setAttribute('aria-pressed', String(on));
+      }
       syncUrl();
     }
 
@@ -1777,8 +1903,18 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       if (sourceFilter) sourceFilter.value = 'all';
       if (effectFilter) effectFilter.value = 'all';
       if (sortSelect) sortSelect.value = 'new';
+      activeTag = '';
       applyFilters();
     });
+
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const tag = chip.dataset.chip ?? '';
+        // 같은 칩을 다시 누르면 해제한다.
+        activeTag = activeTag === tag ? '' : tag;
+        applyFilters();
+      });
+    }
 
     // URL 필터 복원
     {
@@ -1787,6 +1923,8 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       if (sourceFilter && params.get('source')) sourceFilter.value = params.get('source') ?? 'all';
       if (effectFilter && params.get('effect')) effectFilter.value = params.get('effect') ?? 'all';
       if (sortSelect && params.get('sort')) sortSelect.value = params.get('sort') ?? 'new';
+      const tagParam = params.get('tag');
+      if (tagParam && chips.some((chip) => chip.dataset.chip === tagParam)) activeTag = tagParam;
     }
 
     /* ── community themes ── */
@@ -1837,6 +1975,8 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
         }
         if (communityStat && !payload.counts) communityStat.textContent = String(added);
         applyFilters();
+        // ?theme=<community id> 딥링크는 커뮤니티 목록이 붙은 뒤에 열린다.
+        if (!previewDialog?.open) openDeepLinkedTheme();
       } catch (error) {
         console.warn('[themes] community fetch failed', error);
         if (offlineEl) offlineEl.hidden = false;
@@ -1858,6 +1998,7 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
     /* ── preview modal ── */
     const previewStage = root.querySelector<HTMLElement>('[data-preview-stage]');
     let previewFx: { destroy(): void; setTheme(t: Dict): void } | null = null;
+    let previewEntry: Entry | null = null;
 
     function fillFacts(entry: Entry) {
       const facts = root.querySelector<HTMLElement>('[data-preview-facts]');
@@ -1914,6 +2055,7 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
 
     function openPreview(entry: Entry) {
       if (!previewDialog || !previewStage) return;
+      previewEntry = entry;
       const title = root.querySelector<HTMLElement>('[data-preview-name]');
       if (title) title.textContent = entry.name;
       const source = root.querySelector<HTMLElement>('[data-preview-source]');
@@ -2229,19 +2371,25 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       if (file) readFile(file);
     });
 
+    // 자식 요소로 드래그가 오갈 때 깜박이지 않도록 깊이를 센다.
+    let dragDepth = 0;
     ['dragenter', 'dragover'].forEach((type) => {
       drop?.addEventListener(type, (event) => {
         event.preventDefault();
+        if (type === 'dragenter') dragDepth += 1;
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
         drop.classList.add('is-over');
       });
     });
-    ['dragleave', 'drop'].forEach((type) => {
-      drop?.addEventListener(type, (event) => {
-        event.preventDefault();
-        drop.classList.remove('is-over');
-      });
+    drop?.addEventListener('dragleave', (event) => {
+      event.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) drop.classList.remove('is-over');
     });
     drop?.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dragDepth = 0;
+      drop.classList.remove('is-over');
       const file = (event as DragEvent).dataTransfer?.files?.[0];
       if (file) readFile(file);
     });
@@ -2375,6 +2523,17 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
       if (event.target === previewDialog) closePreview();
     });
 
+    /* ── 테마 링크 복사 (?theme=<id>) ── */
+    const copyLinkButton = root.querySelector<HTMLButtonElement>('[data-copy-link]');
+    copyLinkButton?.addEventListener('click', async () => {
+      if (!previewEntry) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('theme', previewEntry.id);
+      const ok = await copyText(url.toString());
+      const message = ok ? String(copy.linkCopied ?? '') : String(copy.linkFailed ?? '');
+      if (message) toast(message);
+    });
+
     uploadDialog?.addEventListener('close', () => {
       buildFx?.destroy();
       buildFx = null;
@@ -2382,13 +2541,16 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
     });
 
     /* ── deep link: ?theme=<id> ── */
-    {
+    function openDeepLinkedTheme(): boolean {
       const deepLink = new URLSearchParams(window.location.search).get('theme');
-      if (deepLink) {
-        const entry = entries.find((item) => item.id === deepLink);
-        if (entry) openPreview(entry);
-      }
+      if (!deepLink) return false;
+      const entry = entries.find((item) => item.id === deepLink);
+      if (!entry) return false;
+      openPreview(entry);
+      return true;
     }
+
+    openDeepLinkedTheme();
 
     applyFilters();
     startCommunity();

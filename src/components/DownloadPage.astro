@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
-import { DOWNLOAD_TARGETS, EXPECTED_RELEASE, releaseComplete, resolveTargets } from '../lib/downloads';
+import { DOWNLOAD_TARGETS, NEXT_RELEASE, releaseComplete, resolveTargets } from '../lib/downloads';
 import type { Lang } from '../lib/i18n';
 import type { ReleaseInfo } from '../lib/releases';
 
@@ -14,13 +14,14 @@ const { lang, releases = null } = Astro.props;
 const ko = lang === 'ko';
 const resolved = resolveTargets(releases);
 const ready = resolved.filter((entry) => entry.state === 'ready');
-const anyReady = ready.length > 0;
+const readyCount = ready.length;
 
-/** 가장 높은 버전 릴리스(없으면 null). 자산이 일부만 올라온 경우 상태 표시에 쓴다. */
+/** 가장 최근에 발행된 릴리스(없으면 null). 버전 표기·상태 문구는 이 값에서 만든다. */
 const latest = (releases ?? []).slice().sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0] ?? null;
 const complete = releaseComplete(latest);
+const latestLabel = latest ? `v${latest.version}` : `v${NEXT_RELEASE.version}`;
 
-/** v1.1.0 빌드 로그에 기록된 실제 SHA-256 — 참고용 기록이며 배포 파일은 아직 없습니다. */
+/** v1.1.0 빌드 로그에 기록된 실제 SHA-256 — 기록용이며 현재 배포 파일과는 무관합니다. */
 const archived = [
   { name: 'TRAY_Control_Deck_Setup.exe', sha: '4cea36dbb349d72bdf22f0edbb553ff00fa9d7ff075fb681325d14ead3f61859' },
   { name: 'TRAY_Control_Deck.apk', sha: '5f57a56e95586d88e0b6cff2d03912ef9c3612fac2f263ddcf54ca1b1809b838' },
@@ -30,30 +31,56 @@ const copy = ko
   ? {
       title: '다운로드',
       eyebrow: '세 가지 설치 파일',
-      lead: 'Windows 11 설치 파일, 태블릿 APK, 폰 APK. 파일은 GitHub Releases에서만 배포하며, 업로드가 끝나면 이 페이지의 버튼이 그대로 활성화됩니다.',
-      pendingTitle: 'v1.2.0 릴리스 바이너리 업로드 대기 중',
-      pendingLead:
-        'v1.2.0 소스는 공개되어 있지만 설치 파일(.exe)과 APK는 아직 빌드되어 GitHub Releases에 올라가지 않았습니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.',
-      pendingBody:
-        'GitHub Releases에 아래 이름으로 파일이 게시되면, 다음 빌드부터 각 카드의 버튼이 실제 다운로드로 바뀝니다.',
-      pendingChip: '업로드 대기',
+      lead: 'Windows 설치 파일, 태블릿 APK, 폰 APK. 파일은 GitHub Releases에서만 배포하며, 새 릴리스에 자산이 게시되면 이 페이지가 코드 수정 없이 최신 버전을 연결합니다.',
+      completeTitle: `${latestLabel} · 세 파일 모두 준비됨`,
+      partialTitle: `${latestLabel} · 설치 파일 ${readyCount}/3 업로드됨`,
+      noReleaseTitle: `${latestLabel} 릴리스 준비 중`,
+      completeLead: '세 파일이 모두 릴리스에 있습니다. 내려받기 전에 카드의 SHA-256을 복사해 파일과 대조하세요.',
+      partialLead:
+        '이 릴리스에 설치 파일이 아직 올라오지 않았습니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.',
+      noReleaseLead: '아직 공개 릴리스가 없습니다. 첫 릴리스가 게시되면 이 페이지가 자동으로 연결됩니다.',
+      pendingBody: 'GitHub Releases에 아래 이름으로 파일을 게시하면 다음 빌드부터 각 카드의 버튼이 실제 다운로드로 바뀝니다.',
       readyChip: '다운로드 가능',
+      pendingChip: '업로드 대기',
       releasesLink: 'GitHub Releases 열기',
       download: '내려받기',
       expected: '릴리스 자산 이름',
       requirement: '요구 사항',
       detail: '구성',
-      installHeading: '설치 순서',
-      steps: '설치 단계',
-      verifyHeading: '해시 확인',
-      verifyBody: '릴리스 페이지의 값과 내 컴퓨터에서 계산한 값이 같으면 같은 파일입니다.',
+      installHeading: '설치 3단계',
+      installLead: '한 번만 하면 끝입니다. 파일 해시는 각 카드에서 바로 복사할 수 있습니다.',
+      installSteps: [
+        {
+          tag: 'PC · SmartScreen',
+          title: '설치 파일 실행',
+          body: 'TRAY_Control_Deck_Setup.exe를 실행합니다. SmartScreen 경고가 뜨면 [추가 정보] → [실행]을 고릅니다. 백신을 끌 필요는 없습니다.',
+        },
+        {
+          tag: 'Android · APK 허용',
+          title: 'APK 설치',
+          body: 'APK를 기기로 옮긴 뒤 파일 앱에서 이 앱에만 “출처를 알 수 없는 앱” 설치를 허용합니다. 같은 서명 키의 새 버전은 덮어쓰기로 업데이트됩니다.',
+        },
+        {
+          tag: 'LAN · QR 페어링',
+          title: '같은 Wi-Fi에서 연결',
+          body: 'PC와 기기를 같은 네트워크에 두고 Studio의 QR을 스캔합니다. PC에서 한 번 승인하면 인증서 지문이 고정되고, 그 뒤로는 서버 없이 직접 연결됩니다.',
+        },
+      ],
+      verifyHeading: '파일 해시 확인',
+      verifyBody: '카드의 SHA-256 복사 버튼으로 값을 복사해 아래 명령의 결과와 비교하세요. 값이 같으면 같은 파일입니다.',
       verifyWin: 'Get-FileHash .\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
       verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk',
-      archiveHeading: 'v1.1.0 빌드 체크섬 (기록)',
+      copyHash: 'SHA-256 복사',
+      copied: '복사됨',
+      noHash: '릴리스에 해시가 아직 없습니다',
+      toastCopied: 'SHA-256을 복사했습니다.',
+      toastFailed: '복사하지 못했습니다. 해시를 직접 선택해 복사하세요.',
+      archiveHeading: '이전 빌드 체크섬 (기록)',
       archiveNote:
-        '아래 값은 v1.1.0 빌드 로그에 기록된 실제 해시입니다. v1.2.0 파일은 아직 없으므로 현재 내려받을 수 있는 파일과는 관계가 없습니다.',
+        '아래 값은 v1.1.0 빌드 로그에 기록된 실제 해시입니다. 현재 내려받는 파일과는 관계가 없으므로, 배포된 파일은 카드의 SHA-256으로 확인하세요.',
       version: '버전',
       published: '게시',
+      files: '파일',
       sourceHeading: '소스에서 직접 빌드하기',
       sourceBody: '바이너리를 기다리지 않고 직접 빌드하려면 저장소의 문서를 따르세요. Windows는 .NET 10 SDK, Android는 JDK 17과 Android SDK가 필요합니다.',
       sourceLink: '빌드 문서 보기',
@@ -62,228 +89,315 @@ const copy = ko
   : {
       title: 'Download',
       eyebrow: 'Three installers',
-      lead: 'A Windows 11 installer, a tablet APK and a phone APK. Files are published only on GitHub Releases — once they are uploaded, the buttons on this page become live.',
-      pendingTitle: 'v1.2.0 release binaries are pending upload',
-      pendingLead:
-        'The v1.2.0 source is public, but the .exe and APK files have not been built and uploaded to GitHub Releases yet. We do not invent download buttons for files that do not exist.',
-      pendingBody:
-        'When files with the names below are published on GitHub Releases, the next build turns every card into a real download.',
-      pendingChip: 'Pending upload',
+      lead: 'A Windows installer, a tablet APK and a phone APK. Files are published only on GitHub Releases — when a new release carries them, this page links the newest version with no code change.',
+      completeTitle: `${latestLabel} · all three files ready`,
+      partialTitle: `${latestLabel} · ${readyCount}/3 installers uploaded`,
+      noReleaseTitle: `${latestLabel} release in preparation`,
+      completeLead: "All three files are on the release. Copy each card's SHA-256 and compare it before installing.",
+      partialLead: 'This release does not carry the installers yet. We never build a download button for a file that does not exist.',
+      noReleaseLead: 'No public release yet. The page connects automatically once the first one is published.',
+      pendingBody: 'Publish files with the names below on GitHub Releases and the next build turns every card into a real download.',
       readyChip: 'Available',
+      pendingChip: 'Pending upload',
       releasesLink: 'Open GitHub Releases',
       download: 'Download',
       expected: 'Expected asset name',
       requirement: 'Requirements',
       detail: 'Build',
-      installHeading: 'Install steps',
-      steps: 'Steps',
+      installHeading: 'Three install steps',
+      installLead: "You do this once. Copy each file's hash straight from its card.",
+      installSteps: [
+        {
+          tag: 'PC · SmartScreen',
+          title: 'Run the installer',
+          body: 'Run TRAY_Control_Deck_Setup.exe. If SmartScreen appears, choose More info → Run anyway. You never need to disable your antivirus.',
+        },
+        {
+          tag: 'Android · Allow APK',
+          title: 'Install the APK',
+          body: 'Copy the APK to the device, then allow “install unknown apps” for the file manager only. New builds signed with the same key update in place.',
+        },
+        {
+          tag: 'LAN · QR pairing',
+          title: 'Join the same Wi-Fi',
+          body: 'Keep the PC and device on the same network, scan the QR in Studio, and approve once on the PC. The certificate fingerprint is pinned and no server sits in between.',
+        },
+      ],
       verifyHeading: 'Verify the hash',
-      verifyBody: 'If the value on the release page matches the value computed on your computer, it is the same file.',
+      verifyBody: 'Copy the SHA-256 from a card and compare it with the command below. Matching values mean the same file.',
       verifyWin: 'Get-FileHash .\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
       verifyApk: 'sha256sum TRAY_Control_Deck_Tablet.apk',
-      archiveHeading: 'v1.1.0 build checksums (record)',
+      copyHash: 'Copy SHA-256',
+      copied: 'Copied',
+      noHash: 'No hash on the release yet',
+      toastCopied: 'SHA-256 copied.',
+      toastFailed: 'Could not copy. Select the hash and copy it manually.',
+      archiveHeading: 'Earlier build checksums (record)',
       archiveNote:
-        'These are real hashes recorded in the v1.1.0 build log. No v1.2.0 files exist yet, so they do not apply to anything you can download today.',
+        "These are real hashes from the v1.1.0 build log. They do not apply to the files you download today — check each card's SHA-256 instead.",
       version: 'Version',
       published: 'Published',
+      files: 'Files',
       sourceHeading: 'Build it yourself',
       sourceBody: 'To build instead of waiting: Windows needs the .NET 10 SDK, Android needs JDK 17 and the Android SDK. Follow the documents in the repository.',
       sourceLink: 'Read the build docs',
       allTargets: 'All three targets',
     };
+
+const headline = complete ? copy.completeTitle : latest ? copy.partialTitle : copy.noReleaseTitle;
+const stateLead = complete ? copy.completeLead : latest ? copy.partialLead : copy.noReleaseLead;
 ---
 
-<div class="page-head">
-  <div class="container">
-    <nav class="breadcrumbs" aria-label={ko ? '위치' : 'Breadcrumb'}>
-      <a href={ko ? '/' : '/en/'}>{ko ? '홈' : 'Home'}</a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">{copy.title}</span>
-    </nav>
-    <p class="eyebrow">{copy.eyebrow}</p>
-    <h1>{copy.title}</h1>
-    <p class="lead">{copy.lead}</p>
+<div
+  class="download-page"
+  data-copy-root
+  data-toast-copied={copy.toastCopied}
+  data-toast-failed={copy.toastFailed}
+>
+  <div class="page-head">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label={ko ? '위치' : 'Breadcrumb'}>
+        <a href={ko ? '/' : '/en/'}>{ko ? '홈' : 'Home'}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{copy.title}</span>
+      </nav>
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h1>{copy.title}</h1>
+      <p class="lead">{copy.lead}</p>
 
-    <ul class="head-facts" aria-label={copy.allTargets}>
-      {DOWNLOAD_TARGETS.map((target) => (
-        <li>
-          <Icon name={target.icon} />
-          <span>{target.appName}</span>
-        </li>
-      ))}
-    </ul>
-  </div>
-</div>
-
-<section class="section section--tight">
-  <div class="container">
-    <div class:list={['release-state', anyReady && complete ? 'is-ready' : 'is-pending']} data-release-state={complete ? 'ready' : 'pending'}>
-      <div class="release-state__main">
-        <span class="release-state__badge">
-          <span class="release-state__dot" aria-hidden="true"></span>
-          {complete ? copy.readyChip : copy.pendingChip}
-        </span>
-        <h2>{latest && complete ? `v${latest.version}` : copy.pendingTitle}</h2>
-        <p class="release-state__lead">{complete ? (ko ? '세 파일이 모두 릴리스에 있습니다.' : 'All three files are on the release.') : copy.pendingLead}</p>
-        {!complete && <p class="release-state__body">{copy.pendingBody}</p>}
-        <div class="release-state__meta">
-          <span>{copy.version} <strong>{latest ? `v${latest.version}` : `v${EXPECTED_RELEASE.version}`}</strong></span>
-          {latest && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{copy.published} {formatDate(latest.publishedAt, lang)}</span>
-            </>
-          )}
-        </div>
-        <a class="btn btn--ghost btn--sm" href={RELEASES_URL} rel="noopener">
-          {copy.releasesLink}
-          <Icon name="arrowRight" class="btn__icon" />
-        </a>
-      </div>
-
-      <div class="release-state__assets" aria-hidden="true">
+      <ul class="head-facts" aria-label={copy.allTargets}>
         {DOWNLOAD_TARGETS.map((target) => (
-          <div class="asset-row">
+          <li>
             <Icon name={target.icon} />
-            <code>{target.filename}</code>
-            <span class="asset-row__state">
-              {resolved.find((entry) => entry.target.id === target.id)?.state === 'ready' ? copy.readyChip : copy.pendingChip}
-            </span>
-          </div>
+            <span>{target.appName}</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
+  </div>
 
-    <div class="targets">
-      {resolved.map((entry, index) => (
-        <article
-          class="target"
-          data-state={entry.state}
-          style={`--reveal-delay:${index * 90}ms`}
-        >
-          <a class="target__preview" href={entry.target.preview.src}>
-            <img
-              src={entry.target.preview.src}
-              alt={entry.target.preview.alt[lang]}
-              width={entry.target.preview.width}
-              height={entry.target.preview.height}
-              loading={index === 0 ? 'eager' : 'lazy'}
-              decoding="async"
-            />
-            <span class="target__platform">
-              <Icon name={entry.target.platform === 'Windows' ? 'windows' : 'android'} />
-              {entry.target.platform}
-            </span>
+  <section class="section section--tight">
+    <div class="container">
+      <div class:list={['release-state', complete ? 'is-ready' : 'is-pending']} data-release-state={complete ? 'ready' : 'partial'}>
+        <div class="release-state__main">
+          <span class="release-state__badge">
+            <span class="release-state__dot" aria-hidden="true"></span>
+            {complete ? copy.readyChip : copy.pendingChip}
+          </span>
+          <h2>{headline}</h2>
+          <p class="release-state__lead">{stateLead}</p>
+          {!complete && <p class="release-state__body">{copy.pendingBody}</p>}
+          <div class="release-state__meta">
+            <span>{copy.version} <strong>{latestLabel}</strong></span>
+            {latest && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{copy.published} {formatDate(latest.publishedAt, lang)}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span>{copy.files} <strong>{readyCount}/3</strong></span>
+          </div>
+          <a class="btn btn--ghost btn--sm" href={RELEASES_URL} rel="noopener">
+            {copy.releasesLink}
+            <Icon name="arrowRight" class="btn__icon" />
           </a>
+        </div>
 
-          <div class="target__body">
-            <div class="target__head">
-              <h2>{entry.target.appName}</h2>
-              <span class="target__chip" data-state={entry.state}>
-                {entry.state === 'ready' ? copy.readyChip : copy.pendingChip}
+        <div class="release-state__assets" aria-hidden="true">
+          {DOWNLOAD_TARGETS.map((target) => (
+            <div class="asset-row">
+              <Icon name={target.icon} />
+              <code>{target.filename}</code>
+              <span class="asset-row__state">
+                {resolved.find((entry) => entry.target.id === target.id)?.state === 'ready' ? copy.readyChip : copy.pendingChip}
               </span>
             </div>
-            <p class="target__summary">{entry.target.summary[lang]}</p>
+          ))}
+        </div>
+      </div>
 
-            <dl class="target__specs">
-              <div>
-                <dt>{copy.requirement}</dt>
-                <dd>{entry.target.requirement[lang]}</dd>
-              </div>
-              <div>
-                <dt>{copy.detail}</dt>
-                <dd>
-                  {entry.target.size[lang]}
-                  {entry.asset && <span class="target__size"> · {formatBytes(entry.asset.size)}</span>}
-                </dd>
-              </div>
-              <div>
-                <dt>{copy.expected}</dt>
-                <dd><code>{entry.asset?.name ?? entry.target.filename}</code></dd>
-              </div>
-            </dl>
+      <div class="targets">
+        {resolved.map((entry, index) => (
+          <article class="target" data-state={entry.state} style={`--reveal-delay:${index * 90}ms`}>
+            <a
+              class:list={['target__preview', entry.target.id === 'phone' && 'target__preview--portrait']}
+              href={entry.target.preview.src}
+            >
+              <img
+                src={entry.target.preview.src}
+                alt={entry.target.preview.alt[lang]}
+                width={entry.target.preview.width}
+                height={entry.target.preview.height}
+                srcset={entry.target.preview.small ? `${entry.target.preview.small} ${entry.target.preview.smallWidth ?? 760}w, ${entry.target.preview.src} ${entry.target.preview.width}w` : undefined}
+                sizes={entry.target.id === 'phone' ? '(max-width: 900px) 90vw, 300px' : '(max-width: 900px) 100vw, 560px'}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchpriority={index === 0 ? 'high' : undefined}
+                decoding="async"
+              />
+              <span class="target__platform">
+                <Icon name={entry.target.platform === 'Windows' ? 'windows' : 'android'} />
+                {entry.target.platform}
+              </span>
+            </a>
 
-            <div class="target__actions">
-              {entry.state === 'ready' ? (
-                <a class="btn btn--primary btn--sm" href={entry.url} rel="noopener">
-                  <Icon name="download" class="btn__icon" />
-                  {copy.download}
-                  {entry.asset && <span class="btn__meta">{formatBytes(entry.asset.size)}</span>}
-                </a>
-              ) : (
-                <span class="btn btn--ghost btn--sm is-disabled" aria-disabled="true">
-                  <Icon name="clock" class="btn__icon" />
-                  {copy.pendingChip}
+            <div class="target__body">
+              <div class="target__head">
+                <h2>{entry.target.appName}</h2>
+                <span class="target__chip" data-state={entry.state}>
+                  {entry.state === 'ready' ? copy.readyChip : copy.pendingChip}
                 </span>
-              )}
-              <a class="link-arrow" href={RELEASES_URL} rel="noopener">
-                {copy.releasesLink}
-                <Icon name="arrowRight" />
-              </a>
-            </div>
-
-            {entry.asset?.sha256 && (
-              <div class="target__hash">
-                <span>SHA-256</span>
-                <code data-checksum={entry.asset.sha256}>{entry.asset.sha256}</code>
               </div>
-            )}
-          </div>
-        </article>
-      ))}
-    </div>
+              <p class="target__summary">{entry.target.summary[lang]}</p>
 
-    <div class="install reveal">
-      <h2>{copy.installHeading}</h2>
-      <div class="install__grid">
-        {DOWNLOAD_TARGETS.map((target) => (
-          <div>
-            <h3>
-              <Icon name={target.icon} />
-              {target.platform === 'Windows' ? 'Windows' : target.id === 'phone' ? (ko ? 'Android 폰' : 'Android phone') : (ko ? 'Android 태블릿' : 'Android tablet')}
-            </h3>
-            <ol>
-              {target.steps[lang].map((step) => <li>{step}</li>)}
-            </ol>
-            <pre class="cmd" tabindex="0"><code>{target.platform === 'Windows' ? copy.verifyWin : target.id === 'phone' ? 'sha256sum TRAY_Control_Deck_Phone.apk' : copy.verifyApk}</code></pre>
-          </div>
+              <dl class="target__specs">
+                <div>
+                  <dt>{copy.requirement}</dt>
+                  <dd>{entry.target.requirement[lang]}</dd>
+                </div>
+                <div>
+                  <dt>{copy.detail}</dt>
+                  <dd>
+                    {entry.target.size[lang]}
+                    {entry.asset && <span class="target__size"> · {formatBytes(entry.asset.size)}</span>}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{copy.expected}</dt>
+                  <dd><code>{entry.asset?.name ?? entry.target.filename}</code></dd>
+                </div>
+              </dl>
+
+              <div class="target__actions">
+                {entry.state === 'ready' ? (
+                  <a class="btn btn--primary btn--sm" href={entry.url} rel="noopener">
+                    <Icon name="download" class="btn__icon" />
+                    {copy.download}
+                    {entry.asset && <span class="btn__meta">{formatBytes(entry.asset.size)}</span>}
+                  </a>
+                ) : (
+                  <span class="btn btn--ghost btn--sm is-disabled" aria-disabled="true">
+                    <Icon name="clock" class="btn__icon" />
+                    {copy.pendingChip}
+                  </span>
+                )}
+                <a class="link-arrow" href={RELEASES_URL} rel="noopener">
+                  {copy.releasesLink}
+                  <Icon name="arrowRight" />
+                </a>
+              </div>
+
+              <div class="target__hash">
+                <span class="target__hash-label">SHA-256</span>
+                {entry.asset?.sha256 ? (
+                  <>
+                    <code data-checksum={entry.asset.sha256}>{entry.asset.sha256}</code>
+                    <button
+                      class="copy-btn"
+                      type="button"
+                      data-copy={entry.asset.sha256}
+                      data-copied-label={copy.copied}
+                      aria-label={`${entry.target.appName} SHA-256 ${copy.copyHash}`}
+                    >
+                      <Icon name="copy" />
+                      <span data-copy-text>{copy.copyHash}</span>
+                    </button>
+                  </>
+                ) : (
+                  <span class="target__hash-empty">{copy.noHash}</span>
+                )}
+              </div>
+            </div>
+          </article>
         ))}
       </div>
-    </div>
 
-    <div class="verify reveal">
-      <h2>{copy.verifyHeading}</h2>
-      <p>{copy.verifyBody}</p>
-      <p class="verify__links">
-        <a href={REPO_URL} rel="noopener">GitHub</a>
-        <span aria-hidden="true">/</span>
-        <a href={RELEASES_URL} rel="noopener">Releases</a>
-      </p>
-    </div>
+      <div class="install reveal">
+        <div class="install__head">
+          <h2>{copy.installHeading}</h2>
+          <p>{copy.installLead}</p>
+        </div>
+        <ol class="steps">
+          {copy.installSteps.map((step, index) => (
+            <li class="step">
+              <span class="step__n" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <div class="step__body">
+                <p class="step__tag">{step.tag}</p>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
 
-    <div class="archive reveal">
-      <details>
-        <summary>{copy.archiveHeading}</summary>
-        <p>{copy.archiveNote}</p>
-        {archived.map((artifact) => (
-          <div class="archive__row">
-            <code>{artifact.name}</code>
-            <code class="archive__hash">{artifact.sha}</code>
-          </div>
-        ))}
-      </details>
-    </div>
+      <div class="verify reveal">
+        <h2>{copy.verifyHeading}</h2>
+        <p>{copy.verifyBody}</p>
+        <div class="verify__cmds">
+          <pre class="cmd" tabindex="0"><code>{copy.verifyWin}</code></pre>
+          <pre class="cmd" tabindex="0"><code>{copy.verifyApk}</code></pre>
+        </div>
+        <p class="verify__links">
+          <a href={REPO_URL} rel="noopener">GitHub</a>
+          <span aria-hidden="true">/</span>
+          <a href={RELEASES_URL} rel="noopener">Releases</a>
+        </p>
+      </div>
 
-    <div class="source reveal">
-      <h2>{copy.sourceHeading}</h2>
-      <p>{copy.sourceBody}</p>
-      <a class="link-arrow" href={`${REPO_URL}/blob/main/docs/README_EN.md`} rel="noopener">
-        {copy.sourceLink}
-        <Icon name="arrowRight" />
-      </a>
+      <div class="archive reveal">
+        <details>
+          <summary>{copy.archiveHeading}</summary>
+          <p>{copy.archiveNote}</p>
+          {archived.map((artifact) => (
+            <div class="archive__row">
+              <code>{artifact.name}</code>
+              <code class="archive__hash">{artifact.sha}</code>
+            </div>
+          ))}
+        </details>
+      </div>
+
+      <div class="source reveal">
+        <h2>{copy.sourceHeading}</h2>
+        <p>{copy.sourceBody}</p>
+        <a class="link-arrow" href={`${REPO_URL}/blob/main/docs/README_EN.md`} rel="noopener">
+          {copy.sourceLink}
+          <Icon name="arrowRight" />
+        </a>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+</div>
+
+<script>
+  import { copyText, toast } from '../scripts/toast.ts';
+
+  const root = document.querySelector<HTMLElement>('[data-copy-root]');
+  if (root) {
+    const okMessage = root.dataset.toastCopied ?? '';
+    const failMessage = root.dataset.toastFailed ?? '';
+    let resetTimer = 0;
+
+    root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+      const label = button.querySelector<HTMLElement>('[data-copy-text]');
+      const original = label?.textContent ?? '';
+      button.addEventListener('click', async () => {
+        const value = button.dataset.copy ?? '';
+        const ok = await copyText(value);
+        toast(ok ? okMessage : failMessage);
+        if (!ok || !label) return;
+        button.dataset.state = 'copied';
+        label.textContent = button.dataset.copiedLabel ?? original;
+        window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => {
+          delete button.dataset.state;
+          label.textContent = original;
+        }, 1800);
+      });
+    });
+  }
+</script>
 
 <style>
   .head-facts {
@@ -473,6 +587,17 @@ const copy = ko
     transition: transform var(--dur-2) var(--ease);
   }
 
+  /* 세로 화면 캡처는 높이를 묶어 카드가 지나치게 길어지지 않게 한다. */
+  .target__preview--portrait {
+    max-width: min(300px, 100%);
+    justify-self: center;
+  }
+
+  .target__preview--portrait img {
+    max-height: 560px;
+    object-fit: contain;
+  }
+
   .target__preview:hover img {
     transform: scale(1.015);
   }
@@ -596,23 +721,78 @@ const copy = ko
     font-size: 0.7rem;
   }
 
+  /* ── hash row + one-click copy ── */
   .target__hash {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
+    align-items: center;
+    gap: 8px 10px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
     color: var(--text-3);
     font-size: 0.66rem;
   }
 
+  .target__hash-label {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
   .target__hash code {
+    min-width: 0;
     font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-2);
     overflow-wrap: anywhere;
+  }
+
+  .target__hash-empty {
+    color: var(--text-3);
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-size: 0.66rem;
+    transition:
+      color var(--dur-1) var(--ease),
+      border-color var(--dur-1) var(--ease),
+      background var(--dur-1) var(--ease);
+  }
+
+  .copy-btn:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+
+  .copy-btn :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+
+  .copy-btn[data-state='copied'] {
+    border-color: rgba(74, 222, 128, 0.45);
+    color: var(--ok);
   }
 
   /* ── install / verify / archive / source ── */
   .install {
     margin-top: clamp(64px, 8vw, 104px);
+  }
+
+  .install__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 32px;
   }
 
   .install h2,
@@ -622,45 +802,66 @@ const copy = ko
     font-weight: 600;
   }
 
-  .install__grid {
+  .install__head p {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  .steps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(24px, 3.4vw, 44px);
+    gap: clamp(18px, 2.4vw, 28px);
     margin-top: 28px;
+    counter-reset: step;
   }
 
-  .install h3 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-2);
-    font-size: 0.92rem;
-    font-weight: 600;
-  }
-
-  .install h3 :global(svg) {
-    width: 16px;
-    height: 16px;
-    color: var(--text-3);
-  }
-
-  .install ol {
+  .step {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 16px;
-    padding-left: 18px;
-    color: var(--text-2);
-    font-size: var(--fs-xs);
-    line-height: 1.7;
+    gap: 14px;
+    padding: clamp(20px, 2.4vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
   }
 
-  .install ol li::marker {
+  .step__n {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+  }
+
+  .step__tag {
     color: var(--text-3);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .step h3 {
+    margin-top: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .step__body p:last-child {
+    margin-top: 10px;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.75;
   }
 
   .cmd {
-    margin-top: 16px;
+    margin-top: 0;
     padding: 12px 14px;
     overflow-x: auto;
     border: 1px solid var(--line-soft);
@@ -686,6 +887,13 @@ const copy = ko
     color: var(--text-2);
     font-size: var(--fs-sm);
     line-height: 1.75;
+  }
+
+  .verify__cmds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
   }
 
   .verify__links {
@@ -752,7 +960,8 @@ const copy = ko
       order: 0;
     }
 
-    .install__grid {
+    .steps,
+    .verify__cmds {
       grid-template-columns: minmax(0, 1fr);
     }
   }

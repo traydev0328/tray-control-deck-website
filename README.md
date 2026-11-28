@@ -172,10 +172,11 @@ Three targets are defined in `src/lib/downloads.ts` and resolved against GitHub 
 | Android tablet | `TRAY_Control_Deck_Tablet.apk` (also accepts `TRAY_Control_Deck.apk`, `*tablet*.apk`) | Android 10+ (API 29–36) tablet |
 | Android phone | `TRAY_Control_Deck_Phone.apk` | Android 10+, portrait, installs beside the tablet app |
 
-**Current state (2026-11-28): pending release upload.** The v1.2.0 source is public, but no `.exe`
-or `.apk` has been built and uploaded to <https://github.com/traydev0328/tray-control-deck/releases>.
-The page therefore shows the exact asset names with an *업로드 대기 / Pending upload* chip and links to
-GitHub Releases — it never renders a download button for a file that does not exist.
+**Current state (2026-11-28): v1.3.0 in preparation.** The v1.2.0 release is public but carries no
+`.exe` or `.apk` yet on <https://github.com/traydev0328/tray-control-deck/releases>. The page therefore
+shows the exact asset names with an *업로드 대기 / Pending upload* chip and links to GitHub Releases —
+it never renders a download button for a file that does not exist. There is no version constant to
+edit: when the v1.3.0 release gets its assets, the next build picks them up.
 
 **Activation is automatic.** `resolveTargets()` searches every published (non-draft) release for the
 expected name first, then the aliases, newest version first. As soon as the three assets are attached
@@ -194,7 +195,7 @@ node scripts/check-dist.mjs                    # internal links, /api routes ski
 node tests/serve.mjs 4322 &                    # static server (no Functions)
 node tests/verify.mjs  https://…               # 16 pages × 1280/360: console, overflow, links, i18n
 node tests/a11y.mjs                            # axe-core, 11 pages × 2 viewports
-node tests/themes-ui.mjs                       # theme store: SSR cards, canvas cap, filters, modals
+node tests/themes-ui.mjs                       # theme store: SSR cards, canvas cap, tag chips, copy-link, modals
 node tests/api.mjs     https://…               # 25 API checks incl. upload → list → download round trip
 
 wrangler pages dev dist --kv THEMES_KV --port 8788   # Functions + local KV
@@ -265,6 +266,11 @@ pnpm build
 wrangler pages deploy dist --project-name=tray-control-deck --branch main
 ```
 
+Cache policy lives in `public/_headers`: `/_astro/*`, `/fonts/*`, `/theme-runtime/*`, `/images/*` are
+`max-age=31536000, immutable`; `/evidence/*` is cached for a day with `stale-while-revalidate`; HTML
+keeps the Pages default `public, max-age=0, must-revalidate` (so each deploy is picked up on the next
+revalidation) and `/api/*` keeps the exact cache headers its Functions set (15 s / 60 s / 300 s).
+
 Project `tray-control-deck` already has `THEMES_KV` bound for production and preview
 (namespace `651562faeff947a4999da909eab5772f`); `wrangler.toml` records the same binding for a fresh
 environment. Binaries (EXE ~66 MB, APKs) exceed the 25 MiB Pages file limit and belong in GitHub Releases.
@@ -277,7 +283,7 @@ environment. Binaries (EXE ~66 MB, APKs) exceed the 25 MiB Pages file limit and 
 | `scripts/check-dist.mjs` | HTML 16, internal links **692**, external links **182** — **PASS** (0 broken, 0 inline scripts) |
 | `tests/verify.mjs` (live) | 16 pages × 1280/360 = **32 loads** — console errors **0**, overflow **0**, broken links **0**, failed checks **0/70** |
 | `tests/a11y.mjs` (live) | 11 pages × 2 viewports, axe (wcag2a/2aa/21aa + best-practice) — **0 violations** |
-| `tests/themes-ui.mjs` (live) | 36 built-in cards + community, canvas cap 7 (desktop) / 3 (mobile), search/filter/sort, preview modal, builder preview — **PASS** |
+| `tests/themes-ui.mjs` (live) | 36 built-in cards + community, canvas cap 8 (desktop) / 3 (mobile), search/effect/source/tag-chip filters, sort, preview modal, theme-link copy + toast, `?theme=` deep link, builder preview — **PASS** |
 | `tests/api.mjs` (local `wrangler pages dev` and live) | **25/25** — list/ETag/304, `.traytheme` and JSON download, JSON + ZIP upload, list propagation, 400/409 rejections |
 | End-to-end upload from the UI | `EVENING CALM` posted from the browser → `201` → appeared in the gallery → `.traytheme` unzipped and verified → **deleted** from KV after the test |
 

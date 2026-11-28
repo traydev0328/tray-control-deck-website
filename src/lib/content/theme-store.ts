@@ -142,6 +142,8 @@ export interface StoreCopy {
   sort: string;
   sortNew: string;
   sortName: string;
+  tags: string;
+  tagsAll: string;
   clear: string;
   results: string;
   empty: string;
@@ -190,6 +192,9 @@ export interface StoreCopy {
   preview: string;
   downloadPack: string;
   downloadJson: string;
+  copyLink: string;
+  linkCopied: string;
+  linkFailed: string;
   studio: string;
   studioBody: string;
   studioSteps: string[];
@@ -226,6 +231,8 @@ const ko: StoreCopy = {
   sort: '정렬',
   sortNew: '최신순',
   sortName: '이름순',
+  tags: '태그',
+  tagsAll: '전체',
   clear: '필터 초기화',
   results: '개 테마',
   empty: '조건에 맞는 테마가 없습니다.',
@@ -279,6 +286,9 @@ const ko: StoreCopy = {
   preview: '미리보기',
   downloadPack: '.traytheme 내려받기',
   downloadJson: '.json 내려받기',
+  copyLink: '테마 링크 복사',
+  linkCopied: '테마 링크를 복사했습니다.',
+  linkFailed: '링크를 복사하지 못했습니다. 주소창의 URL을 복사해 주세요.',
   studio: 'Windows Studio에서 열기',
   studioBody: '내려받은 .traytheme 파일은 TrayDeck.Studio의 테마 화면에서 가져올 수 있습니다. 압축을 풀어 themes/<id>.json만 복사해도 됩니다.',
   studioSteps: ['TrayDeck.Studio 실행', '테마 → 가져오기 선택', '.traytheme 파일 선택 후 적용'],
@@ -315,6 +325,8 @@ const en: StoreCopy = {
   sort: 'Sort',
   sortNew: 'Newest',
   sortName: 'Name',
+  tags: 'Tags',
+  tagsAll: 'All',
   clear: 'Reset filters',
   results: 'themes',
   empty: 'No theme matches these filters.',
@@ -368,6 +380,9 @@ const en: StoreCopy = {
   preview: 'Preview',
   downloadPack: 'Download .traytheme',
   downloadJson: 'Download .json',
+  copyLink: 'Copy theme link',
+  linkCopied: 'Theme link copied.',
+  linkFailed: 'Could not copy the link. Copy the URL from the address bar.',
   studio: 'Open in Windows Studio',
   studioBody: 'Import the downloaded .traytheme in TrayDeck.Studio → Themes. You can also unzip it and copy themes/<id>.json.',
   studioSteps: ['Launch TrayDeck.Studio', 'Themes → Import', 'Pick the .traytheme and apply'],
