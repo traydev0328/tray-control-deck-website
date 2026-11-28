@@ -6,7 +6,7 @@
  *   preset:<presetId> → 이 파일이 쓰는 덱 프리셋
  * 유료 R2/D1 은 쓰지 않는다.
  *
- * 프리셋(`.traypreset` / JSON) 형식 — v1.6.0 본체의 Profile(`protocol`)과 같은 타일·액션 구조다.
+ * 프리셋(`.traypreset` / JSON) 형식 — v1.6.1 본체의 Profile(`protocol`)과 같은 타일·액션 구조다.
  *   {
  *     "format": "traypreset", "formatVersion": 1,
  *     "presetId": "game-night", "category": "game",

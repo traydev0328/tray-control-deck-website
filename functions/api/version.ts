@@ -15,7 +15,7 @@
  *   targets: [{ id, platform, platformName, edition, language, appName, packageId, updateMode,
  *               status:'available'|'pending', version, fileName, size, sizeLabel, sha256,
  *               downloadUrl, releaseUrl }]      ← 3 플랫폼 × 2 에디션 + 호스트 2 = 8개
- *   ota: {                                          ← v1.6.0 OTA 풀 소스 번들 (schemaVersion 4 에서 추가)
+ *   ota: {                                          ← v1.6.1 OTA 풀 소스 번들 (schemaVersion 4 에서 추가)
  *     bundleVersion, minNativeVersion, fileName, status:'pending_upload'|'missing_bundle'|'available',
  *     bundleUrl, size, sha256,                      ← 번들이 릴리스에 있으면 실제 값, 없으면 null
  *     patchNotes: { url, summary:{ko,en}, items:{ko[],en[]} },
@@ -30,7 +30,7 @@
  * }
  *
  * 호환성
- * - `targets`(schemaVersion 3)는 그대로다. 1.6.0 앱이 읽는 `version`·`targets[]` 필드의 뜻은 바뀌지 않았고,
+ * - `targets`(schemaVersion 3)는 그대로다. 1.6.0 이후 앱이 읽는 `version`·`targets[]` 필드의 뜻은 바뀌지 않았고,
  *   `ota`·`releases`·`latestStable` 만 추가되었다. 모르는 필드는 무시하면 된다.
  *
  * 정직성 규칙
@@ -179,7 +179,7 @@ async function loadReleases(): Promise<ReleaseFact[] | null> {
   }
 }
 
-/** 확인된 v1.6.0 사실(8종 + 번들 + 소스 + 체크섬)로 만든 오프라인 기준선. */
+/** 확인된 v1.6.1 사실(8종 + 번들 + 소스 + 체크섬)로 만든 오프라인 기준선. */
 function fallbackReleases(): ReleaseFact[] {
   const assets: AssetFact[] = [];
   for (const platform of TARGET_ORDER) {
@@ -376,7 +376,7 @@ async function body(request: Request): Promise<string> {
   const checksumAssets = published?.assets.filter((asset) => /^SHA256SUMS.*\.txt$/i.test(asset.name)) ?? [];
   const checksum = checksumAssets[0] ?? null;
 
-  // 버전 아카이브(최신순)와 v1.6.0 OTA 번들 상태 — 릴리스에 자산이 생기면 코드 수정 없이 채워진다.
+  // 버전 아카이브(최신순)와 v1.6.1 OTA 번들 상태 — 릴리스에 자산이 생기면 코드 수정 없이 채워진다.
   const archive = buildArchive(releases);
   const stable = latestStable(archive);
   const ota = otaInfo(archive);
@@ -433,7 +433,7 @@ async function body(request: Request): Promise<string> {
           sha256: checksum.sha256,
           downloadUrl: checksum.url,
         } : null,
-    /** v1.6.0 OTA 풀 소스 번들 — 파일이 릴리스에 없으면 bundleUrl·sha256 은 null, status=pending_upload. */
+    /** v1.6.1 OTA 풀 소스 번들 — 파일이 릴리스에 없으면 bundleUrl·sha256 은 null, status=pending_upload. */
     ota,
     /** 버전별 아카이브(최신순) — /downloads 의 버전 선택기와 같은 데이터. */
     releases: archivePayload(archive),

@@ -24,6 +24,7 @@ import {
   HOST_ORDER,
   OTA_RELEASE,
   PREVIOUS_RELEASE,
+  PRIOR_RELEASE,
   PUBLISHED_RELEASE,
   RELEASES_URL,
   REPO_URL,
@@ -110,12 +111,12 @@ const VERSIONS: VersionMeta[] = [
     releaseUrl: PUBLISHED_RELEASE.releaseUrl,
     tagged: true,
     summary: {
-      ko: 'APK·설치 프로그램은 네이티브 엔진만 담고, 화면·테마·언어팩·프리셋·동작 카탈로그는 OTA 번들 ZIP으로 갱신합니다(SHA-256 검증, 3초 자동 롤백). 같은 릴리스에 60fps 최적화, 앱 안 편집, 덱 백업·복원, 제스처 멀티 액션, 슬라이더·다이얼, PC 계기판, 지문/PIN 잠금, 프리셋 스토어를 함께 넣었습니다.',
-      en: 'The APK and installer now carry only the native engine; the UI, themes, language packs, presets and action catalog update as an OTA bundle ZIP (SHA-256 verified, 3-second automatic rollback). The same release adds 60fps tuning, in-app editing, deck backup/restore, gesture multi-actions, sliders and dials, PC gauge tiles, biometric/PIN-gated buttons and the preset store.',
+      ko: 'v1.6.0의 첫 실행 언어 선택을 고친 패치입니다. 태블릿·폰에서 언어를 고르면 저장하고 바로 앱을 시작하며, Android WebView가 내부 주소의 새로고침을 막지 않습니다. versionCode는 8, OTA 번들은 tray-deck-web-bundle-1.6.1.zip(minimum native 1.6.1)입니다.',
+      en: 'A patch for the first-run language picker in v1.6.0. On tablet and phone the choice is saved and the app starts right away, and the Android WebView no longer blocks a reload of its own origin. versionCode is 8 and the OTA bundle is tray-deck-web-bundle-1.6.1.zip (minimum native 1.6.1).',
     },
     highlights: {
-      ko: ['OTA 번들 핫 업데이트', 'S23 Ultra 60fps', '앱 안 편집 · 덱 백업', '계기판 · 지문/PIN · 프리셋 스토어'],
-      en: ['OTA bundle hot update', 'S23 Ultra 60fps', 'In-app editing · deck backup', 'Gauges · biometrics · preset store'],
+      ko: ['첫 실행 언어 선택 수정', 'WebView 내부 새로고침 허용', 'versionCode 8', 'OTA 번들 1.6.1'],
+      en: ['First-run language fixed', 'WebView internal reload allowed', 'versionCode 8', 'OTA bundle 1.6.1'],
     },
   },
   {
@@ -123,6 +124,21 @@ const VERSIONS: VersionMeta[] = [
     tag: PREVIOUS_RELEASE.tag,
     publishedAt: PREVIOUS_RELEASE.publishedAt,
     releaseUrl: PREVIOUS_RELEASE.releaseUrl,
+    tagged: true,
+    summary: {
+      ko: 'APK·설치 프로그램은 네이티브 엔진만 담고, 화면·테마·언어팩·프리셋·동작 카탈로그는 OTA 번들 ZIP으로 갱신합니다(SHA-256 검증, 3초 자동 롤백). 같은 릴리스에 60fps 최적화, 앱 안 편집, 덱 백업·복원, 제스처 멀티 액션, 슬라이더·다이얼, PC 계기판, 지문/PIN 잠금, 프리셋 스토어를 함께 넣었습니다. 첫 실행 언어 선택은 v1.6.1에서 수정했습니다.',
+      en: 'The APK and installer carry only the native engine; the UI, themes, language packs, presets and action catalog update as an OTA bundle ZIP (SHA-256 verified, 3-second automatic rollback). The same release adds 60fps tuning, in-app editing, deck backup/restore, gesture multi-actions, sliders and dials, PC gauge tiles, biometric/PIN-gated buttons and the preset store. The first-run language picker was fixed in v1.6.1.',
+    },
+    highlights: {
+      ko: ['OTA 번들 핫 업데이트', 'S23 Ultra 60fps', '앱 안 편집 · 덱 백업', '계기판 · 지문/PIN · 프리셋 스토어'],
+      en: ['OTA bundle hot update', 'S23 Ultra 60fps', 'In-app editing · deck backup', 'Gauges · biometrics · preset store'],
+    },
+  },
+  {
+    version: PRIOR_RELEASE.version,
+    tag: PRIOR_RELEASE.tag,
+    publishedAt: PRIOR_RELEASE.publishedAt,
+    releaseUrl: PRIOR_RELEASE.releaseUrl,
     tagged: true,
     summary: {
       ko: '앱이 직접 새 버전을 확인하고, 승인하면 파일을 받아 SHA-256 으로 검증합니다. OBS·디스코드·Windows 미디어 연동, 사운드 반응형 테마와 햅틱, Linux/macOS 호스트, iPhone/iPad 웹 덱 PWA.',
@@ -226,50 +242,64 @@ const PINNED_130: ArchiveAsset[] = [
   },
 ];
 
-/** 확인된 v1.5.0 자산 사실 — `PREVIOUS_RELEASE`(8종 + 체크섬 + 소스)에서 만든다. */
+/** 확인된 v1.5.0 자산 사실 — `PRIOR_RELEASE`(8종 + 체크섬 + 소스)에서 만든다. */
 function pinned150(): ArchiveAsset[] {
   const assets: ArchiveAsset[] = [];
   for (const platform of TARGET_ORDER) {
     for (const edition of EDITION_ORDER) {
-      const fact = PREVIOUS_RELEASE.assets[platform][edition];
-      assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PREVIOUS_RELEASE.tag) });
+      const fact = PRIOR_RELEASE.assets[platform][edition];
+      assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PRIOR_RELEASE.tag) });
     }
   }
   for (const host of HOST_ORDER) {
-    const fact = PREVIOUS_RELEASE.hosts[host];
-    assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PREVIOUS_RELEASE.tag) });
+    const fact = PRIOR_RELEASE.hosts[host];
+    assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PRIOR_RELEASE.tag) });
   }
   assets.push({
-    name: PREVIOUS_RELEASE.checksums.name,
-    size: PREVIOUS_RELEASE.checksums.size,
-    sha256: PREVIOUS_RELEASE.checksums.sha256,
-    url: assetUrl(PREVIOUS_RELEASE.checksums.name, PREVIOUS_RELEASE.tag),
+    name: PRIOR_RELEASE.checksums.name,
+    size: PRIOR_RELEASE.checksums.size,
+    sha256: PRIOR_RELEASE.checksums.sha256,
+    url: assetUrl(PRIOR_RELEASE.checksums.name, PRIOR_RELEASE.tag),
   });
-  assets.push({ name: PREVIOUS_RELEASE.source.name, size: PREVIOUS_RELEASE.source.size, sha256: PREVIOUS_RELEASE.source.sha256, url: assetUrl(PREVIOUS_RELEASE.source.name, PREVIOUS_RELEASE.tag) });
+  assets.push({ name: PRIOR_RELEASE.source.name, size: PRIOR_RELEASE.source.size, sha256: PRIOR_RELEASE.source.sha256, url: assetUrl(PRIOR_RELEASE.source.name, PRIOR_RELEASE.tag) });
   return assets;
 }
 
-/** 확인된 v1.6.0 자산 사실 — `PUBLISHED_RELEASE`(8종 + 번들 + 소스 + 체크섬)에서 만든다. */
+/**
+ * 확인된 최신 릴리스(v1.6.1) 자산 사실 — `PUBLISHED_RELEASE`(8종 + 번들 + 소스 + 체크섬)에서 만든다.
+ */
+function pinnedLatest(): ArchiveAsset[] {
+  return pinnedFrom(PUBLISHED_RELEASE);
+}
+
+/** 확인된 v1.6.0 자산 사실 — `PREVIOUS_RELEASE`(8종 + 번들 + 소스 + 체크섬)에서 만든다. */
 function pinned160(): ArchiveAsset[] {
+  return pinnedFrom(PREVIOUS_RELEASE);
+}
+
+/** 릴리스 사실 하나에서 아카이브 자산 목록(8종 + 번들 + 소스 + 체크섬)을 만든다. */
+function pinnedFrom(fact: typeof PUBLISHED_RELEASE | typeof PREVIOUS_RELEASE): ArchiveAsset[] {
   const assets: ArchiveAsset[] = [];
   for (const platform of TARGET_ORDER) {
     for (const edition of EDITION_ORDER) {
-      const fact = PUBLISHED_RELEASE.assets[platform][edition];
-      assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PUBLISHED_RELEASE.tag) });
+      const asset = fact.assets[platform][edition];
+      assets.push({ name: asset.name, size: asset.size, sha256: asset.sha256, url: assetUrl(asset.name, fact.tag) });
     }
   }
   for (const host of HOST_ORDER) {
-    const fact = PUBLISHED_RELEASE.hosts[host];
-    assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PUBLISHED_RELEASE.tag) });
+    const asset = fact.hosts[host];
+    assets.push({ name: asset.name, size: asset.size, sha256: asset.sha256, url: assetUrl(asset.name, fact.tag) });
   }
   assets.push({
-    name: PUBLISHED_RELEASE.checksums.name,
-    size: PUBLISHED_RELEASE.checksums.size,
-    sha256: PUBLISHED_RELEASE.checksums.sha256,
-    url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
+    name: fact.checksums.name,
+    size: fact.checksums.size,
+    sha256: fact.checksums.sha256,
+    url: assetUrl(fact.checksums.name, fact.tag),
   });
-  assets.push({ name: PUBLISHED_RELEASE.bundle.name, size: PUBLISHED_RELEASE.bundle.size, sha256: PUBLISHED_RELEASE.bundle.sha256, url: assetUrl(PUBLISHED_RELEASE.bundle.name, PUBLISHED_RELEASE.tag) });
-  assets.push({ name: PUBLISHED_RELEASE.source.name, size: PUBLISHED_RELEASE.source.size, sha256: PUBLISHED_RELEASE.source.sha256, url: assetUrl(PUBLISHED_RELEASE.source.name, PUBLISHED_RELEASE.tag) });
+  if (fact.bundle) {
+    assets.push({ name: fact.bundle.name, size: fact.bundle.size, sha256: fact.bundle.sha256, url: assetUrl(fact.bundle.name, fact.tag) });
+  }
+  assets.push({ name: fact.source.name, size: fact.source.size, sha256: fact.source.sha256, url: assetUrl(fact.source.name, fact.tag) });
   return assets;
 }
 
@@ -448,8 +478,9 @@ export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined)
   }
 
   const pinned: Record<string, ArchiveAsset[]> = {
-    [PUBLISHED_RELEASE.tag]: pinned160(),
-    [PREVIOUS_RELEASE.tag]: pinned150(),
+    [PUBLISHED_RELEASE.tag]: pinnedLatest(),
+    [PREVIOUS_RELEASE.tag]: pinned160(),
+    [PRIOR_RELEASE.tag]: pinned150(),
     'v1.3.0': PINNED_130,
   };
 

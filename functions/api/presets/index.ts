@@ -5,7 +5,7 @@
  *          ?category=game|obs|coding|productivity  ?source=builtin|community
  *   POST → 프리셋 하나 업로드 (JSON 본문 또는 multipart/form-data 의 file)
  *
- * v1.6.0 앱의 프리셋 스토어가 이 목록을 읽어 1클릭 임포트합니다.
+ * v1.6.1 앱의 프리셋 스토어가 이 목록을 읽어 1클릭 임포트합니다.
  * 저장은 테마 스토어와 같은 무료 KV(`THEMES_KV`, 접두사 `preset:`)만 씁니다.
  */
 

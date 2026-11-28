@@ -38,6 +38,47 @@ const ko: ChangelogContent = {
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
     {
+      version: '1.6.1',
+      date: '2026-11-28',
+      title: '첫 실행 언어 선택 수정 · WebView 내부 새로고침 허용 (패치)',
+      status: '배포 완료 · 자산 11종(설치 파일 8 · OTA 번들 · 전체 소스 ZIP · SHA256SUMS.txt)',
+      summary:
+        'v1.6.0에서 태블릿·폰 앱을 처음 실행해 언어를 고르면 빈 화면에 머물던 문제를 고쳤습니다. 선택을 먼저 저장하고 그 자리에서 앱 화면을 시작하며, Android WebView가 자기 출처(appassets.androidplatform.net)의 이동·새로고침은 허용하고 바깥 URL만 막습니다. versionCode는 8, OTA 번들은 tray-deck-web-bundle-1.6.1.zip(최소 네이티브 1.6.1)입니다.',
+      groups: [
+        {
+          title: '고친 것',
+          items: [
+            '**첫 실행 언어 선택** — 언어를 고르면 `localStorage`와 엔진(`setPref`)에 먼저 저장하고 모달을 닫은 뒤 바로 앱을 시작합니다(`bootAfterLanguage()`). 같은 언어를 다시 골라도, 다른 언어를 골라도 WebView 재로드에 기대지 않습니다.',
+            '**Android WebView 내부 이동** — `WebDeck.kt`의 `shouldOverrideUrlLoading`이 같은 ORIGIN(`https://appassets.androidplatform.net`)으로의 이동·새로고침만 허용하고 바깥 URL은 그대로 막습니다. 언어를 바꿀 때 화면이 비어 있던 원인입니다.',
+            '**Android versionCode 8 · versionName 1.6.1** — v1.6.0(코드 7) 위에 그대로 덮어쓰기 설치됩니다(패키지·서명 동일).',
+          ],
+        },
+        {
+          title: '빌드 · 검증',
+          items: [
+            '모든 바이너리를 하나의 커밋(`1d1e017`)에서 GitHub Actions `release-build` #16으로 함께 빌드했습니다 — Windows(NSIS 2종), Linux, macOS, Android(태블릿·폰 × 한국어·English), OTA 번들.',
+            '같은 실행에서 게이트 통과: 4개 언어 카탈로그(`i18n`), C# 단위 테스트, 헤드리스 Chromium UI 검증, Android lint·단위 테스트, OTA 번들 `--check`.',
+            '설치 파일 8종·OTA 번들·`SHA256SUMS.txt`는 워크플로가 만든 체크섬과 일치함을 내려받아 다시 대조했습니다.',
+            'OTA 번들 `tray-deck-web-bundle-1.6.1.zip`(78개 파일)은 `minNativeVersion 1.6.1`입니다 — v1.6.0 네이티브에는 번들이 내려가지 않고 설치 파일 교체만 안내합니다.',
+            'APK는 릴리스 키스토어 시크릿이 없어 디버그 키로 테스트 서명되어 있고, S23 Ultra·태블릿 실기기 설치 검증은 아직 수행하지 않았습니다.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '0c0d722e9178582311f12f7f8855ed0e5e0ceefc17e5332662d74d71ee8dc651' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4a5989fca2d5f022c6360a03d173a0ae630de609803801377b0feb32ffce4ee9' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '137acada8a5ea9dd7996ca10d1b7558bf86af4f557fc95299bc3f8b1b3b811b8' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '2e9cf9ce856fa69c78658dc054ed8fcca5c092bbd37ecfee70cab3f642eead22' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: '93db7ff8f33a62634900c3dae799ec1323ae2fb6c3a407232f45edca5afa613a' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '9a20318ed2e9037d2d8f5ee63d2a33138f4a740faa0a5affd0015318220fc26b' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'daa8e72d17abb939ba698665ec1c1487dbf21a74ed8732a3475dcffacb3cd2ac' },
+        { name: 'tray-deck-web-bundle-1.6.1.zip', sha: '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a', note: 'OTA 웹 번들 (78개 파일)' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.1.zip', sha: 'f2d7b66686cd6d0e71ea88f4912dc0f2e5e5382c7c8320464eac703a3a2c1db9', note: '오픈소스 전체 소스 (MIT)' },
+        { name: 'SHA256SUMS.txt', sha: 'f8f27fa64e19ca586279db47a1a0eb77b6c17b353a118a455ea045ea1839e720' },
+      ],
+    },
+    {
       version: '1.6.0',
       date: '2026-11-28',
       title: 'OTA 웹 번들 핫 업데이트 · 10대 신기능',
@@ -366,6 +407,47 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '1.6.1',
+      date: '2026-11-28',
+      title: 'First-run language picker fixed · WebView allows its own reload (patch)',
+      status: 'Published · 11 assets (eight installers, OTA bundle, full source ZIP, SHA256SUMS.txt)',
+      summary:
+        'Fixes a v1.6.0 bug where the tablet and phone apps stayed on a blank screen after you picked a language on first run. The choice is saved first and the app starts right away, and the Android WebView now allows a navigation or reload of its own origin (appassets.androidplatform.net) while still blocking outside URLs. versionCode is 8 and the OTA bundle is tray-deck-web-bundle-1.6.1.zip (minimum native 1.6.1).',
+      groups: [
+        {
+          title: 'Fixed',
+          items: [
+            '**First-run language picker** — picking a language saves it to `localStorage` and the engine (`setPref`), closes the modal and starts the app in place (`bootAfterLanguage()`). It no longer depends on a WebView reload, whether you pick the same language or a different one.',
+            '**Android WebView internal navigation** — `shouldOverrideUrlLoading` in `WebDeck.kt` now allows navigation and reloads of the same ORIGIN (`https://appassets.androidplatform.net`) and still blocks outside URLs. That block was why the screen stayed empty after a language switch.',
+            '**Android versionCode 8 · versionName 1.6.1** — installs over v1.6.0 (code 7) in place; same package and signing key.',
+          ],
+        },
+        {
+          title: 'Build and verification',
+          items: [
+            'Every binary was built from one commit (`1d1e017`) by GitHub Actions `release-build` #16 — Windows (two NSIS builds), Linux, macOS, Android (tablet and phone, Korean and English) and the OTA bundle.',
+            'Gates passed in the same run: the four-language catalog (`i18n`), the C# unit tests, the headless Chromium UI check, Android lint and unit tests, and the OTA bundle `--check`.',
+            'The eight installers, the OTA bundle and `SHA256SUMS.txt` were downloaded again and matched the checksums the workflow produced.',
+            'The OTA bundle `tray-deck-web-bundle-1.6.1.zip` (78 files) has `minNativeVersion 1.6.1` — v1.6.0 native builds are not offered the bundle, only the installer replacement.',
+            'The APKs are test-signed with a debug key because there is no release keystore secret, and installing on a real S23 Ultra or tablet has not been done yet.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '0c0d722e9178582311f12f7f8855ed0e5e0ceefc17e5332662d74d71ee8dc651' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4a5989fca2d5f022c6360a03d173a0ae630de609803801377b0feb32ffce4ee9' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '137acada8a5ea9dd7996ca10d1b7558bf86af4f557fc95299bc3f8b1b3b811b8' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '2e9cf9ce856fa69c78658dc054ed8fcca5c092bbd37ecfee70cab3f642eead22' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: '93db7ff8f33a62634900c3dae799ec1323ae2fb6c3a407232f45edca5afa613a' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '9a20318ed2e9037d2d8f5ee63d2a33138f4a740faa0a5affd0015318220fc26b' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'daa8e72d17abb939ba698665ec1c1487dbf21a74ed8732a3475dcffacb3cd2ac' },
+        { name: 'tray-deck-web-bundle-1.6.1.zip', sha: '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a', note: 'OTA web bundle (78 files)' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.1.zip', sha: 'f2d7b66686cd6d0e71ea88f4912dc0f2e5e5382c7c8320464eac703a3a2c1db9', note: 'Full open-source tree (MIT)' },
+        { name: 'SHA256SUMS.txt', sha: 'f8f27fa64e19ca586279db47a1a0eb77b6c17b353a118a455ea045ea1839e720' },
+      ],
+    },
     {
       version: '1.6.0',
       date: '2026-11-28',

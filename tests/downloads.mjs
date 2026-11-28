@@ -4,9 +4,9 @@
  *   node tests/downloads.mjs https://tray-control-deck.pages.dev
  *
  * 확인 항목
- *   1) GET /api/version — 제품 버전 1.6.0, 내려받을 수 있는 배포본, 8개 대상의 downloadUrl/size/sha256/status,
- *      버전 아카이브(releases[])와 v1.6.0 OTA(ota) 블록
- *   2) /downloads·/en/downloads·/changelog 가 v1.6.0·v1.5.0·v1.3.0 과 파일 이름·해시 앞 12자리를 보여 주는지
+ *   1) GET /api/version — 제품 버전 1.6.1, 내려받을 수 있는 배포본, 8개 대상의 downloadUrl/size/sha256/status,
+ *      버전 아카이브(releases[])와 v1.6.1 OTA(ota) 블록
+ *   2) /downloads·/en/downloads·/changelog 가 v1.6.1·v1.6.0·v1.5.0·v1.3.0 과 파일 이름·해시 앞 12자리를 보여 주는지
  *   3) 세 downloadUrl 을 실제로 내려받아 HTTP 200 · Content-Length · SHA-256 · 파일 이름 일치
  *   4) 버전 아카이브에서 v1.3.0 파일을 실제로 내려받아 크기·SHA-256 대조
  *
@@ -28,32 +28,32 @@ function check(name, condition, detail = '') {
 const EXPECTED = {
   windows: {
     fileName: 'TRAY_Control_Deck_Setup.exe',
-    size: 66284205,
-    sha256: 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87',
+    size: 66310419,
+    sha256: '9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821',
     updateMode: 'in_place',
   },
   tablet: {
     fileName: 'TRAY_Control_Deck_Tablet.apk',
-    size: 3534815,
-    sha256: '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce',
+    size: 3534939,
+    sha256: '2e9cf9ce856fa69c78658dc054ed8fcca5c092bbd37ecfee70cab3f642eead22',
     updateMode: 'in_place',
   },
   phone: {
     fileName: 'TRAY_Control_Deck_Phone.apk',
-    size: 3534863,
-    sha256: '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f',
+    size: 3534983,
+    sha256: '9a20318ed2e9037d2d8f5ee63d2a33138f4a740faa0a5affd0015318220fc26b',
     updateMode: 'separate_app',
   },
   linux: {
     fileName: 'TRAY_Control_Deck_Linux_x64.tar.gz',
-    size: 49675610,
-    sha256: '932ca273e0eef0005769a8826af8b54fc42d6315db3bd5e874453665ea3e784f',
+    size: 49678888,
+    sha256: '4a5989fca2d5f022c6360a03d173a0ae630de609803801377b0feb32ffce4ee9',
     updateMode: 'in_place',
   },
   macos: {
     fileName: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
-    size: 46055695,
-    sha256: 'd48d05d26f61bbc0e21d9b7832acec55597fa239ed544cc240e5118d180d7772',
+    size: 46055798,
+    sha256: '137acada8a5ea9dd7996ca10d1b7558bf86af4f557fc95299bc3f8b1b3b811b8',
     updateMode: 'in_place',
   },
 };
@@ -67,7 +67,7 @@ const targets = Array.isArray(version.targets) ? version.targets : [];
 const byId = Object.fromEntries(targets.map((entry) => [entry.id, entry]));
 
 check('GET /api/version 200', versionResponse.status === 200, `status ${versionResponse.status}`);
-check('제품 버전 1.6.0', version.productVersion?.version === '1.6.0', String(version.productVersion?.version));
+check('제품 버전 1.6.1', version.productVersion?.version === '1.6.1', String(version.productVersion?.version));
 check(
   '내려받을 수 있는 배포본',
   /^1\.\d+\.\d+$/.test(version.version ?? '') && version.tag === `v${version.version}`,
@@ -91,21 +91,22 @@ for (const id of Object.keys(EXPECTED)) {
     entry.size === expected.size &&
       entry.sha256 === expected.sha256 &&
       entry.updateMode === expected.updateMode &&
-      String(entry.downloadUrl).endsWith(`/v1.6.0/${expected.fileName}`),
+      String(entry.downloadUrl).endsWith(`/v1.6.1/${expected.fileName}`),
     `${entry.size} ${String(entry.sha256).slice(0, 12)} ${entry.updateMode}`,
   );
 }
 
-/* 1-b ─ 버전 아카이브와 v1.6.0 OTA 블록 */
+/* 1-b ─ 버전 아카이브와 v1.6.1 OTA 블록 */
 const releases = Array.isArray(version.releases) ? version.releases : [];
 const relByVersion = Object.fromEntries(releases.map((entry) => [entry.version, entry]));
+const rel161 = relByVersion['1.6.1'] ?? {};
 const rel160 = relByVersion['1.6.0'] ?? {};
 const rel150 = relByVersion['1.5.0'] ?? {};
 const rel130 = relByVersion['1.3.0'] ?? {};
 
 check('스키마 4', version.schemaVersion === 4, String(version.schemaVersion));
 check('releases 배열', releases.length >= 4, releases.map((entry) => `${entry.version}:${entry.status}`).join(','));
-check('latestStable v1.6.0', version.latestStable?.version === '1.6.0', String(version.latestStable?.version));
+check('latestStable v1.6.1', version.latestStable?.version === '1.6.1', String(version.latestStable?.version));
 check('v1.5.0 아카이브 8종', rel150.installerCount === 8, String(rel150.installerCount));
 check(
   'v1.5.0 소스 ZIP 메타',
@@ -127,6 +128,15 @@ check(
   (rel130.files ?? []).map((file) => `${file.fileName}:${file.size}`).join(','),
 );
 check(
+  'v1.6.1 아카이브(설치 8 + 번들 + 소스 + 체크섬)',
+  rel161.status === 'published' &&
+    rel161.installerCount === 8 &&
+    (rel161.files ?? []).length === 11 &&
+    rel161.bundle?.fileName === 'tray-deck-web-bundle-1.6.1.zip' &&
+    rel161.source?.fileName === 'TRAY_Control_Deck_Source_v1.6.1.zip',
+  `${rel161.status} / ${rel161.installerCount} / ${(rel161.files ?? []).length}`,
+);
+check(
   'v1.6.0 아카이브(설치 8 + 번들 + 소스 + 체크섬)',
   rel160.status === 'published' &&
     rel160.installerCount === 8 &&
@@ -136,14 +146,14 @@ check(
   `${rel160.status} / ${rel160.installerCount} / ${(rel160.files ?? []).length}`,
 );
 check(
-  'ota 블록(v1.6.0 번들 게시)',
-  version.ota?.bundleVersion === '1.6.0' &&
-    version.ota?.minNativeVersion === '1.6.0' &&
-    version.ota?.fileName === 'tray-deck-web-bundle-1.6.0.zip' &&
+  'ota 블록(v1.6.1 번들 게시)',
+  version.ota?.bundleVersion === '1.6.1' &&
+    version.ota?.minNativeVersion === '1.6.1' &&
+    version.ota?.fileName === 'tray-deck-web-bundle-1.6.1.zip' &&
     version.ota?.status === 'available' &&
-    version.ota?.size === 650889 &&
-    version.ota?.sha256 === '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968' &&
-    String(version.ota?.bundleUrl ?? '').endsWith('/v1.6.0/tray-deck-web-bundle-1.6.0.zip') &&
+    version.ota?.size === 651007 &&
+    version.ota?.sha256 === '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a' &&
+    String(version.ota?.bundleUrl ?? '').endsWith('/v1.6.1/tray-deck-web-bundle-1.6.1.zip') &&
     version.ota?.rollback?.watchMs === 3000,
   `${version.ota?.status} ${version.ota?.rollback?.watchMs}ms`,
 );
@@ -152,7 +162,7 @@ check(
 for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/downloads']) {
   const page = await fetch(`${BASE}${path}`);
   const html = await page.text();
-  const codes = ['b4395c50f9fc', '545299708e69', '8ed2a1050487', '932ca273e0ee', 'd48d05d26f61'];
+  const codes = ['9db13d15c4dd', '2e9cf9ce856f', '9a20318ed2e9', '4a5989fca2d5', '137acada8a5e'];
   const links = [
     'TRAY_Control_Deck_Setup.exe',
     'TRAY_Control_Deck_Setup_EN.exe',
@@ -167,7 +177,7 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
   const archiveCodes = ['fa60552bd636', 'e620cb39a2f8', '6eb62747b245', '7a76bb640b13', '77dc916aadee'];
   const ok =
     page.status === 200 &&
-    html.includes('v1.6.0') &&
+    html.includes('v1.6.1') &&
     codes.every((code) => html.includes(code)) &&
     links.every((name) => html.includes(name)) &&
     html.includes('/api/version');
@@ -175,12 +185,13 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
   check(
     `${path} 버전 아카이브`,
     archiveCodes.every((code) => html.includes(code)) &&
+      html.includes('data-ver-tab="1.6.0"') &&
       html.includes('data-ver-tab="1.5.0"') &&
       html.includes('data-ver-tab="1.3.0"') &&
       html.includes('data-ver-panel="1.3.0"') &&
-      html.includes('v1.6.0') &&
-      html.includes('tray-deck-web-bundle-1.6.0.zip') &&
-      html.includes('TRAY_Control_Deck_Source_v1.6.0.zip') &&
+      html.includes('v1.6.1') &&
+      html.includes('tray-deck-web-bundle-1.6.1.zip') &&
+      html.includes('TRAY_Control_Deck_Source_v1.6.1.zip') &&
       html.includes('archive/refs/tags/v1.3.0.zip'),
     `hash ${archiveCodes.filter((code) => html.includes(code)).length}/5`,
   );
@@ -193,19 +204,20 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
 
 const changelog = await (await fetch(`${BASE}/changelog/`)).text();
 check(
-  '변경 기록 v1.6.0·v1.5.0·v1.4.0·v1.3.0',
-  ['v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].every((tag) => changelog.includes(tag)),
-  ['v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].map((tag) => `${tag}:${changelog.includes(tag)}`).join(' '),
+  '변경 기록 v1.6.1·v1.6.0·v1.5.0·v1.4.0·v1.3.0',
+  ['v1.6.1', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].every((tag) => changelog.includes(tag)),
+  ['v1.6.1', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].map((tag) => `${tag}:${changelog.includes(tag)}`).join(' '),
 );
 check(
-  '변경 기록 v1.6.0 자산 이름',
+  '변경 기록 v1.6.1 자산 이름',
   [
-    'tray-deck-web-bundle-1.6.0.zip',
-    'TRAY_Control_Deck_Source_v1.6.0.zip',
+    'tray-deck-web-bundle-1.6.1.zip',
+    'TRAY_Control_Deck_Source_v1.6.1.zip',
     'TRAY_Control_Deck_Setup_EN.exe',
     'SHA256SUMS.txt',
   ].every((name) => changelog.includes(name)),
 );
+check('변경 기록 v1.6.1 해시', changelog.includes('9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821'));
 check('변경 기록 v1.6.0 해시', changelog.includes('b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87'));
 check(
   '변경 기록 v1.5.0 8종 자산 이름',
@@ -264,7 +276,7 @@ for (const id of ['linux', 'macos']) {
     entry.status === 'available' &&
       entry.size === expected.size &&
       entry.sha256 === expected.sha256 &&
-      String(entry.downloadUrl).endsWith(`/v1.6.0/${expected.fileName}`),
+      String(entry.downloadUrl).endsWith(`/v1.6.1/${expected.fileName}`),
     `${entry.status} ${entry.size} ${String(entry.sha256).slice(0, 12)}`,
   );
 }
@@ -297,37 +309,37 @@ for (const id of ['linux', 'macos']) {
 
 /* 4-c ─ 소스 ZIP·OTA 번들: 릴리스 자산이 실제로 있는지 HEAD 로 확인(본문은 받지 않는다) */
 {
-  const source = rel160.source;
+  const source = rel161.source;
   if (!source?.downloadUrl) {
-    check('v1.6.0 소스 ZIP', false, 'API 에 source 가 없음');
+    check('v1.6.1 소스 ZIP', false, 'API 에 source 가 없음');
   } else {
     try {
       const response = await fetch(source.downloadUrl, { method: 'HEAD', redirect: 'follow' });
       const length = Number(response.headers.get('content-length') ?? '0');
-      check('v1.6.0 소스 ZIP HTTP 200', response.status === 200, `status ${response.status}`);
-      check('v1.6.0 소스 ZIP 크기', length === source.size && length === 2637183, String(length));
+      check('v1.6.1 소스 ZIP HTTP 200', response.status === 200, `status ${response.status}`);
+      check('v1.6.1 소스 ZIP 크기', length === source.size && length === 2637467, String(length));
       check(
-        'v1.6.0 소스 ZIP 파일 이름',
-        response.url.includes('TRAY_Control_Deck_Source_v1.6.0.zip') ||
-          (response.headers.get('content-disposition') ?? '').includes('TRAY_Control_Deck_Source_v1.6.0.zip'),
+        'v1.6.1 소스 ZIP 파일 이름',
+        response.url.includes('TRAY_Control_Deck_Source_v1.6.1.zip') ||
+          (response.headers.get('content-disposition') ?? '').includes('TRAY_Control_Deck_Source_v1.6.1.zip'),
         response.url.split('?')[0].slice(-46),
       );
     } catch (error) {
-      check('v1.6.0 소스 ZIP HEAD', false, error.message);
+      check('v1.6.1 소스 ZIP HEAD', false, error.message);
     }
-    check('태그 소스 아카이브 링크', /archive\/refs\/tags\/v1\.6\.0\.zip$/.test(rel160.sourceArchiveUrl ?? ''), rel160.sourceArchiveUrl ?? '');
+    check('태그 소스 아카이브 링크', /archive\/refs\/tags\/v1\.6\.1\.zip$/.test(rel161.sourceArchiveUrl ?? ''), rel161.sourceArchiveUrl ?? '');
   }
-  const bundle = rel160.bundle;
+  const bundle = rel161.bundle;
   if (!bundle?.downloadUrl) {
-    check('v1.6.0 OTA 번들', false, 'API 에 bundle 이 없음');
+    check('v1.6.1 OTA 번들', false, 'API 에 bundle 이 없음');
   } else {
     try {
       const response = await fetch(bundle.downloadUrl, { method: 'HEAD', redirect: 'follow' });
       const length = Number(response.headers.get('content-length') ?? '0');
-      check('v1.6.0 OTA 번들 HTTP 200', response.status === 200, `status ${response.status}`);
-      check('v1.6.0 OTA 번들 크기', length === bundle.size && length === 650889, String(length));
+      check('v1.6.1 OTA 번들 HTTP 200', response.status === 200, `status ${response.status}`);
+      check('v1.6.1 OTA 번들 크기', length === bundle.size && length === 651007, String(length));
     } catch (error) {
-      check('v1.6.0 OTA 번들 HEAD', false, error.message);
+      check('v1.6.1 OTA 번들 HEAD', false, error.message);
     }
   }
 }

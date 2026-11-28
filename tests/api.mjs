@@ -240,8 +240,8 @@ check('버전 API CORS 허용', versionResponse.headers.get('access-control-allo
 check('버전 API JSON', (versionResponse.headers.get('content-type') ?? '').includes('application/json'), versionResponse.headers.get('content-type') ?? '');
 check('스키마 4', versionBody.schemaVersion === 4, String(versionBody.schemaVersion));
 check(
-  '제품 버전 1.6.0',
-  versionBody.productVersion?.version === '1.6.0' &&
+  '제품 버전 1.6.1',
+  versionBody.productVersion?.version === '1.6.1' &&
     ['published', 'partial', 'pending_upload'].includes(versionBody.productVersion?.status),
   `${versionBody.productVersion?.version} / ${versionBody.productVersion?.status}`,
 );
@@ -288,29 +288,29 @@ check(
   versionTargets.filter((entry) => entry.status === 'pending').map((entry) => entry.id).join(','),
 );
 check(
-  '한국어 v1.6.0 실측 해시(Setup·태블릿·폰)',
-  byId.windows?.sha256 === 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87' &&
-    byId.tablet?.sha256 === '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce' &&
-    byId.phone?.sha256 === '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f',
+  '한국어 v1.6.1 실측 해시(Setup·태블릿·폰)',
+  byId.windows?.sha256 === '9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821' &&
+    byId.tablet?.sha256 === '2e9cf9ce856fa69c78658dc054ed8fcca5c092bbd37ecfee70cab3f642eead22' &&
+    byId.phone?.sha256 === '9a20318ed2e9037d2d8f5ee63d2a33138f4a740faa0a5affd0015318220fc26b',
   `${String(byId.windows?.sha256).slice(0, 8)} / ${String(byId.tablet?.sha256).slice(0, 8)}`,
 );
 
 check(
   'latestStable',
-  versionBody.latestStable?.version === '1.6.0' && versionBody.latestStable?.tag === 'v1.6.0',
+  versionBody.latestStable?.version === '1.6.1' && versionBody.latestStable?.tag === 'v1.6.1',
   JSON.stringify(versionBody.latestStable ?? null),
 );
 
-/* 6-b ─ OTA 블록 (v1.6.0 풀 소스 번들) */
+/* 6-b ─ OTA 블록 (v1.6.1 풀 소스 번들) */
 const ota = versionBody.ota ?? {};
 check('ota 있음', typeof ota === 'object' && ota !== null, Object.keys(ota).join(','));
-check('ota.bundleVersion 1.6.0', ota.bundleVersion === '1.6.0', String(ota.bundleVersion));
-check('ota.minNativeVersion 1.6.0', ota.minNativeVersion === '1.6.0', String(ota.minNativeVersion));
+check('ota.bundleVersion 1.6.1', ota.bundleVersion === '1.6.1', String(ota.bundleVersion));
+check('ota.minNativeVersion 1.6.1', ota.minNativeVersion === '1.6.1', String(ota.minNativeVersion));
 check(
   'ota.fileName·크기·해시(게시본)',
-  ota.fileName === 'tray-deck-web-bundle-1.6.0.zip' &&
-    ota.size === 650889 &&
-    ota.sha256 === '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968',
+  ota.fileName === 'tray-deck-web-bundle-1.6.1.zip' &&
+    ota.size === 651007 &&
+    ota.sha256 === '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a',
   `${ota.fileName} ${ota.size} ${String(ota.sha256 ?? '').slice(0, 12)}`,
 );
 check('ota.status available', ota.status === 'available', String(ota.status));
@@ -345,6 +345,7 @@ const descending = releases.every((entry, index) => {
 check('releases 최신순', descending, releases.map((entry) => entry.version).join(' > '));
 const rel150 = relByVersion['1.5.0'] ?? {};
 const rel130 = relByVersion['1.3.0'] ?? {};
+const rel161 = relByVersion['1.6.1'] ?? {};
 const rel160 = relByVersion['1.6.0'] ?? {};
 check('v1.5.0 아카이브 8종 + 체크섬 + 소스', rel150.installerCount === 8 && (rel150.files ?? []).length === 10, `${rel150.installerCount} / ${(rel150.files ?? []).length}`);
 check(
@@ -378,6 +379,26 @@ check(
     (rel130.files ?? []).some((file) => file.fileName === 'TRAY_Control_Deck_Setup.exe' && file.sha256 === 'fa60552bd6366dcabb4a59c4b8c465ba5dacfac6388a4e32f7907ced5bc44708' && /\/v1\.3\.0\//.test(file.downloadUrl)) &&
     rel130.checksums?.fileName === 'SHA256SUMS.txt',
   `${rel130.installerCount} ${rel130.checksums?.fileName ?? 'no checksums'}`,
+);
+check(
+  'v1.6.1 아카이브 11종(설치 8 + 번들 + 소스 + 체크섬)',
+  rel161.status === 'published' && rel161.installerCount === 8 && (rel161.files ?? []).length === 11,
+  `${rel161.status} / ${rel161.installerCount} / ${(rel161.files ?? []).length}`,
+);
+check(
+  'v1.6.1 OTA 번들 자산',
+  rel161.bundle?.fileName === 'tray-deck-web-bundle-1.6.1.zip' &&
+    rel161.bundle?.size === 651007 &&
+    rel161.bundle?.sha256 === '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a' &&
+    /\/v1\.6\.1\//.test(rel161.bundle?.downloadUrl ?? ''),
+  `${rel161.bundle?.size} ${String(rel161.bundle?.sha256 ?? '').slice(0, 12)}`,
+);
+check(
+  'v1.6.1 전체 소스 ZIP 자산',
+  rel161.source?.fileName === 'TRAY_Control_Deck_Source_v1.6.1.zip' &&
+    rel161.source?.size === 2637467 &&
+    rel161.source?.sha256 === 'f2d7b66686cd6d0e71ea88f4912dc0f2e5e5382c7c8320464eac703a3a2c1db9',
+  `${rel161.source?.size} ${String(rel161.source?.sha256 ?? '').slice(0, 12)}`,
 );
 check(
   'v1.6.0 아카이브 11종(설치 8 + 번들 + 소스 + 체크섬)',

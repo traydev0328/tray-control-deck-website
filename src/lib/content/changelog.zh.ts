@@ -8,6 +8,47 @@ export const zh: ChangelogContent = {
   artifactsLabel: 'SHA-256 校验和',
   releases: [
     {
+      version: '1.6.1',
+      date: '2026-11-28',
+      title: '修复首次启动语言选择 · 允许 WebView 内部刷新（补丁）',
+      status: '已发布 · 11 项资产（8 个安装包・OTA 打包・完整源码 ZIP・SHA256SUMS.txt）',
+      summary:
+        '修复了 v1.6.0 中平板与手机应用首次启动选择语言后停留在空白画面的问题。现在先保存选择并在原处启动应用，Android WebView 只允许跳转或刷新自身来源（appassets.androidplatform.net），外部 URL 仍被拦截。versionCode 为 8，OTA 打包为 tray-deck-web-bundle-1.6.1.zip（最低原生 1.6.1）。',
+      groups: [
+        {
+          title: '修复内容',
+          items: [
+            '**首次启动语言选择** — 选择语言时先写入 `localStorage` 与引擎（`setPref`），关闭弹窗后直接启动应用（`bootAfterLanguage()`）。无论重选同一语言还是选择其他语言，都不再依赖 WebView 重新加载。',
+            '**Android WebView 内部跳转** — `WebDeck.kt` 的 `shouldOverrideUrlLoading` 只允许跳转或刷新同一 ORIGIN（`https://appassets.androidplatform.net`），外部 URL 依旧拦截。这正是切换语言后画面空白的原因。',
+            '**Android versionCode 8 · versionName 1.6.1** — 可直接覆盖安装 v1.6.0（代码 7），包名与签名相同。',
+          ],
+        },
+        {
+          title: '构建与验证',
+          items: [
+            '所有二进制均来自同一个提交（`1d1e017`），由 GitHub Actions `release-build` #16 一起构建 — Windows（NSIS 两种）、Linux、macOS、Android（平板・手机 × 韩语・English）与 OTA 打包。',
+            '同一次运行通过全部检查：四语言目录（`i18n`）、C# 单元测试、无头 Chromium 界面验证、Android lint・单元测试、OTA 打包 `--check`。',
+            '8 个安装包、OTA 打包与 `SHA256SUMS.txt` 均已下载并与工作流生成的校验和逐一比对一致。',
+            'OTA 打包 `tray-deck-web-bundle-1.6.1.zip`（78 个文件）的 `minNativeVersion` 为 1.6.1 — v1.6.0 原生不会收到该打包，只提示更换安装程序。',
+            '由于没有发布密钥库机密，APK 使用调试密钥进行测试签名；S23 Ultra・平板真机安装验证尚未进行。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '0c0d722e9178582311f12f7f8855ed0e5e0ceefc17e5332662d74d71ee8dc651' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4a5989fca2d5f022c6360a03d173a0ae630de609803801377b0feb32ffce4ee9' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '137acada8a5ea9dd7996ca10d1b7558bf86af4f557fc95299bc3f8b1b3b811b8' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '2e9cf9ce856fa69c78658dc054ed8fcca5c092bbd37ecfee70cab3f642eead22' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: '93db7ff8f33a62634900c3dae799ec1323ae2fb6c3a407232f45edca5afa613a' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '9a20318ed2e9037d2d8f5ee63d2a33138f4a740faa0a5affd0015318220fc26b' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'daa8e72d17abb939ba698665ec1c1487dbf21a74ed8732a3475dcffacb3cd2ac' },
+        { name: 'tray-deck-web-bundle-1.6.1.zip', sha: '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a', note: 'OTA 打包（78 个文件）' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.1.zip', sha: 'f2d7b66686cd6d0e71ea88f4912dc0f2e5e5382c7c8320464eac703a3a2c1db9', note: '完整开源源码（MIT）' },
+        { name: 'SHA256SUMS.txt', sha: 'f8f27fa64e19ca586279db47a1a0eb77b6c17b353a118a455ea045ea1839e720' },
+      ],
+    },
+    {
       version: '1.6.0',
       date: '2026-11-28',
       title: 'OTA Web 打包热更新 · 十项新功能',

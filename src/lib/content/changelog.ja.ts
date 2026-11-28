@@ -8,6 +8,47 @@ export const ja: ChangelogContent = {
   artifactsLabel: 'SHA-256 チェックサム',
   releases: [
     {
+      version: '1.6.1',
+      date: '2026-11-28',
+      title: '初回起動の言語選択を修正 · WebView の内部再読み込みを許可（パッチ）',
+      status: '公開済み · アセット 11 種（インストーラー 8・OTA バンドル・全ソース ZIP・SHA256SUMS.txt）',
+      summary:
+        'v1.6.0 でタブレット・スマートフォン版を初めて起動し言語を選んだあと、画面が空のままになる不具合を直しました。選択を先に保存してその場でアプリ画面を開始し、Android の WebView は自身のオリジン（appassets.androidplatform.net）への移動・再読み込みだけを許可して外部 URL は引き続き遮断します。versionCode は 8、OTA バンドルは tray-deck-web-bundle-1.6.1.zip（最小ネイティブ 1.6.1）です。',
+      groups: [
+        {
+          title: '修正内容',
+          items: [
+            '**初回起動の言語選択** — 言語を選ぶと `localStorage` とエンジン（`setPref`）に先に保存し、モーダルを閉じてその場でアプリを開始します（`bootAfterLanguage()`）。同じ言語を選び直しても、別の言語を選んでも WebView の再読み込みに依存しません。',
+            '**Android WebView の内部移動** — `WebDeck.kt` の `shouldOverrideUrlLoading` が同じ ORIGIN（`https://appassets.androidplatform.net`）への移動・再読み込みだけを許可し、外部 URL はこれまで通り遮断します。言語切り替え後に画面が空だった原因です。',
+            '**Android versionCode 8 · versionName 1.6.1** — v1.6.0（コード 7）の上にそのまま上書きインストールされます（パッケージ・署名は同一）。',
+          ],
+        },
+        {
+          title: 'ビルド・検証',
+          items: [
+            'すべてのバイナリをひとつのコミット（`1d1e017`）から GitHub Actions `release-build` #16 でまとめてビルドしました — Windows（NSIS 2 種）、Linux、macOS、Android（タブレット・スマートフォン × 韓国語・English）、OTA バンドル。',
+            '同じ実行でゲート通過：4 言語カタログ（`i18n`）、C# ユニットテスト、ヘッドレス Chromium の UI 検証、Android lint・ユニットテスト、OTA バンドル `--check`。',
+            'インストーラー 8 種・OTA バンドル・`SHA256SUMS.txt` は、ワークフローが生成したチェックサムと一致することをダウンロードして再確認しました。',
+            'OTA バンドル `tray-deck-web-bundle-1.6.1.zip`（78 ファイル）は `minNativeVersion 1.6.1` です — v1.6.0 のネイティブにはバンドルを配信せず、インストーラーの入れ替えだけを案内します。',
+            'APK はリリースキーストアのシークレットがないためデバッグキーでテスト署名されており、S23 Ultra・タブレットの実機インストール検証はまだ行っていません。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: '9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '0c0d722e9178582311f12f7f8855ed0e5e0ceefc17e5332662d74d71ee8dc651' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4a5989fca2d5f022c6360a03d173a0ae630de609803801377b0feb32ffce4ee9' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: '137acada8a5ea9dd7996ca10d1b7558bf86af4f557fc95299bc3f8b1b3b811b8' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '2e9cf9ce856fa69c78658dc054ed8fcca5c092bbd37ecfee70cab3f642eead22' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: '93db7ff8f33a62634900c3dae799ec1323ae2fb6c3a407232f45edca5afa613a' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '9a20318ed2e9037d2d8f5ee63d2a33138f4a740faa0a5affd0015318220fc26b' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'daa8e72d17abb939ba698665ec1c1487dbf21a74ed8732a3475dcffacb3cd2ac' },
+        { name: 'tray-deck-web-bundle-1.6.1.zip', sha: '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a', note: 'OTA Web バンドル（78 ファイル）' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.1.zip', sha: 'f2d7b66686cd6d0e71ea88f4912dc0f2e5e5382c7c8320464eac703a3a2c1db9', note: '全オープンソースツリー（MIT）' },
+        { name: 'SHA256SUMS.txt', sha: 'f8f27fa64e19ca586279db47a1a0eb77b6c17b353a118a455ea045ea1839e720' },
+      ],
+    },
+    {
       version: '1.6.0',
       date: '2026-11-28',
       title: 'OTA Web バンドルのホットアップデート · 10 の新機能',
