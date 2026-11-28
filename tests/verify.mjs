@@ -282,17 +282,28 @@ for (const viewport of [
     await page.goto(BASE + '/', { waitUntil: 'networkidle' });
     await page.locator('[data-nav-toggle]').click();
     await page.waitForTimeout(200);
-    const opened = await page.evaluate(() => ({
-      expanded: document.querySelector('[data-nav-toggle]')?.getAttribute('aria-expanded'),
-      visible: getComputedStyle(document.querySelector('[data-nav-panel]')).display !== 'none',
-      links: document.querySelectorAll('[data-nav-panel] a').length,
-    }));
+    const opened = await page.evaluate(() => {
+      const links = Array.from(document.querySelectorAll('[data-nav-panel] a'));
+      // 언어 전환 링크(제목 포함)는 메뉴 항목이 아니므로 중복 계산에서 뺀다.
+      const menuLinks = links.filter((a) => !a.hasAttribute('data-set-lang'));
+      return {
+        expanded: document.querySelector('[data-nav-toggle]')?.getAttribute('aria-expanded'),
+        visible: getComputedStyle(document.querySelector('[data-nav-panel]')).display !== 'none',
+        links: links.length,
+        downloadLinks: menuLinks.filter((a) => (a.getAttribute('href') ?? '').includes('/downloads')).length,
+      };
+    });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     const closed = await page.evaluate(() => document.querySelector('[data-nav-toggle]')?.getAttribute('aria-expanded'));
     results.checks.push({
       name: 'mobile menu open/close',
-      pass: opened.expanded === 'true' && opened.visible && opened.links >= 5 && closed === 'false',
+      pass:
+        opened.expanded === 'true' &&
+        opened.visible &&
+        opened.links >= 5 &&
+        opened.downloadLinks === 1 &&
+        closed === 'false',
       detail: JSON.stringify({ ...opened, closed }),
     });
   }

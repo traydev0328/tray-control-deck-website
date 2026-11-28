@@ -3,7 +3,7 @@ import Icon from './Icon.astro';
 import VersionArchive from './VersionArchive.astro';
 import OtaFlow from './OtaFlow.astro';
 import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE, PREVIOUS_RELEASE, INSTALLER_COUNT, IOS_PWA, SOURCE_ARCHIVE, assetUrl, tagArchiveUrl } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, PREVIOUS_RELEASE, PRIOR_RELEASE, INSTALLER_COUNT, IOS_PWA, SOURCE_ARCHIVE, assetUrl, tagArchiveUrl } from '../../functions/_lib/release';
 import {
   AVAILABLE_RELEASE,
   availableRelease,
@@ -80,14 +80,24 @@ const history = [
     when: formatDate(PUBLISHED_RELEASE.publishedAt, lang),
     files: productCount > 0 ? `${productCount}/${totalCount}` : ko ? `0/${totalCount} (업로드 대기)` : `0/${totalCount} (pending upload)`,
     note: ko
-      ? 'OTA 웹 번들 핫 업데이트 · S23 Ultra 60fps · 앱 안 편집 · 덱 백업·복원 · 제스처 멀티 액션 · 슬라이더·다이얼 · PC 계기판 · 지문/PIN 잠금 · 프리셋 스토어'
-      : 'OTA web-bundle hot update · S23 Ultra 60fps · in-app editing · deck backup/restore · gesture multi-actions · sliders and dials · PC gauges · biometric/PIN gate · preset store',
+      ? '첫 실행 언어 선택 수정 · WebView 내부 새로고침 허용 · Android versionCode 8 · OTA 번들 1.6.1 (패치)'
+      : 'First-run language picker fixed · WebView may reload its own origin · Android versionCode 8 · OTA bundle 1.6.1 (patch)',
     state: productCount > 0 ? 'ready' : 'pending',
   },
   {
     version: PREVIOUS_RELEASE.version,
     tag: PREVIOUS_RELEASE.tag,
     when: formatDate(PREVIOUS_RELEASE.publishedAt, lang),
+    files: '8/8',
+    note: ko
+      ? 'OTA 웹 번들 핫 업데이트 · S23 Ultra 60fps · 앱 안 편집 · 덱 백업·복원 · 제스처 멀티 액션 · 슬라이더·다이얼 · PC 계기판 · 지문/PIN 잠금 · 프리셋 스토어'
+      : 'OTA web-bundle hot update · S23 Ultra 60fps · in-app editing · deck backup/restore · gesture multi-actions · sliders and dials · PC gauges · biometric/PIN gate · preset store',
+    state: 'ready',
+  },
+  {
+    version: PRIOR_RELEASE.version,
+    tag: PRIOR_RELEASE.tag,
+    when: formatDate(PRIOR_RELEASE.publishedAt, lang),
     files: '8/8',
     note: ko
       ? '앱 내 자동 업데이트 · 4개 언어 100% · OBS·디스코드·미디어 실시간 연동 · 사운드 반응형 테마와 햅틱 · Linux/macOS 호스트 · iOS PWA'
