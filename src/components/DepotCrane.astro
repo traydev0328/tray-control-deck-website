@@ -213,6 +213,7 @@ const data = items.map((item) => ({
   rot: item.rot,
 }));
 
+const first = items.find((item) => item.id === 'downloads') ?? items[0];
 const copy = {
   eyebrow: L(lang, '입구', 'Entrance', '入口', '入口'),
   title: L(lang, '상자를 골라, 쇼룸으로.', 'Pick a container, enter a showroom.', '箱を選んで、ショールームへ。', '选一个箱子，进入展厅。'),
@@ -258,12 +259,14 @@ const copy = {
 
       <div class="crane-card" data-crane-card>
         <div class="crane-card__inner">
-          <p class="crane-card__eyebrow" data-crane-eyebrow></p>
-          <h3 class="crane-card__title" data-crane-title></h3>
-          <p class="crane-card__body" data-crane-body></p>
-          <div class="crane-card__chips" data-crane-chips></div>
-          <a class="crane-card__link" data-crane-link href="#">
-            <span data-crane-cta></span>
+          <p class="crane-card__eyebrow" data-crane-eyebrow>{first.eyebrow}</p>
+          <h3 class="crane-card__title" data-crane-title>{first.title}</h3>
+          <p class="crane-card__body" data-crane-body>{first.body}</p>
+          <div class="crane-card__chips" data-crane-chips>
+            {first.chips.map((chip) => <span class="crane-chip">{chip}</span>)}
+          </div>
+          <a class="crane-card__link" data-crane-link href={first.href}>
+            <span data-crane-cta>{first.cta}</span>
             <Icon name="arrowRight" />
           </a>
         </div>

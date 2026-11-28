@@ -342,7 +342,7 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
   let openGroup = null;
   let busy = false;
   let queued = null;
-  let running = true;
+  let running = false;
   let frame = 0;
   let last = performance.now();
 
@@ -703,9 +703,8 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
   }
 
   function start() {
-    if (running) return;
     running = true;
-    frame = requestAnimationFrame(tick);
+    if (!frame) frame = requestAnimationFrame(tick);
   }
 
   function pause() {
