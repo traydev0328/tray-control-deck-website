@@ -384,7 +384,8 @@ function makeEntry(source: ArchiveSourceRelease | null, meta: VersionMeta, pinne
     bundle,
     checksum,
     source: sourceZip,
-    sourceArchiveUrl: meta.tagged ? tagArchiveUrl(meta.tag) : null,
+    // 태그가 있는 버전이면 GitHub 소스 아카이브가 있다. 릴리스가 실제로 있으면 태그도 있는 것으로 본다.
+    sourceArchiveUrl: meta.tagged || source ? tagArchiveUrl(source?.tag || meta.tag) : null,
     summary: meta.summary,
     highlights: meta.highlights,
     declared: VERSIONS.includes(meta),
