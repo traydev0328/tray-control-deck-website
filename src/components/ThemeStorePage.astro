@@ -2375,9 +2375,10 @@ const tileIcons = ['play', 'volume', 'cpu', 'palette', 'music', 'bolt'];
     let dragDepth = 0;
     ['dragenter', 'dragover'].forEach((type) => {
       drop?.addEventListener(type, (event) => {
-        event.preventDefault();
+        const dragEvent = event as DragEvent;
+        dragEvent.preventDefault();
         if (type === 'dragenter') dragDepth += 1;
-        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+        if (dragEvent.dataTransfer) dragEvent.dataTransfer.dropEffect = 'copy';
         drop.classList.add('is-over');
       });
     });
