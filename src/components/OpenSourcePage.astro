@@ -1,0 +1,432 @@
+---
+import Icon from './Icon.astro';
+import { pathFor, type Lang } from '../lib/i18n';
+import type { OpenSourceContent } from '../lib/content/opensource';
+
+interface Props {
+  lang: Lang;
+  content: OpenSourceContent;
+}
+
+const { lang, content } = Astro.props;
+const ko = lang === 'ko';
+---
+
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label={ko ? '위치' : 'Breadcrumb'}>
+      <a href={pathFor(lang, '/')}>{ko ? '홈' : 'Home'}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{content.title}</span>
+    </nav>
+    <h1>{content.title}</h1>
+    <p class="lead">{content.lead}</p>
+  </div>
+</div>
+
+<section class="section section--tight" id="license">
+  <div class="container">
+    <div class="license reveal">
+      <p class="eyebrow">{ko ? '라이선스' : 'License'}</p>
+      <h2>{content.licenseTitle}</h2>
+      <p class="lead">{content.licenseLead}</p>
+
+      <dl class="license__grid">
+        {content.freedoms.map((freedom) => (
+          <div>
+            <dt>{freedom.title}</dt>
+            <dd>{freedom.body}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p class="license__note">{content.licenseNote}</p>
+
+      <details class="license__details">
+        <summary>
+          <span>{content.licenseTextLabel}</span>
+          <span class="license__icon" aria-hidden="true"></span>
+        </summary>
+        <pre tabindex="0">{content.licenseText}</pre>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight" id="repositories">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">{content.reposLabel}</p>
+    </div>
+    <ul class="repos">
+      {content.repos.map((repo) => (
+        <li class="repo reveal">
+          <a href={repo.url} rel="noopener">
+            <span class="repo__top">
+              <span class="repo__name">{repo.name}</span>
+              <span class="repo__tag">{repo.tag}</span>
+            </span>
+            <span class="repo__body">{repo.body}</span>
+            <span class="repo__arrow"><Icon name="arrowRight" /></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<section class="section section--tight" id="notices">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">{content.noticesLabel}</p>
+      <p class="lead">{content.noticesLead}</p>
+    </div>
+
+    {content.notices.map((table) => (
+      <div class="notice-block reveal">
+        <h3>{table.title}</h3>
+        <div class="notice-table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                {table.head.map((cell) => <th scope="col">{cell}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row) => (
+                <tr>
+                  {row.map((cell) => <td>{cell}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {table.note && <p class="notice-note">{table.note}</p>}
+      </div>
+    ))}
+  </div>
+</section>
+
+<section class="section section--tight" id="security">
+  <div class="container cards2">
+    <div class="info-block reveal">
+      <p class="eyebrow">{ko ? '보안' : 'Security'}</p>
+      <h2>{content.securityTitle}</h2>
+      <p>{content.securityBody}</p>
+      <ul class="info-links">
+        {content.securityLinks.map((item) => (
+          <li>
+            <a class="link-arrow" href={item.href} rel="noopener">
+              {item.label}
+              <Icon name="arrowRight" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="info-block reveal" id="contributing">
+      <p class="eyebrow">{ko ? '기여' : 'Contributing'}</p>
+      <h2>{content.contributingTitle}</h2>
+      <p>{content.contributingBody}</p>
+      <ul class="info-links">
+        {content.contributingLinks.map((item) => (
+          <li>
+            <a class="link-arrow" href={item.href} rel="noopener">
+              {item.label}
+              <Icon name="arrowRight" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="font-note reveal">
+      <h2>{content.fontTitle}</h2>
+      <p>{content.fontBody}</p>
+      <a class="link-arrow" href={content.fontLink} rel="noopener">
+        Pretendard
+        <Icon name="arrowRight" />
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .license h2 {
+    font-size: clamp(2.4rem, 1.6rem + 3.2vw, 4.4rem);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .license__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px clamp(20px, 4vw, 48px);
+    margin-top: clamp(44px, 6vw, 72px);
+    border-top: 1px solid var(--line);
+    padding-top: 26px;
+  }
+
+  .license__grid dt {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .license__grid dd {
+    margin-top: 10px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+
+  .license__note {
+    margin-top: 40px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  .license__details {
+    margin-top: 18px;
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .license__details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 0;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .license__details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .license__icon {
+    position: relative;
+    width: 13px;
+    height: 13px;
+    flex: none;
+  }
+
+  .license__icon::before,
+  .license__icon::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 13px;
+    height: 1px;
+    background: var(--text-3);
+    transform: translate(-50%, -50%);
+  }
+
+  .license__icon::after {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  .license__details[open] .license__icon::after {
+    opacity: 0;
+  }
+
+  .license__details pre {
+    margin: 0 0 24px;
+    padding: 22px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: #080a0e;
+    color: #c9d2e3;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    line-height: 1.75;
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  .repos {
+    border-top: 1px solid var(--line);
+  }
+
+  .repo {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .repo a {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) auto;
+    gap: 20px 40px;
+    align-items: center;
+    padding-block: 30px;
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  .repo a:hover {
+    color: var(--text);
+  }
+
+  .repo__top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .repo__name {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+  }
+
+  .repo__tag {
+    color: var(--text-3);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .repo__body {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+
+  .repo__arrow svg {
+    width: 18px;
+    height: 18px;
+    color: var(--text-3);
+    transition: transform var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+  }
+
+  .repo a:hover .repo__arrow svg {
+    color: var(--text);
+    transform: translateX(4px);
+  }
+
+  .notice-block {
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+
+  .notice-block h3 {
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .notice-table {
+    overflow-x: auto;
+    border-top: 1px solid var(--line);
+  }
+
+  .notice-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+
+  .notice-table th {
+    padding: 13px 16px 13px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-3);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .notice-table td {
+    padding: 13px 16px 13px 0;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--text-2);
+    vertical-align: top;
+  }
+
+  .notice-table td:first-child {
+    color: var(--text);
+  }
+
+  .notice-note {
+    margin-top: 12px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .cards2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(40px, 8vw, 120px);
+  }
+
+  .info-block h2 {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  }
+
+  .info-block > p {
+    margin-top: 16px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+  }
+
+  .info-links {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .font-note {
+    max-width: 640px;
+  }
+
+  .font-note h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .font-note p {
+    margin-top: 12px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+  }
+
+  .font-note .link-arrow {
+    margin-top: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .license__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .repo a {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+    }
+
+    .repo__body {
+      grid-column: 1 / -1;
+    }
+
+    .cards2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .license__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

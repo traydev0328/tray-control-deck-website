@@ -1,0 +1,66 @@
+{
+  "source": "fallback",
+  "note": "본체 themes/builtin/*.json 이 아직 전달되지 않아 사이트의 이펙트 엔진으로 그리는 예시 프리셋을 사용한다. 본체 파일이 들어오면 sync-runtime.mjs 가 내장 테마로 대체한다.",
+  "themes": [
+    {
+      "id": "aurora-veil",
+      "name": "AURORA VEIL",
+      "author": "TRAY",
+      "borrowable": false,
+      "tags": ["aurora", "blue", "dark"],
+      "effect": "aurora",
+      "colors": ["#5b8cff", "#b26bff", "#3fd6e0"],
+      "bg": "#070a14"
+    },
+    {
+      "id": "tide-line",
+      "name": "TIDE LINE",
+      "author": "TRAY",
+      "borrowable": false,
+      "tags": ["wave", "teal", "calm"],
+      "effect": "wave",
+      "colors": ["#3fd6e0", "#5b8cff", "#8ef0d6"],
+      "bg": "#060d14"
+    },
+    {
+      "id": "ember-field",
+      "name": "EMBER FIELD",
+      "author": "TRAY",
+      "borrowable": false,
+      "tags": ["particle", "warm", "dark"],
+      "effect": "embers",
+      "colors": ["#ff9a5b", "#ff5b8a", "#ffd166"],
+      "bg": "#0d0708"
+    },
+    {
+      "id": "neon-grid",
+      "name": "NEON GRID",
+      "author": "TRAY",
+      "borrowable": false,
+      "tags": ["grid", "violet", "retro"],
+      "effect": "grid",
+      "colors": ["#b26bff", "#5b8cff", "#3fd6e0"],
+      "bg": "#080614"
+    },
+    {
+      "id": "deep-orbit",
+      "name": "DEEP ORBIT",
+      "author": "TRAY",
+      "borrowable": false,
+      "tags": ["particle", "navy", "quiet"],
+      "effect": "particles",
+      "colors": ["#8ea6ff", "#ffffff", "#3fd6e0"],
+      "bg": "#050814"
+    },
+    {
+      "id": "mono-paper",
+      "name": "MONO PAPER",
+      "author": "TRAY",
+      "borrowable": false,
+      "tags": ["grid", "mono", "light"],
+      "effect": "grid",
+      "colors": ["#9aa4bd", "#5b8cff", "#c7cfe2"],
+      "bg": "#0a0d16"
+    }
+  ]
+}

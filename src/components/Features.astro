@@ -1,0 +1,165 @@
+---
+import Icon from './Icon.astro';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+
+const features = ko
+  ? [
+      {
+        icon: 'lock',
+        title: '서버 없는 연결',
+        body: 'QR 한 번으로 페어링하고 인증서 지문을 고정합니다. 중계 서버 없이 같은 네트워크 안에서만.',
+      },
+      {
+        icon: 'cpu',
+        title: '실시간 센서',
+        body: 'CPU·GPU·메모리·디스크·네트워크·온도. 측정할 수 없는 값은 숫자로 꾸미지 않고 “미지원”으로 표시합니다.',
+      },
+      {
+        icon: 'bolt',
+        title: '52종 액션',
+        body: '앱·URL·파일·단축키·오디오·미디어·OBS·스크립트·디스플레이·전원·Wake-on-LAN.',
+      },
+      {
+        icon: 'activity',
+        title: '매크로와 자동화',
+        body: '여러 입력을 타일 하나로 묶고, 전면 앱·시간 같은 조건에 따라 페이지를 바꿉니다.',
+      },
+      {
+        icon: 'film',
+        title: '오프라인 영상',
+        body: '가져온 영상은 해시 검증 후 태블릿에 저장됩니다. PC 미디어는 GSMTC로 제어합니다.',
+      },
+      {
+        icon: 'moon',
+        title: '대기 화면과 WOL',
+        body: '시계·센서·음악·사진·영상 대기 화면, 야간 밝기, 매직 패킷으로 PC 깨우기.',
+      },
+    ]
+  : [
+      {
+        icon: 'lock',
+        title: 'No-server connection',
+        body: 'Pair once with a QR code and pin the certificate fingerprint. Direct on your network, with no relay.',
+      },
+      {
+        icon: 'cpu',
+        title: 'Live sensors',
+        body: 'CPU, GPU, memory, disk, network and temperature. Unmeasurable values say “unsupported”, not a made-up number.',
+      },
+      {
+        icon: 'bolt',
+        title: '52 action types',
+        body: 'Apps, URLs, files, hotkeys, audio, media, OBS, scripts, displays, power and Wake-on-LAN.',
+      },
+      {
+        icon: 'activity',
+        title: 'Macros and automation',
+        body: 'Bundle inputs into one tile and switch pages on conditions such as the foreground app or time.',
+      },
+      {
+        icon: 'film',
+        title: 'Offline video',
+        body: 'Imported video is hash-verified and stored on the tablet. PC media is controlled through GSMTC.',
+      },
+      {
+        icon: 'moon',
+        title: 'Ambient screen and WOL',
+        body: 'Clock, sensors, music, photos and video ambience, night brightness, and Wake-on-LAN.',
+      },
+    ];
+
+const copy = ko
+  ? {
+      eyebrow: '기능',
+      title: '필요한 것만,\n정확하게.',
+      lead: '기능을 늘어놓기보다, 매일 쓰는 조작이 한 화면에서 끝나게 만들었습니다.',
+    }
+  : {
+      eyebrow: 'Features',
+      title: 'Only what you need,\ndone precisely.',
+      lead: 'Rather than a list of features, the controls you use every day finish on one screen.',
+    };
+---
+
+<section class="section features" id="features">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2>{copy.title.split('\n').map((line) => <span>{line}</span>)}</h2>
+      <p class="lead">{copy.lead}</p>
+    </div>
+
+    <div class="features__grid">
+      {features.map((feature, index) => (
+        <article class="feature reveal" style={`--reveal-delay:${Math.min(index, 4) * 70}ms`}>
+          <div class="feature__head">
+            <Icon name={feature.icon} />
+            <h3>{feature.title}</h3>
+          </div>
+          <p>{feature.body}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .features {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .section-head h2 span {
+    display: block;
+  }
+
+  .features__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(40px, 8vw, 120px);
+  }
+
+  .feature {
+    padding-block: clamp(26px, 3.2vw, 40px);
+    border-top: 1px solid var(--line);
+  }
+
+  .feature__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .feature__head :global(svg) {
+    width: 18px;
+    height: 18px;
+    color: var(--text-3);
+  }
+
+  .feature h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .feature p {
+    margin-top: 12px;
+    max-width: 46ch;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 720px) {
+    .features__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

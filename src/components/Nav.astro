@@ -1,0 +1,167 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { NAV, pathFor, switchLangPath, t, otherLang, normalizePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = t(lang);
+const other = otherLang(lang);
+const altHref = switchLangPath(Astro.url.pathname, other);
+const current = normalizePath(Astro.url.pathname);
+---
+
+<header class="nav" data-nav>
+  <div class="container nav__inner">
+    <a class="brand" href={pathFor(lang, '/')}>
+      <Logo size={24} class="brand__mark" />
+      <span>TRAY Control Deck</span>
+      <span class="brand__sub">LAN P2P</span>
+      <span class="sr-only">{ui.home}</span>
+    </a>
+
+    <nav class="nav__links" aria-label={ui.navLabel}>
+      {NAV[lang].map((item) => {
+        const href = pathFor(lang, item.href);
+        const active = !item.anchor && normalizePath(href) === current;
+        return (
+          <a class="nav__link" href={href} aria-current={active ? 'page' : undefined}>
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="nav__actions">
+      <a class="lang-switch" href={altHref} hreflang={other} lang={other} title={ui.langSwitch}>
+        <span class:list={{ 'lang-switch__current': lang === 'ko' }}>KO</span>
+        <span class="lang-switch__sep" aria-hidden="true">/</span>
+        <span class:list={{ 'lang-switch__current': lang === 'en' }}>EN</span>
+        <span class="sr-only">{ui.langSwitch}</span>
+      </a>
+
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label={ui.themeToLight} aria-pressed="false">
+        <Icon name="sun" class="theme-toggle__sun" />
+        <Icon name="moon" class="theme-toggle__moon" />
+      </button>
+
+      <a class="nav__cta" href={pathFor(lang, '/download')} aria-label={ui.downloadAria}>
+        {ui.download}
+        <Icon name="arrowRight" />
+      </a>
+
+      <button
+        class="nav__menu"
+        type="button"
+        data-nav-toggle
+        aria-controls="nav-panel"
+        aria-expanded="false"
+        aria-label={ui.menu}
+      >
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="nav__panel" id="nav-panel" data-nav-panel data-open="false">
+    <nav aria-label={ui.navLabel}>
+      <ul>
+        {NAV[lang].map((item) => (
+          <li>
+            <a href={pathFor(lang, item.href)}>{item.label}</a>
+          </li>
+        ))}
+        <li>
+          <a href={pathFor(lang, '/download')}>{ui.download}</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="nav__panel-meta">
+      <a href={altHref} hreflang={other} lang={other}>{ui.langSwitch}</a>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { storeTheme } from '../scripts/env.js';
+
+  const nav = document.querySelector<HTMLElement>('[data-nav]');
+  if (nav) {
+    const update = () => nav.setAttribute('data-scrolled', String(window.scrollY > 8));
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+  }
+
+  const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const root = document.documentElement;
+
+  const syncLabel = () => {
+    if (!toggle) return;
+    const isLight = root.getAttribute('data-theme') === 'light';
+    const lang = root.getAttribute('lang') === 'en' ? 'en' : 'ko';
+    toggle.setAttribute(
+      'aria-label',
+      isLight
+        ? lang === 'en'
+          ? 'Switch to dark theme'
+          : '다크 테마로 전환'
+        : lang === 'en'
+          ? 'Switch to light theme'
+          : '라이트 테마로 전환',
+    );
+    toggle.setAttribute('aria-pressed', String(isLight));
+  };
+
+  syncLabel();
+
+  toggle?.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    root.style.colorScheme = next;
+    storeTheme(next);
+    syncLabel();
+  });
+
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (event) => {
+    try {
+      if (localStorage.getItem('tcd-theme')) return;
+    } catch {
+      /* 저장소 접근 불가 — 시스템 설정을 따른다 */
+    }
+    const next = event.matches ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    root.style.colorScheme = next;
+    syncLabel();
+  });
+
+  // 모바일 메뉴
+  const menuButton = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
+  const panel = document.querySelector<HTMLElement>('[data-nav-panel]');
+
+  const setMenu = (open: boolean) => {
+    if (!menuButton || !panel || !nav) return;
+    menuButton.setAttribute('aria-expanded', String(open));
+    panel.dataset.open = String(open);
+    nav.dataset.menuOpen = String(open);
+    document.body.style.overflow = open && window.innerWidth <= 880 ? 'hidden' : '';
+  };
+
+  menuButton?.addEventListener('click', () => {
+    setMenu(panel?.dataset.open !== 'true');
+  });
+
+  panel?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setMenu(false));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setMenu(false);
+  });
+
+  window.matchMedia('(min-width: 881px)').addEventListener('change', (event) => {
+    if (event.matches) setMenu(false);
+  });
+</script>

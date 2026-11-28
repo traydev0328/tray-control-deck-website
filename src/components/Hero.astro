@@ -1,0 +1,193 @@
+---
+import Icon from './Icon.astro';
+import { pathFor, type Lang } from '../lib/i18n';
+import { formatDate } from '../lib/site';
+import type { ReleaseInfo } from '../lib/releases';
+
+interface Props {
+  lang: Lang;
+  latestRelease?: ReleaseInfo | null;
+}
+
+const { lang, latestRelease = null } = Astro.props;
+const ko = lang === 'ko';
+
+const copy = ko
+  ? {
+      label: 'TRAY CONTROL DECK',
+      titleA: 'PC를,',
+      titleB: '태블릿 위에.',
+      lead: 'Windows PC의 모든 버튼과 센서를 Android 태블릿으로. 같은 네트워크에서만, 서버 없이.',
+      primary: '다운로드',
+      secondary: '문서 보기',
+      meta: ['버전 1.1.0', 'MIT License', 'Windows 10+', 'Android 10+'],
+      status: '자동 테스트 통과 · 실기기 검증 전',
+      caption: '개발 스튜디오 미리보기 — Chromium에서 모의 데이터로 렌더링한 화면이며 실기기 캡처가 아닙니다.',
+    }
+  : {
+      label: 'TRAY CONTROL DECK',
+      titleA: 'Your PC,',
+      titleB: 'on a tablet.',
+      lead: 'Every button and sensor of your Windows PC, on an Android tablet. Same network only. No server.',
+      primary: 'Download',
+      secondary: 'Read the docs',
+      meta: ['Version 1.1.0', 'MIT License', 'Windows 10+', 'Android 10+'],
+      status: 'Automated tests pass · real-device verification pending',
+      caption: 'Development Studio preview — rendered in Chromium with mock data, not a real-device capture.',
+    };
+---
+
+<section class="hero">
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora__blob aurora__blob--a"></span>
+    <span class="aurora__blob aurora__blob--b"></span>
+    <span class="aurora__blob aurora__blob--c"></span>
+  </div>
+
+  <div class="container">
+    <p class="eyebrow hero__eyebrow">{copy.label}</p>
+    <h1 class="display hero__title">
+      <span>{copy.titleA}</span>
+      <span class="text-grad">{copy.titleB}</span>
+    </h1>
+
+    <p class="lead hero__lead">{copy.lead}</p>
+
+    <div class="btn-row hero__actions">
+      <a class="btn btn--primary" href={pathFor(lang, '/download')}>
+        <Icon name="download" class="btn__icon" />
+        {copy.primary}
+      </a>
+      <a class="btn btn--ghost" href={pathFor(lang, '/docs')}>{copy.secondary}</a>
+    </div>
+
+    <ul class="hero__meta" aria-label={ko ? '제품 정보' : 'Product facts'}>
+      {copy.meta.map((item) => <li>{item}</li>)}
+      <li class="hero__meta-status">{copy.status}</li>
+    </ul>
+
+    {latestRelease && (
+      <p class="hero__release">
+        {ko ? '최신 릴리스' : 'Latest release'} <strong>v{latestRelease.version}</strong>
+        <span aria-hidden="true">·</span> {formatDate(latestRelease.publishedAt, lang)}
+      </p>
+    )}
+  </div>
+
+  <div class="container hero__media">
+    <div class="frame-window media-zoom reveal">
+      <div class="frame-window__bar" aria-hidden="true">
+        <span class="frame-window__dot"></span>
+        <span class="frame-window__dot"></span>
+        <span class="frame-window__dot"></span>
+        <span class="frame-window__title">TRAY CONTROL DECK STUDIO</span>
+      </div>
+      <picture>
+        <source media="(max-width: 760px)" srcset="/evidence/studio-home-mobile.webp" />
+        <img
+          src="/evidence/studio-home.webp"
+          srcset="/evidence/studio-home-760.webp 760w, /evidence/studio-home.webp 1520w"
+          sizes="(max-width: 760px) 100vw, 1240px"
+          width="1520"
+          height="900"
+          alt={ko ? 'TRAY Control Deck Studio 홈 화면 미리보기' : 'TRAY Control Deck Studio home screen preview'}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </picture>
+    </div>
+    <p class="frame-caption">{copy.caption}</p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(64px, 9vw, 128px) 0;
+    overflow: clip;
+  }
+
+  .hero__eyebrow {
+    margin-bottom: 26px;
+  }
+
+  .hero__title {
+    max-width: 15ch;
+  }
+
+  .hero__title span {
+    display: block;
+  }
+
+  .hero__lead {
+    max-width: 44ch;
+    margin-top: clamp(28px, 3.4vw, 44px);
+  }
+
+  .hero__actions {
+    margin-top: clamp(30px, 3.6vw, 46px);
+  }
+
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 0;
+    margin-top: 30px;
+    color: var(--text-3);
+    font-size: 0.78rem;
+    letter-spacing: 0.01em;
+  }
+
+  .hero__meta li {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .hero__meta li + li::before {
+    content: '';
+    width: 3px;
+    height: 3px;
+    margin: 0 12px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+
+  .hero__meta-status {
+    color: var(--text-2);
+  }
+
+  .hero__release {
+    margin-top: 10px;
+    color: var(--text-3);
+    font-size: 0.78rem;
+  }
+
+  .hero__release strong {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .hero__media {
+    margin-top: clamp(56px, 7vw, 104px);
+  }
+
+  .hero__media .frame-window {
+    max-width: 1160px;
+    margin-inline: auto;
+  }
+
+  @media (max-width: 560px) {
+    .hero__meta-status {
+      flex-basis: 100%;
+      margin-top: 4px;
+    }
+
+    .hero__meta-status::before {
+      display: none;
+    }
+  }
+</style>

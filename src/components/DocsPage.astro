@@ -1,0 +1,147 @@
+---
+import Blocks from './Blocks.astro';
+import Icon from './Icon.astro';
+import { pathFor, t, type Lang } from '../lib/i18n';
+import type { DocPage } from '../lib/content/types';
+
+interface Props {
+  lang: Lang;
+  doc: DocPage;
+  source?: { href: string; label: string };
+}
+
+const { lang, doc, source } = Astro.props;
+const ko = lang === 'ko';
+const ui = t(lang);
+
+const updated = new Intl.DateTimeFormat(ko ? 'ko-KR' : 'en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+}).format(new Date(`${doc.updated}T00:00:00+09:00`));
+---
+
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label={ko ? '위치' : 'Breadcrumb'}>
+      <a href={pathFor(lang, '/')}>{ko ? '홈' : 'Home'}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{doc.title}</span>
+    </nav>
+    <h1>{doc.title}</h1>
+    <p class="lead">{doc.lead}</p>
+    <p class="doc-meta">
+      <span>{ui.updated} {updated}</span>
+      {source && (
+        <>
+          <span aria-hidden="true">·</span>
+          <a href={source.href} rel="noopener">
+            {source.label}
+            <Icon name="arrowRight" />
+          </a>
+        </>
+      )}
+    </p>
+  </div>
+</div>
+
+<div class="container doc-layout">
+  <aside class="doc-toc" aria-label={ui.onThisPage}>
+    <h2>{ui.onThisPage}</h2>
+    <ul>
+      {doc.sections.map((section) => (
+        <li>
+          <a href={`#${section.id}`} data-toc-link={section.id}>{section.title}</a>
+        </li>
+      ))}
+    </ul>
+  </aside>
+
+  <div class="doc-body">
+    {doc.sections.map((section) => (
+      <section class="doc-section" id={section.id} data-doc-section={section.id}>
+        <h2 class="doc-section__title">{section.title}</h2>
+        {section.summary && <p class="doc-section__summary">{section.summary}</p>}
+        <Blocks blocks={section.blocks} />
+      </section>
+    ))}
+  </div>
+</div>
+
+<style>
+  .doc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 28px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  .doc-meta a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-2);
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  .doc-meta a:hover {
+    color: var(--text);
+  }
+
+  .doc-meta svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .doc-toc a[aria-current='true'] {
+    color: var(--text);
+  }
+</style>
+
+<script>
+  import { prefersReducedMotion } from '../scripts/env.js';
+
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-doc-section]'));
+
+  links.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const id = link.dataset.tocLink;
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(null, '', `#${id}`);
+    });
+  });
+
+  if ('IntersectionObserver' in window && sections.length) {
+    const visible = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.docSection;
+          if (!id) continue;
+          visible.set(id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
+        let best = '';
+        let bestRatio = 0;
+        for (const [id, ratio] of visible) {
+          if (ratio > bestRatio) {
+            best = id;
+            bestRatio = ratio;
+          }
+        }
+        if (!best) return;
+        links.forEach((link) => {
+          link.setAttribute('aria-current', link.dataset.tocLink === best ? 'true' : 'false');
+        });
+      },
+      { rootMargin: '-20% 0px -60% 0px', threshold: [0, 0.2, 0.6, 1] },
+    );
+    sections.forEach((section) => observer.observe(section));
+  }
+</script>

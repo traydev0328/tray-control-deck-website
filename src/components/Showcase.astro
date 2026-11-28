@@ -1,0 +1,298 @@
+---
+import type { Lang } from '../lib/i18n';
+import { REPO_URL } from '../lib/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+
+const rows = ko
+  ? [
+      {
+        index: '01',
+        title: '편집은 크게,\n조작은 가볍게.',
+        body: '페이지·타일·센서·매크로·테마를 13개 화면에서. 실물 태블릿 프레임 위로 끌어 놓으면 그대로 적용됩니다.',
+        caption: 'Studio · 조작대 편집기 — 개발 스튜디오 캡처(모의 데이터)',
+        image: '/evidence/studio-editor.webp',
+        imageSmall: '/evidence/studio-editor-760.webp',
+        mobile: '/evidence/studio-editor-mobile.webp',
+        width: 1520,
+        height: 900,
+        alt: 'TRAY Control Deck Studio 편집기 미리보기',
+        window: 'STUDIO · DECK EDITOR',
+      },
+      {
+        index: '02',
+        title: '태블릿은,\n조작대가 됩니다.',
+        body: '5×3 타일, 좌우 스와이프, 눌림과 리플. PC의 상태는 같은 화면에서 실시간으로 갱신됩니다.',
+        caption: 'Control Deck Player · MAIN — 개발 스튜디오 캡처(모의 데이터)',
+        image: '/evidence/deck-main.webp',
+        imageSmall: '/evidence/deck-main-760.webp',
+        mobile: '/evidence/deck-main-mobile.webp',
+        width: 2000,
+        height: 1200,
+        alt: 'TRAY Control Deck 태블릿 조작대 미리보기',
+        window: '',
+      },
+      {
+        index: '03',
+        title: 'PC의 상태를,\n손안에서.',
+        body: 'CPU·GPU·메모리·네트워크·온도. 지원하지 않는 센서는 0이 아니라 “미지원”으로 표시합니다.',
+        caption: 'Studio · 센서 — 개발 스튜디오 캡처(모의 데이터)',
+        image: '/evidence/studio-sensors.webp',
+        imageSmall: '/evidence/studio-sensors-760.webp',
+        mobile: '/evidence/studio-sensors-mobile.webp',
+        width: 1520,
+        height: 900,
+        alt: 'TRAY Control Deck Studio 센서 화면 미리보기',
+        window: 'STUDIO · TELEMETRY',
+      },
+      {
+        index: '04',
+        title: '영상은,\n오프라인에서도.',
+        body: '가져온 영상은 해시 검증 후 태블릿에 저장됩니다. PC 미디어는 재생·다음·위치까지 한 화면에서.',
+        caption: 'Control Deck Player · MEDIA — 개발 스튜디오 캡처(모의 데이터)',
+        image: '/evidence/deck-media.webp',
+        imageSmall: '/evidence/deck-media-760.webp',
+        mobile: '/evidence/deck-media-mobile.webp',
+        width: 2000,
+        height: 1200,
+        alt: 'TRAY Control Deck 태블릿 미디어 페이지 미리보기',
+        window: '',
+      },
+    ]
+  : [
+      {
+        index: '01',
+        title: 'Edit big.\nTap light.',
+        body: 'Pages, tiles, sensors, macros and themes across 13 screens. Drag on a life-size tablet frame and apply.',
+        caption: 'Studio · Deck editor — development studio capture (mock data)',
+        image: '/evidence/studio-editor.webp',
+        imageSmall: '/evidence/studio-editor-760.webp',
+        mobile: '/evidence/studio-editor-mobile.webp',
+        width: 1520,
+        height: 900,
+        alt: 'TRAY Control Deck Studio editor preview',
+        window: 'STUDIO · DECK EDITOR',
+      },
+      {
+        index: '02',
+        title: 'Your tablet\nbecomes the deck.',
+        body: 'A 5×3 grid, page swipes, press and ripple feedback. PC status updates live on the same screen.',
+        caption: 'Control Deck Player · MAIN — development studio capture (mock data)',
+        image: '/evidence/deck-main.webp',
+        imageSmall: '/evidence/deck-main-760.webp',
+        mobile: '/evidence/deck-main-mobile.webp',
+        width: 2000,
+        height: 1200,
+        alt: 'TRAY Control Deck tablet deck preview',
+        window: '',
+      },
+      {
+        index: '03',
+        title: 'Your PC,\nin your hand.',
+        body: 'CPU, GPU, memory, network and temperature. An unsupported sensor says “unsupported”, never 0.',
+        caption: 'Studio · Sensors — development studio capture (mock data)',
+        image: '/evidence/studio-sensors.webp',
+        imageSmall: '/evidence/studio-sensors-760.webp',
+        mobile: '/evidence/studio-sensors-mobile.webp',
+        width: 1520,
+        height: 900,
+        alt: 'TRAY Control Deck Studio sensors preview',
+        window: 'STUDIO · TELEMETRY',
+      },
+      {
+        index: '04',
+        title: 'Video that works\noffline.',
+        body: 'Imported video is hash-verified and stored on the tablet. PC media plays, skips and seeks from the same screen.',
+        caption: 'Control Deck Player · MEDIA — development studio capture (mock data)',
+        image: '/evidence/deck-media.webp',
+        imageSmall: '/evidence/deck-media-760.webp',
+        mobile: '/evidence/deck-media-mobile.webp',
+        width: 2000,
+        height: 1200,
+        alt: 'TRAY Control Deck tablet media page preview',
+        window: '',
+      },
+    ];
+
+const copy = ko
+  ? {
+      eyebrow: '미리보기',
+      title: '제품의 실제 화면을,\n먼저.',
+      lead: '아래 화면은 본체 v1.1.0의 HTML UI를 개발 환경에서 렌더링한 캡처입니다. 실기기 캡처가 아니며, 모의 데이터를 사용했습니다.',
+    }
+  : {
+      eyebrow: 'Preview',
+      title: 'See the real screens,\nfirst.',
+      lead: 'These are captures of the v1.1.0 HTML UI rendered in the development environment — not real-device photos, and rendered with mock data.',
+    };
+---
+
+<section class="section showcase" id="preview">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2>{copy.title.split('\n').map((line) => <span>{line}</span>)}</h2>
+      <p class="lead">{copy.lead}</p>
+    </div>
+
+    {rows.map((row) => (
+      <article class="showcase__row reveal">
+        <div class="showcase__text">
+          <div>
+            <p class="showcase__index">{row.index}</p>
+            <h3>{row.title.split('\n').map((line) => <span>{line}</span>)}</h3>
+          </div>
+          <p class="showcase__body">{row.body}</p>
+        </div>
+
+        <figure class:list={['showcase__media', 'media-zoom', { 'showcase__media--device': !row.window }]}>
+          <span class="showcase__glow" aria-hidden="true"></span>
+          {row.window ? (
+            <div class="frame-window">
+              <div class="frame-window__bar" aria-hidden="true">
+                <span class="frame-window__dot"></span>
+                <span class="frame-window__dot"></span>
+                <span class="frame-window__dot"></span>
+                <span class="frame-window__title">{row.window}</span>
+              </div>
+              <picture>
+                <source media="(max-width: 760px)" srcset={row.mobile} />
+                <img
+                  src={row.image}
+                  srcset={`${row.imageSmall} 760w, ${row.image} ${row.width}w`}
+                  sizes="(max-width: 900px) 100vw, 1160px"
+                  width={row.width}
+                  height={row.height}
+                  alt={row.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+            </div>
+          ) : (
+            <div class="frame-device">
+              <picture>
+                <source media="(max-width: 760px)" srcset={row.mobile} />
+                <img
+                  src={row.image}
+                  srcset={`${row.imageSmall} 760w, ${row.image} ${row.width}w`}
+                  sizes="(max-width: 900px) 100vw, 1160px"
+                  width={row.width}
+                  height={row.height}
+                  alt={row.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+            </div>
+          )}
+          <figcaption class="frame-caption">{row.caption}</figcaption>
+        </figure>
+      </article>
+    ))}
+
+    <p class="section-note showcase__more reveal">
+      {ko ? '더 많은 화면: ' : 'More screens: '}
+      <a href={`${REPO_URL}/tree/main/evidence/studio-preview`} rel="noopener">Studio 18</a>
+      <span aria-hidden="true">·</span>
+      <a href={`${REPO_URL}/tree/main/evidence/ui-preview`} rel="noopener">Player 11</a>
+      {ko ? ' — GitHub에서 원본을 볼 수 있습니다.' : ' — originals on GitHub.'}
+    </p>
+  </div>
+</section>
+
+<style>
+  .showcase {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .section-head h2 span {
+    display: block;
+  }
+
+  .showcase__row {
+    padding-block: clamp(56px, 8vw, 104px);
+  }
+
+  .showcase__row + .showcase__row {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .showcase__text {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 24px clamp(32px, 6vw, 88px);
+    align-items: end;
+    margin-bottom: clamp(32px, 4vw, 52px);
+  }
+
+  .showcase__index {
+    margin-bottom: 18px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
+
+  .showcase__text h3 {
+    font-size: clamp(1.9rem, 1.3rem + 2vw, 3.2rem);
+    letter-spacing: -0.04em;
+    line-height: 1.06;
+  }
+
+  .showcase__text h3 span {
+    display: block;
+  }
+
+  .showcase__body {
+    max-width: 42ch;
+    padding-bottom: 6px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  .showcase__media {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .showcase__glow {
+    position: absolute;
+    inset: 8% 10% 4%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(64, 98, 255, 0.22), transparent 72%);
+    filter: blur(70px);
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
+  .showcase__media--device .showcase__glow {
+    background: radial-gradient(closest-side, rgba(120, 82, 255, 0.24), transparent 72%);
+  }
+
+  .showcase__media .frame-window,
+  .showcase__media .frame-device {
+    max-width: 1160px;
+    margin-inline: auto;
+  }
+
+  @media (max-width: 760px) {
+    .showcase__text {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .showcase__body {
+      max-width: none;
+      padding-bottom: 0;
+    }
+  }
+</style>

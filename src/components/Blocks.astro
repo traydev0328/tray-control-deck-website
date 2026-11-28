@@ -1,0 +1,138 @@
+---
+import Inline from './Inline.astro';
+import type { Block } from '../lib/content/types';
+
+interface Props {
+  blocks: Block[];
+}
+
+const { blocks } = Astro.props;
+
+const toneLabel: Record<string, string> = {
+  info: 'info',
+  warn: 'caution',
+  ok: 'ok',
+};
+
+const toneTitle: Record<'info' | 'warn' | 'ok', string> = {
+  info: '참고',
+  warn: '주의',
+  ok: '확인',
+};
+---
+
+<div class="blocks">
+  {
+    blocks.map((block) => {
+      if (block.k === 'p') {
+        return (
+          <p>
+            <Inline text={block.text} />
+          </p>
+        );
+      }
+
+      if (block.k === 'ul' || block.k === 'ol') {
+        const Tag = block.k === 'ul' ? 'ul' : 'ol';
+        return (
+          <Tag>
+            {block.items.map((item) => (
+              <li>
+                <Inline text={item} />
+              </li>
+            ))}
+          </Tag>
+        );
+      }
+
+      if (block.k === 'h3') {
+        return (
+          <h3>
+            <Inline text={block.text} />
+          </h3>
+        );
+      }
+
+      if (block.k === 'h4') {
+        return (
+          <h4>
+            <Inline text={block.text} />
+          </h4>
+        );
+      }
+
+      if (block.k === 'code') {
+        return (
+          <figure class="codeblock">
+            {block.title && <figcaption>{block.title}</figcaption>}
+            <pre tabindex="0">
+              <code>{block.text}</code>
+            </pre>
+          </figure>
+        );
+      }
+
+      if (block.k === 'table') {
+        return (
+          <div class="table-wrap" tabindex="0">
+            <table>
+              {block.caption && <caption>{block.caption}</caption>}
+              <thead>
+                <tr>
+                  {block.head.map((cell) => (
+                    <th scope="col">
+                      <Inline text={cell} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row) => (
+                  <tr>
+                    {row.map((cell) => (
+                      <td>
+                        <Inline text={cell} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      }
+
+      if (block.k === 'note') {
+        const tone = block.tone ?? 'info';
+        return (
+          <aside class={`note note--${tone}`}>
+            <span class="note__tag">{toneLabel[tone]}</span>
+            <div>
+              <strong class="note__title">{block.title ?? toneTitle[tone]}</strong>
+              <p>
+                <Inline text={block.text} />
+              </p>
+            </div>
+          </aside>
+        );
+      }
+
+      if (block.k === 'links') {
+        return (
+          <ul class="doc-links">
+            {block.items.map((item) => (
+              <li>
+                <a href={item.href} rel={/^https?:/.test(item.href) ? 'noopener' : undefined}>
+                  <span>{item.label}</span>
+                  {item.note && <em>{item.note}</em>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        );
+      }
+
+      return null;
+    })
+  }
+</div>

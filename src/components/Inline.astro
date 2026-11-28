@@ -1,0 +1,36 @@
+---
+/**
+ * 아주 작은 인라인 서식 파서.
+ * `**굵게**` 와 `` `코드` `` 만 지원하며, HTML 을 주입하지 않고 Astro 가 텍스트로 이스케이프한다.
+ */
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+
+const parts = text
+  .split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  .filter(Boolean)
+  .map((chunk) => {
+    if (chunk.startsWith('**') && chunk.endsWith('**')) {
+      return { kind: 'strong' as const, value: chunk.slice(2, -2) };
+    }
+    if (chunk.startsWith('`') && chunk.endsWith('`')) {
+      return { kind: 'code' as const, value: chunk.slice(1, -1) };
+    }
+    return { kind: 'text' as const, value: chunk };
+  });
+---
+
+{
+  parts.map((part) =>
+    part.kind === 'strong' ? (
+      <strong>{part.value}</strong>
+    ) : part.kind === 'code' ? (
+      <code>{part.value}</code>
+    ) : (
+      part.value
+    ),
+  )
+}

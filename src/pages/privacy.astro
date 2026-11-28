@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import DocsPage from '../components/DocsPage.astro';
+import { getPrivacy } from '../lib/content/privacy';
+import { SITE_URL } from '../lib/site';
+
+const doc = getPrivacy('ko');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: '개인정보',
+  description: doc.lead,
+  inLanguage: 'ko-KR',
+  dateModified: doc.updated,
+  url: `${SITE_URL}/privacy/`,
+};
+---
+
+<Base lang="ko" title="개인정보" description="TRAY Control Deck의 개인정보 처리: 계정 없음, 외부 전송 없음, 추적 없음. 앱·홈페이지가 다루는 데이터와 권한." jsonLd={jsonLd}>
+  <DocsPage lang="ko" doc={doc} />
+</Base>

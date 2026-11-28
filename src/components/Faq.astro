@@ -1,0 +1,150 @@
+---
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+
+const faq = ko
+  ? [
+      {
+        q: '인터넷 없이도 쓸 수 있나요?',
+        a: 'PC와 태블릿이 같은 네트워크에 있으면 됩니다. 공유기 안에서 직접 연결되며 외부 서버를 거치지 않습니다. 최초 설치 파일을 내려받을 때만 인터넷이 필요합니다.',
+      },
+      {
+        q: 'SmartScreen 경고가 떠요.',
+        a: '코드 서명 인증서가 없는 개인 빌드라 Windows가 처음 보는 파일이라고 알리는 것입니다. 릴리스 페이지의 SHA-256과 내려받은 파일 해시를 비교한 뒤 실행하세요.',
+      },
+      {
+        q: 'PC와 태블릿이 다른 네트워크면 연결되나요?',
+        a: '기본 설정으로는 연결되지 않습니다. LAN 전용으로 설계되어 같은 공유기에 붙어 있어야 합니다. 게스트 네트워크 분리나 VPN이 켜져 있으면 서로 보이지 않을 수 있습니다.',
+      },
+      {
+        q: '오픈소스인가요?',
+        a: '네. MIT License로 공개되어 있으며, 본체와 홈페이지 저장소를 GitHub에서 볼 수 있습니다. 직접 고쳐서 다시 배포할 수도 있습니다.',
+      },
+      {
+        q: '어떤 태블릿이 필요한가요?',
+        a: 'Android 10(API 29) 이상이면 됩니다. 가로 화면 태블릿을 권장하며, 갤럭시 탭 S6 Lite를 기준으로 설계했습니다. 다만 실기기 검증은 아직 수행되지 않았습니다.',
+      },
+    ]
+  : [
+      {
+        q: 'Can I use it without the internet?',
+        a: 'Yes, as long as the PC and tablet are on the same network. They connect directly inside your router with no external server. The internet is needed only to download the installers.',
+      },
+      {
+        q: 'SmartScreen warns me.',
+        a: 'The build has no code-signing certificate, so Windows reports an unknown file. Compare the SHA-256 on the release page with the hash of the file you downloaded, then run it.',
+      },
+      {
+        q: 'What if the PC and tablet are on different networks?',
+        a: 'They will not connect by default. The app is LAN-only, so both devices must be on the same router. Guest network isolation or a VPN can also hide them from each other.',
+      },
+      {
+        q: 'Is it open source?',
+        a: 'Yes. It is released under the MIT License, and both the app and website repositories are public on GitHub. You may modify and redistribute it.',
+      },
+      {
+        q: 'Which tablet do I need?',
+        a: 'Android 10 (API 29) or later. A landscape tablet is recommended; it was designed around the Galaxy Tab S6 Lite. Real-device verification has not been performed yet.',
+      },
+    ];
+
+const copy = ko
+  ? { eyebrow: 'FAQ', title: '자주 묻는 질문', lead: '설치 전에 가장 많이 확인하는 것들.' }
+  : { eyebrow: 'FAQ', title: 'Questions, answered.', lead: 'The things people check before installing.' };
+---
+
+<section class="section faq" id="faq">
+  <div class="container container--narrow">
+    <div class="section-head reveal">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2>{copy.title}</h2>
+      <p class="lead">{copy.lead}</p>
+    </div>
+
+    <div class="faq__list">
+      {faq.map((item, index) => (
+        <details class="faq__item reveal" open={index === 0}>
+          <summary>
+            <span>{item.q}</span>
+            <span class="faq__icon" aria-hidden="true"></span>
+          </summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .faq__item {
+    border-top: 1px solid var(--line);
+  }
+
+  .faq__item:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .faq__item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 26px 0;
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq__item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq__icon {
+    position: relative;
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  .faq__icon::before,
+  .faq__icon::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 1px;
+    background: var(--text-3);
+    transform: translate(-50%, -50%);
+    transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease);
+  }
+
+  .faq__icon::after {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  .faq__item[open] .faq__icon::after {
+    transform: translate(-50%, -50%) rotate(0deg);
+    opacity: 0;
+  }
+
+  .faq__item p {
+    max-width: 62ch;
+    padding-bottom: 30px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.8;
+  }
+</style>

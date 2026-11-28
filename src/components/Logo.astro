@@ -1,0 +1,30 @@
+---
+interface Props {
+  size?: number;
+  class?: string;
+  title?: string;
+}
+
+const { size = 40, class: className = '', title } = Astro.props;
+---
+
+<svg
+  class:list={['tile-mark', className]}
+  width={size}
+  height={size}
+  viewBox="0 0 40 40"
+  role={title ? 'img' : 'presentation'}
+  aria-hidden={title ? undefined : 'true'}
+>
+  {title && <title>{title}</title>}
+  <rect x="2" y="2" width="16" height="16" rx="5" fill="#5b8cff" />
+  <rect x="22" y="2" width="16" height="16" rx="5" fill="#3fd6e0" />
+  <rect x="2" y="22" width="16" height="16" rx="5" fill="#b26bff" />
+  <rect x="22" y="22" width="16" height="16" rx="5" fill="currentColor" opacity="0.92" />
+</svg>
+
+<style>
+  .tile-mark {
+    color: var(--text);
+  }
+</style>

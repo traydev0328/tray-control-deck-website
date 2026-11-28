@@ -1,0 +1,81 @@
+---
+import Logo from './Logo.astro';
+import { LICENSE, LICENSE_HOLDER, LICENSE_YEAR, REPO_URL, SITE_UPDATED, WEBSITE_REPO_URL } from '../lib/site';
+import { pathFor, switchLangPath, t, otherLang, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+const ui = t(lang);
+const other = otherLang(lang);
+const year = new Date().getFullYear();
+const updated = new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : 'en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+}).format(new Date(`${SITE_UPDATED}T00:00:00+09:00`));
+---
+
+<footer class="footer">
+  <div class="container">
+    <h2 class="sr-only">{ui.footerTitle}</h2>
+    <div class="footer__grid">
+      <div class="footer__brand">
+        <a class="brand" href={pathFor(lang, '/')}>
+          <Logo size={22} class="brand__mark" />
+          <span>TRAY Control Deck</span>
+          <span class="sr-only">{ui.home}</span>
+        </a>
+        <p>{ui.footerDesc}</p>
+      </div>
+
+      <div class="footer__col">
+        <h3>{ui.footerProduct}</h3>
+        <ul>
+          <li><a href={pathFor(lang, '/#features')}>{ui.footerFeatures}</a></li>
+          <li><a href={pathFor(lang, '/#themes')}>{ui.footerThemes}</a></li>
+          <li><a href={pathFor(lang, '/download')}>{ui.footerDownload}</a></li>
+          <li><a href={pathFor(lang, '/#faq')}>{ui.footerFaq}</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h3>{ui.footerDev}</h3>
+        <ul>
+          <li><a href={pathFor(lang, '/docs')}>{ui.footerDocs}</a></li>
+          <li><a href={pathFor(lang, '/changelog')}>{ui.footerChangelog}</a></li>
+          <li><a href={pathFor(lang, '/open-source')}>{ui.footerOpenSource}</a></li>
+          <li><a href={REPO_URL} rel="noopener">GitHub</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <h3>{ui.footerSecurity}</h3>
+        <ul>
+          <li><a href={pathFor(lang, '/privacy')}>{ui.footerPrivacy}</a></li>
+          <li><a href={pathFor(lang, '/open-source#security')}>{ui.footerSecurityLink}</a></li>
+          <li><a href={pathFor(lang, '/docs#limitations')}>{ui.footerStatus}</a></li>
+          <li><span>{ui.footerNoCookies}</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© {year} {LICENSE_HOLDER}. {ui.footerRights}</span>
+      <span>
+        {ui.footerLicense} <a href={pathFor(lang, '/open-source#license')}>{LICENSE}</a>
+        · {updated}
+      </span>
+      <span class="footer__meta">
+        <a href={WEBSITE_REPO_URL} rel="noopener">{ko ? '홈페이지 소스' : 'Website source'}</a>
+        <span aria-hidden="true">·</span>
+        <a href={switchLangPath(Astro.url.pathname, other)} hreflang={other} lang={other}>
+          {other === 'en' ? 'English' : '한국어'}
+        </a>
+      </span>
+    </div>
+  </div>
+</footer>

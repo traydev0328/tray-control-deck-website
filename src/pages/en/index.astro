@@ -1,0 +1,59 @@
+---
+import Base from '../../layouts/Base.astro';
+import Hero from '../../components/Hero.astro';
+import Statement from '../../components/Statement.astro';
+import Showcase from '../../components/Showcase.astro';
+import Features from '../../components/Features.astro';
+import HowItWorks from '../../components/HowItWorks.astro';
+import SecuritySummary from '../../components/SecuritySummary.astro';
+import ThemeShowcase from '../../components/ThemeShowcase.astro';
+import DownloadCta from '../../components/DownloadCta.astro';
+import Faq from '../../components/Faq.astro';
+import { SITE_DESCRIPTION_EN, SITE_NAME, SITE_URL } from '../../lib/site';
+import { findAndroidAsset, findWindowsAsset, getLatestRelease } from '../../lib/releases';
+
+const latestRelease = await getLatestRelease();
+const winAsset = latestRelease ? findWindowsAsset(latestRelease) : null;
+const apkAsset = latestRelease ? findAndroidAsset(latestRelease) : null;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: SITE_NAME,
+  description: SITE_DESCRIPTION_EN,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Windows 10, Windows 11, Android',
+  url: `${SITE_URL}/en/`,
+  inLanguage: 'en-US',
+  license: 'https://github.com/traydev0328/tray-control-deck/blob/main/LICENSE',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  author: {
+    '@type': 'Organization',
+    name: 'TRAY',
+    url: SITE_URL,
+  },
+  ...(latestRelease && (winAsset || apkAsset)
+    ? {
+        softwareVersion: latestRelease.version,
+        datePublished: latestRelease.publishedAt,
+        downloadUrl: [winAsset?.url, apkAsset?.url].filter(Boolean),
+      }
+    : {}),
+};
+---
+
+<Base lang="en" jsonLd={jsonLd}>
+  <Hero lang="en" latestRelease={latestRelease} />
+  <Statement lang="en" />
+  <Showcase lang="en" />
+  <Features lang="en" />
+  <HowItWorks lang="en" />
+  <SecuritySummary lang="en" />
+  <ThemeShowcase lang="en" />
+  <DownloadCta lang="en" latestRelease={latestRelease} />
+  <Faq lang="en" />
+</Base>

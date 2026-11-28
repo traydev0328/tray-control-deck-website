@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import OpenSourcePage from '../../components/OpenSourcePage.astro';
+import { getOpenSource } from '../../lib/content/opensource';
+
+const content = getOpenSource('en');
+---
+
+<Base lang="en" title="Open source" description="TRAY Control Deck is MIT licensed. Repositories, third-party notices, security reporting and contribution guide.">
+  <OpenSourcePage lang="en" content={content} />
+</Base>

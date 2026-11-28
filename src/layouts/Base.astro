@@ -1,0 +1,121 @@
+---
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/motion.css';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { SITE_NAME, SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_URL } from '../lib/site';
+import { switchLangPath, t, otherLang, type Lang } from '../lib/i18n';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** 구조화 데이터(JSON-LD) — 객체를 넘기면 그대로 출력한다. */
+  jsonLd?: Record<string, unknown>;
+  ogType?: 'website' | 'article';
+  lang?: Lang;
+}
+
+const {
+  lang = 'ko',
+  title = SITE_NAME,
+  description = lang === 'ko' ? SITE_DESCRIPTION : SITE_DESCRIPTION_EN,
+  jsonLd,
+  ogType = 'website',
+} = Astro.props;
+
+const ui = t(lang);
+const pageTitle = title === SITE_NAME ? `${SITE_NAME} — ${lang === 'ko' ? 'PC를 태블릿으로, 손끝으로.' : 'Your PC, on a tablet.'}` : `${title} — ${SITE_NAME}`;
+
+const pathname = Astro.url.pathname;
+// 404 는 디렉터리가 아니라 /404.html 로 제공되므로 대체 경로도 파일 기준으로 둔다.
+const is404 = /\/404\/?$/.test(pathname);
+const koPath = is404 ? '/404' : lang === 'ko' ? pathname : switchLangPath(pathname, 'ko');
+const enPath = is404 ? '/en/404' : lang === 'en' ? pathname : switchLangPath(pathname, 'en');
+const canonicalPath = is404 ? (lang === 'en' ? '/en/404' : '/404') : pathname;
+const canonical = new URL(canonicalPath, Astro.site ?? SITE_URL).href;
+const koUrl = new URL(koPath, Astro.site ?? SITE_URL).href;
+const enUrl = new URL(enPath, Astro.site ?? SITE_URL).href;
+const other = otherLang(lang);
+---
+
+<!doctype html>
+<html lang={lang} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="ko" href={koUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={koUrl} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#050607" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)" />
+
+    <!-- 공유 -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
+    <meta property="og:locale:alternate" content={lang === 'ko' ? 'en_US' : 'ko_KR'} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <!-- 폰트: 자체 호스팅 서브셋 (외부 CDN 없음) -->
+    <link rel="preload" href="/fonts/pretendard/Pretendard-Regular.site.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/fonts/pretendard.css" />
+
+    <!-- 테마 초기화: 첫 페인트 전에 실행되어야 하므로 동기 로드(외부 파일, CSP self) -->
+    <script is:inline src="/theme-init.js"></script>
+
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{ui.skip}</a>
+    <Nav lang={lang} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+
+    <noscript>
+      <style>
+        .reveal { opacity: 1 !important; transform: none !important; }
+      </style>
+    </noscript>
+
+    <script>
+      import { prefersReducedMotion } from '../scripts/env.js';
+
+      // 스크롤 등장 — 화면에 들어올 때만 클래스를 붙이고, 끝나면 will-change 를 해제한다.
+      const targets = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
+
+      if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.classList.add('is-in', 'is-done'));
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const el = entry.target as HTMLElement;
+              el.classList.add('is-in');
+              window.setTimeout(() => el.classList.add('is-done'), 1100);
+              observer.unobserve(el);
+            }
+          },
+          { rootMargin: '0px 0px -6% 0px', threshold: 0.08 },
+        );
+        targets.forEach((el) => observer.observe(el));
+      }
+    </script>
+  </body>
+</html>

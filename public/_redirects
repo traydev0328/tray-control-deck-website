@@ -1,0 +1,8 @@
+# Cloudflare Pages 리다이렉트
+#
+# 릴리스가 GitHub Releases에 게시되면 아래 형식으로 최신 파일로 바로 보낼 수 있다.
+# 릴리스 자산 URL은 버전마다 바뀌므로, 릴리스 후 이 파일에 규칙을 추가한다.
+#   /dl/windows  https://github.com/traydev0328/tray-control-deck/releases/latest/download/TRAY_Control_Deck_Setup.exe  302
+#   /dl/android  https://github.com/traydev0328/tray-control-deck/releases/latest/download/TRAY_Control_Deck.apk          302
+#
+# 공개 릴리스가 아직 없으므로 지금은 규칙을 넣지 않는다(없는 파일로 보내지 않는다).

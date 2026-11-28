@@ -1,0 +1,28 @@
+/*
+ * Pretendard — Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard.
+ * SIL Open Font License 1.1 (OFL-1.1) — https://github.com/orioncactus/pretendard
+ * 사이트 전용 서브셋(woff2). scripts/sync-fonts.mjs 가 생성한다. 직접 수정하지 않는다.
+ */
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./pretendard/Pretendard-Regular.site.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(./pretendard/Pretendard-Bold.site.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(./pretendard/Pretendard-ExtraBold.site.woff2) format('woff2');
+}

@@ -1,0 +1,235 @@
+---
+import Icon from './Icon.astro';
+import themesData from '../generated/themes.json';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+interface ThemeCard {
+  id: string;
+  name: string;
+  light: boolean;
+  radius: number;
+  transition: string;
+  bg: string;
+  surface: string;
+  accent: string;
+  text: string;
+  dim: string;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+
+const rawThemes = (themesData.themes ?? []) as Array<Record<string, any>>;
+const isFallback = themesData.source !== 'builtin';
+
+const themes: ThemeCard[] = rawThemes.slice(0, 4).map((theme, index) => {
+  const preview = theme.preview ?? {};
+  const colors = Array.isArray(theme.colors) ? theme.colors : [];
+  return {
+    id: String(theme.id ?? `theme-${index}`),
+    name: String(theme.name ?? `THEME ${index + 1}`),
+    light: Boolean(theme.light),
+    radius: Number(theme.radius ?? 18),
+    transition: String(theme.transition ?? 'slide'),
+    bg: preview.bg ?? theme.bg ?? colors[0] ?? '#11151F',
+    surface: preview.surface ?? colors[1] ?? '#1A2030',
+    accent: preview.accent ?? colors[0] ?? '#4F7EFF',
+    text: preview.text ?? '#F2F5FA',
+    dim: preview.dim ?? '#98A3B8',
+  };
+});
+
+const copy = ko
+  ? {
+      eyebrow: '테마',
+      title: '네 가지 분위기.',
+      lead: '색·반경·모션 토큰이 태블릿 화면 전체에 적용됩니다. 테마는 프로필과 함께 저장되고 내보낼 수 있습니다.',
+      fallback: '본체 테마 파일이 연결되지 않아 예시 프리셋을 보여 줍니다.',
+      note: '기본 프로필의 내장 테마 4종에서 자동 생성했습니다.',
+      light: '라이트',
+      dark: '다크',
+    }
+  : {
+      eyebrow: 'Themes',
+      title: 'Four moods.',
+      lead: 'Colour, radius and motion tokens apply across the tablet screen. Themes are saved and exported with the profile.',
+      fallback: 'The body theme file is not connected, so example presets are shown.',
+      note: 'Generated from the four built-in themes in the default profile.',
+      light: 'Light',
+      dark: 'Dark',
+    };
+---
+
+{
+  themes.length > 0 && (
+    <section class="section themes" id="themes">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">{copy.eyebrow}</p>
+          <h2>{copy.title}</h2>
+          <p class="lead">{copy.lead}</p>
+        </div>
+
+        <div class="themes__grid">
+          {themes.map((theme, index) => (
+            <article
+              class="theme reveal"
+              style={`--t-bg:${theme.bg};--t-surface:${theme.surface};--t-accent:${theme.accent};--t-text:${theme.text};--t-dim:${theme.dim};--t-radius:${Math.min(Math.max(theme.radius, 8), 28)}px;--reveal-delay:${index * 80}ms`}
+            >
+              <div class="theme__stage">
+                <div class="theme__tiles" aria-hidden="true">
+                  <span class="theme__tile theme__tile--wide">
+                    <Icon name="play" />
+                  </span>
+                  <span class="theme__tile">
+                    <Icon name="volume" />
+                  </span>
+                  <span class="theme__tile">
+                    <Icon name="cpu" />
+                  </span>
+                </div>
+                <span class="theme__accent" aria-hidden="true"></span>
+              </div>
+
+              <div class="theme__meta">
+                <h3>{theme.name}</h3>
+                <p>
+                  {theme.light ? copy.light : copy.dark}
+                  <span aria-hidden="true">·</span>
+                  R{theme.radius}
+                  <span aria-hidden="true">·</span>
+                  {theme.transition}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <p class="section-note">{isFallback ? copy.fallback : copy.note}</p>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .themes {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .themes__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(16px, 2.4vw, 28px);
+  }
+
+  .theme {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    transition: transform var(--dur-2) var(--ease);
+  }
+
+  .theme:hover {
+    transform: translateY(-4px);
+  }
+
+  .theme__stage {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r-md);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background:
+      radial-gradient(120% 100% at 80% 0%, color-mix(in srgb, var(--t-accent) 22%, transparent), transparent 62%),
+      var(--t-bg);
+    overflow: hidden;
+    padding: 18px;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .theme__tiles {
+    display: grid;
+    grid-template-columns: 1.35fr 0.8fr;
+    grid-template-rows: repeat(2, 1fr);
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .theme__tile {
+    display: grid;
+    place-items: center;
+    border-radius: calc(var(--t-radius) * 0.7);
+    background: color-mix(in srgb, var(--t-surface) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--t-text) 9%, transparent);
+    color: color-mix(in srgb, var(--t-accent) 82%, white);
+    box-shadow: inset 0 5px 16px -10px rgba(0, 0, 0, 0.7);
+  }
+
+  .theme__tile--wide {
+    grid-row: span 2;
+  }
+
+  .theme__tile :global(svg) {
+    width: clamp(18px, 2vw, 26px);
+    height: clamp(18px, 2vw, 26px);
+    opacity: 0.95;
+  }
+
+  .theme__accent {
+    position: absolute;
+    right: 18px;
+    top: 16px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--t-accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--t-accent) 70%, transparent);
+  }
+
+  .theme__meta h3 {
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .theme__meta p {
+    margin-top: 5px;
+    color: var(--text-3);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+  }
+
+  .theme__meta p span {
+    margin: 0 6px;
+  }
+
+  @media (max-width: 980px) {
+    .themes__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .themes__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .theme__stage {
+      padding: 12px;
+    }
+
+    .theme__meta h3 {
+      font-size: 0.78rem;
+    }
+
+    .theme__meta p {
+      font-size: 0.66rem;
+    }
+  }
+</style>

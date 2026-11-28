@@ -1,0 +1,487 @@
+---
+import Icon from './Icon.astro';
+import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
+import type { Lang } from '../lib/i18n';
+import type { ReleaseInfo } from '../lib/releases';
+import { findAndroidAsset, findWindowsAsset } from '../lib/releases';
+
+interface Props {
+  lang: Lang;
+  latestRelease?: ReleaseInfo | null;
+}
+
+const { lang, latestRelease = null } = Astro.props;
+const ko = lang === 'ko';
+
+const winAsset = latestRelease ? findWindowsAsset(latestRelease) : null;
+const apkAsset = latestRelease ? findAndroidAsset(latestRelease) : null;
+
+/** v1.1.0 빌드 로그에 기록된 실제 SHA-256 (evidence/logs/interop-android-vs-dotnet.txt). */
+const buildArtifacts = [
+  {
+    os: 'Windows',
+    name: 'TRAY_Control_Deck_Setup.exe',
+    sha: '4cea36dbb349d72bdf22f0edbb553ff00fa9d7ff075fb681325d14ead3f61859',
+    signed: ko ? '코드 서명 없음' : 'Not code-signed',
+    asset: winAsset,
+  },
+  {
+    os: 'Android',
+    name: 'TRAY_Control_Deck.apk',
+    sha: '5f57a56e95586d88e0b6cff2d03912ef9c3612fac2f263ddcf54ca1b1809b838',
+    signed: ko ? 'APK v2 서명' : 'APK v2 signed',
+    asset: apkAsset,
+  },
+];
+
+const copy = ko
+  ? {
+      title: '다운로드',
+      lead: 'Windows 설치 파일과 Android APK. 파일은 GitHub Releases에서만 배포하며, 내려받은 파일의 SHA-256을 릴리스와 비교할 수 있습니다.',
+      latest: '최신 릴리스',
+      noRelease: '아직 공개된 릴리스가 없습니다.',
+      noReleaseBody:
+        '파일이 없는 링크를 대신 보여 주지 않습니다. GitHub Releases에 게시되면 이 페이지가 릴리스 정보로 자동 채워집니다.',
+      releasesLink: 'GitHub Releases 열기',
+      buildHeading: 'v1.1.0 빌드 체크섬',
+      buildNote:
+        '아래 값은 v1.1.0 빌드 로그에 기록된 실제 값입니다. 배포 후에는 릴리스 페이지의 SHA256SUMS.txt를 기준으로 확인하세요.',
+      download: '내려받기',
+      notPublished: '아직 게시되지 않음',
+      checksum: 'SHA-256',
+      copy: '복사',
+      copied: '복사됨',
+      copyFailed: '복사 실패',
+      installHeading: '설치 순서',
+      winSteps: [
+        '설치 파일을 실행하고, SmartScreen이 뜨면 해시를 먼저 비교합니다.',
+        '추가 정보 → 실행을 선택합니다. 백신을 끌 필요는 없습니다.',
+        '기본 구성요소(엔진 + Studio, 방화벽, 자동 시작)를 유지합니다.',
+      ],
+      androidSteps: [
+        'APK를 태블릿으로 옮깁니다.',
+        '파일 앱에서 “출처를 알 수 없는 앱”을 해당 앱에만 허용합니다.',
+        '같은 서명 키의 새 버전은 페어링을 유지한 채 덮어쓰기 설치됩니다.',
+      ],
+      verifyHeading: '해시 확인',
+      verifyBody: '릴리스 페이지에 적힌 값과 내 컴퓨터에서 계산한 값이 같으면 같은 파일입니다.',
+      winCommand: 'Get-FileHash .\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
+      unixCommand: 'sha256sum TRAY_Control_Deck.apk',
+      version: '버전',
+      date: '게시',
+    }
+  : {
+      title: 'Download',
+      lead: 'Windows installer and Android APK. Files are distributed only through GitHub Releases, so you can compare the SHA-256 of what you downloaded with the release page.',
+      latest: 'Latest release',
+      noRelease: 'No public release yet.',
+      noReleaseBody:
+        'We do not show links to files that do not exist. Once a release is published on GitHub, this page fills itself from the release data.',
+      releasesLink: 'Open GitHub Releases',
+      buildHeading: 'v1.1.0 build checksums',
+      buildNote:
+        'These are the actual values recorded in the v1.1.0 build log. After release, use SHA256SUMS.txt on the release page as the source of truth.',
+      download: 'Download',
+      notPublished: 'Not published yet',
+      checksum: 'SHA-256',
+      copy: 'Copy',
+      copied: 'Copied',
+      copyFailed: 'Copy failed',
+      installHeading: 'Install steps',
+      winSteps: [
+        'Run the installer; if SmartScreen appears, compare the hash first.',
+        'Choose More info → Run anyway. You do not need to disable antivirus.',
+        'Keep the default components (Engine + Studio, firewall, start at sign-in).',
+      ],
+      androidSteps: [
+        'Copy the APK to the tablet.',
+        'Allow “install unknown apps” only for the Files app you use.',
+        'A newer APK signed with the same key installs over the old one and keeps pairing.',
+      ],
+      verifyHeading: 'Verify the hash',
+      verifyBody: 'If the value on the release page matches the value computed on your computer, it is the same file.',
+      winCommand: 'Get-FileHash .\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
+      unixCommand: 'sha256sum TRAY_Control_Deck.apk',
+      version: 'Version',
+      date: 'Published',
+    };
+---
+
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label={ko ? '위치' : 'Breadcrumb'}>
+      <a href={ko ? '/' : '/en/'}>{ko ? '홈' : 'Home'}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{copy.title}</span>
+    </nav>
+    <h1>{copy.title}</h1>
+    <p class="lead">{copy.lead}</p>
+  </div>
+</div>
+
+<section class="section section--tight">
+  <div class="container">
+    {latestRelease ? (
+      <div class="release reveal">
+        <p class="eyebrow">{copy.latest}</p>
+        <h2>v{latestRelease.version}</h2>
+        <p class="release__meta">
+          {formatDate(latestRelease.publishedAt, lang)}
+          {latestRelease.isPrerelease && <span>· {ko ? '사전 배포' : 'Pre-release'}</span>}
+        </p>
+        <a class="link-arrow" href={latestRelease.url} rel="noopener">
+          {ko ? '릴리스 노트 보기' : 'Release notes'}
+          <Icon name="arrowRight" />
+        </a>
+      </div>
+    ) : (
+      <div class="pending reveal">
+        <h2>{copy.noRelease}</h2>
+        <p>{copy.noReleaseBody}</p>
+        <a class="btn btn--ghost btn--sm" href={RELEASES_URL} rel="noopener">{copy.releasesLink}</a>
+      </div>
+    )}
+
+    <div class="artifacts reveal">
+      <div class="artifacts__head">
+        <h2>{copy.buildHeading}</h2>
+        <p>{copy.buildNote}</p>
+      </div>
+
+      {buildArtifacts.map((artifact) => (
+        <article class="artifact">
+          <div class="artifact__main">
+            <span class="artifact__os">{artifact.os}</span>
+            <h3>{artifact.name}</h3>
+            <p class="artifact__flags">
+              {artifact.signed}
+              {artifact.asset && <span>· {formatBytes(artifact.asset.size)}</span>}
+            </p>
+          </div>
+
+          <div class="artifact__hash">
+            <span class="artifact__label">{copy.checksum}</span>
+            <code data-checksum={artifact.sha}>{artifact.sha}</code>
+            <button
+              class="artifact__copy"
+              type="button"
+              data-copy-checksum
+              data-copied={copy.copied}
+              data-failed={copy.copyFailed}
+            >
+              <Icon name="copy" />
+              <span>{copy.copy}</span>
+            </button>
+          </div>
+
+          <div class="artifact__action">
+            {artifact.asset ? (
+              <a class="btn btn--primary btn--sm" href={artifact.asset.url} rel="noopener">
+                <Icon name="download" class="btn__icon" />
+                {copy.download}
+              </a>
+            ) : (
+              <span class="artifact__pending">{copy.notPublished}</span>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="install reveal">
+      <h2>{copy.installHeading}</h2>
+      <div class="install__grid">
+        <div>
+          <h3>Windows</h3>
+          <ol>
+            {copy.winSteps.map((step) => <li>{step}</li>)}
+          </ol>
+          <pre class="cmd" tabindex="0"><code>{copy.winCommand}</code></pre>
+        </div>
+        <div>
+          <h3>Android</h3>
+          <ol>
+            {copy.androidSteps.map((step) => <li>{step}</li>)}
+          </ol>
+          <pre class="cmd" tabindex="0"><code>{copy.unixCommand}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="verify reveal">
+      <h2>{copy.verifyHeading}</h2>
+      <p>{copy.verifyBody}</p>
+      <p class="verify__links">
+        <a href={REPO_URL} rel="noopener">GitHub</a>
+        <span aria-hidden="true">/</span>
+        <a href={RELEASES_URL} rel="noopener">Releases</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .release h2 {
+    font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.4rem);
+    letter-spacing: -0.04em;
+  }
+
+  .release__meta {
+    margin-top: 10px;
+    color: var(--text-3);
+    font-size: var(--fs-sm);
+  }
+
+  .release .link-arrow {
+    margin-top: 18px;
+  }
+
+  .pending {
+    max-width: 640px;
+  }
+
+  .pending h2 {
+    font-size: clamp(1.8rem, 1.4rem + 1.6vw, 2.6rem);
+  }
+
+  .pending p {
+    margin-top: 16px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+  }
+
+  .pending .btn {
+    margin-top: 24px;
+  }
+
+  .artifacts {
+    margin-top: clamp(64px, 8vw, 104px);
+    border-top: 1px solid var(--line);
+  }
+
+  .artifacts__head {
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    gap: 24px 48px;
+    padding-block: 26px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .artifacts__head h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .artifacts__head p {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.7;
+  }
+
+  .artifact {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) auto;
+    gap: 20px 40px;
+    align-items: center;
+    padding-block: 26px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .artifact__os {
+    color: var(--text-3);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .artifact h3 {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    word-break: break-all;
+  }
+
+  .artifact__flags {
+    margin-top: 6px;
+    color: var(--text-3);
+    font-size: 0.72rem;
+  }
+
+  .artifact__flags span {
+    margin-left: 6px;
+  }
+
+  .artifact__hash {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  .artifact__label {
+    color: var(--text-3);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+
+  .artifact__hash code {
+    flex: 1 1 260px;
+    min-width: 0;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .artifact__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-3);
+    font-size: 0.72rem;
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  .artifact__copy:hover {
+    color: var(--text);
+  }
+
+  .artifact__copy :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .artifact__pending {
+    color: var(--text-3);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .install {
+    margin-top: clamp(64px, 8vw, 104px);
+  }
+
+  .install h2,
+  .verify h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .install__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(32px, 6vw, 88px);
+    margin-top: 28px;
+  }
+
+  .install h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  .install ol {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    counter-reset: step;
+  }
+
+  .install li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 26px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+
+  .install li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 0.2em;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  .cmd {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line);
+    background: #080a0e;
+    color: #c9d2e3;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    overflow-x: auto;
+  }
+
+  .verify {
+    margin-top: clamp(56px, 7vw, 88px);
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+
+  .verify p {
+    margin-top: 14px;
+    max-width: 62ch;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+
+  .verify__links {
+    display: flex;
+    gap: 10px;
+    color: var(--text-3);
+  }
+
+  .verify__links a {
+    color: var(--text-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 900px) {
+    .artifacts__head,
+    .artifact {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .artifact__action {
+      justify-self: start;
+    }
+
+    .install__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { copyText } from '../scripts/env.js';
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-checksum]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const code = button.closest('.artifact')?.querySelector<HTMLElement>('[data-checksum]');
+      const value = code?.textContent?.trim() ?? '';
+      if (!value) return;
+      const label = button.querySelector('span');
+      const original = label?.textContent ?? '';
+      const copied = await copyText(value);
+      if (label) label.textContent = copied ? (button.dataset.copied ?? original) : (button.dataset.failed ?? original);
+      window.setTimeout(() => {
+        if (label) label.textContent = original;
+      }, 1600);
+    });
+  });
+</script>

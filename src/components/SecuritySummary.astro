@@ -1,0 +1,128 @@
+---
+import Icon from './Icon.astro';
+import { pathFor, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+
+const items = ko
+  ? [
+      { icon: 'lock', title: '계정이 없습니다', body: '이메일도 비밀번호도 만들지 않습니다. 앱은 로그인 없이 동작합니다.' },
+      { icon: 'wifi', title: '클라우드가 없습니다', body: 'PC와 태블릿이 같은 네트워크에서 TLS로 직접 연결됩니다. 중계 서버가 없습니다.' },
+      { icon: 'shield', title: '지문을 고정합니다', body: 'QR의 인증서 지문과 다른 서버는 TLS 단계에서 거부합니다.' },
+      { icon: 'code', title: '소스를 공개합니다', body: 'MIT License. 직접 읽고, 고치고, 다시 배포할 수 있습니다.' },
+    ]
+  : [
+      { icon: 'lock', title: 'No account', body: 'No email, no password. The app works without signing in.' },
+      { icon: 'wifi', title: 'No cloud', body: 'PC and tablet connect directly over TLS on the same network. No relay server.' },
+      { icon: 'shield', title: 'Pinned fingerprint', body: 'A server whose certificate does not match the QR fingerprint is rejected at TLS.' },
+      { icon: 'code', title: 'Open source', body: 'MIT License. Read it, change it, redistribute it.' },
+    ];
+
+const copy = ko
+  ? {
+      eyebrow: '보안',
+      title: '보내지 않으니까,\n새지 않습니다.',
+      lead: '제어 신호는 내 방 안에서 기기끼리만 오갑니다. 계정, 클라우드, 추적 쿠키 어느 것도 필요하지 않습니다.',
+      link: '보안 정책과 위협 모델',
+    }
+  : {
+      eyebrow: 'Security',
+      title: 'We don’t send it,\nso it can’t leak.',
+      lead: 'Control signals stay between your devices, inside your room. No account, cloud or tracking cookie is required.',
+      link: 'Security policy and threat model',
+    };
+---
+
+<section class="section security" id="security">
+  <div class="container">
+    <div class="section-head section-head--center reveal">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2>{copy.title.split('\n').map((line) => <span>{line}</span>)}</h2>
+      <p class="lead">{copy.lead}</p>
+    </div>
+
+    <dl class="security__grid reveal">
+      {items.map((item) => (
+        <div class="security__item">
+          <dt>
+            <Icon name={item.icon} />
+            {item.title}
+          </dt>
+          <dd>{item.body}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <p class="security__more reveal">
+      <a class="link-arrow" href={pathFor(lang, '/docs#security')}>
+        {copy.link}
+        <Icon name="arrowRight" />
+      </a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .security {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .section-head h2 span {
+    display: block;
+  }
+
+  .security__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(24px, 4vw, 56px);
+    margin-top: clamp(8px, 2vw, 24px);
+  }
+
+  .security__item {
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+
+  .security__item dt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .security__item dt :global(svg) {
+    width: 17px;
+    height: 17px;
+    color: var(--text-3);
+  }
+
+  .security__item dd {
+    margin-top: 12px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+
+  .security__more {
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+
+  @media (max-width: 900px) {
+    .security__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .security__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

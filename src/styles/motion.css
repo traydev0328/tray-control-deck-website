@@ -1,0 +1,45 @@
+/* ============================================================
+   TRAY Control Deck — 모션
+   원칙: transform·opacity 만 사용, 감속 이징(0.16, 1, 0.3, 1),
+   prefers-reduced-motion 에서 모든 루프·이동을 끈다.
+   ============================================================ */
+
+@media (hover: hover) and (pointer: fine) {
+  .media-zoom img {
+    transition: transform 1600ms var(--ease);
+  }
+
+  .media-zoom:hover img {
+    transform: scale(1.012);
+  }
+}
+
+@keyframes soft-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.soft-in {
+  animation: soft-in 1000ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .media-zoom:hover img {
+    transform: none;
+  }
+}

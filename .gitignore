@@ -1,0 +1,20 @@
+# build output
+dist/
+.astro/
+
+# generated at build time from the app body (never committed)
+src/generated/
+
+# dependencies
+node_modules/
+
+# logs & local env
+*.log
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+.screenshots/
+.wrangler/
+.lighthouseci/

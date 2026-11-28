@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tray-control-deck.pages.dev/sitemap-index.xml

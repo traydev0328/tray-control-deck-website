@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import DocsPage from '../components/DocsPage.astro';
+import { getDocs } from '../lib/content/docs';
+import { DOC_LINKS, SITE_URL } from '../lib/site';
+
+const doc = getDocs('ko');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: 'TRAY Control Deck 문서',
+  description: doc.lead,
+  inLanguage: 'ko-KR',
+  dateModified: doc.updated,
+  url: `${SITE_URL}/docs/`,
+  author: { '@type': 'Organization', name: 'TRAY' },
+};
+---
+
+<Base lang="ko" title="문서" description="TRAY Control Deck 설치·페어링·편집기·영상·아키텍처·프로토콜·보안·알려진 제한 문서." jsonLd={jsonLd} ogType="article">
+  <DocsPage lang="ko" doc={doc} source={{ href: DOC_LINKS.readmeKo, label: '사용 설명서 원문' }} />
+</Base>

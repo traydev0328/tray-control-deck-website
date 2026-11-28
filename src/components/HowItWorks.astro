@@ -1,0 +1,102 @@
+---
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+
+const steps = ko
+  ? [
+      { n: '01', title: 'PC에 설치', body: '엔진과 Studio를 설치하고 트레이에서 실행합니다. 관리자 권한은 설치와 선택적 센서 도우미에만 쓰입니다.' },
+      { n: '02', title: 'QR로 한 번만', body: '태블릿이 QR을 스캔하고, PC에서 승인합니다. 인증서 지문은 기기에 고정됩니다.' },
+      { n: '03', title: '태블릿에서 조작', body: '타일과 센서가 실시간으로 갱신됩니다. 연결은 두 기기 사이에만 있고, 중간에 서버가 없습니다.' },
+    ]
+  : [
+      { n: '01', title: 'Install on the PC', body: 'Install Engine and Studio, then run them from the tray. Admin rights are used only for install and the optional sensor helper.' },
+      { n: '02', title: 'Pair once with QR', body: 'The tablet scans the QR code and the PC approves it. The certificate fingerprint is pinned to the device.' },
+      { n: '03', title: 'Control from the tablet', body: 'Tiles and sensors update live. The connection is between your two devices only — no server in between.' },
+    ];
+
+const copy = ko
+  ? { eyebrow: '작동 방식', title: '세 단계면, 끝.', lead: '설치와 페어링은 한 번만. 그 뒤로는 태블릿을 켜고 타일을 누르면 됩니다.' }
+  : { eyebrow: 'How it works', title: 'Three steps. Once.', lead: 'Install and pair once. After that, open the tablet and tap a tile.' };
+---
+
+<section class="section how" id="how">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2>{copy.title}</h2>
+      <p class="lead">{copy.lead}</p>
+    </div>
+
+    <ol class="how__grid">
+      {steps.map((step, index) => (
+        <li class="how__step reveal" style={`--reveal-delay:${index * 90}ms`}>
+          <span class="how__num" aria-hidden="true">{step.n}</span>
+          <h3>{step.title}</h3>
+          <p>{step.body}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .how {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .how__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(28px, 6vw, 88px);
+    counter-reset: none;
+  }
+
+  .how__step {
+    padding-top: 26px;
+    border-top: 1px solid var(--line);
+  }
+
+  .how__num {
+    display: block;
+    margin-bottom: clamp(28px, 4vw, 48px);
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+  }
+
+  .how__step h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .how__step p {
+    margin-top: 12px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 760px) {
+    .how__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .how__step {
+      padding-block: 26px;
+    }
+
+    .how__num {
+      margin-bottom: 16px;
+    }
+  }
+</style>

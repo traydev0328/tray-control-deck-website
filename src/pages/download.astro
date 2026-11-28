@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import DownloadPage from '../components/DownloadPage.astro';
+import { getLatestRelease } from '../lib/releases';
+
+const latestRelease = await getLatestRelease();
+---
+
+<Base
+  lang="ko"
+  title="다운로드"
+  description="TRAY Control Deck Windows 설치 파일과 Android APK 내려받기, SHA-256 검증 방법, SmartScreen 안내를 확인하세요."
+>
+  <DownloadPage lang="ko" latestRelease={latestRelease} />
+</Base>
