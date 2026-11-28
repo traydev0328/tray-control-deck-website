@@ -19,7 +19,7 @@ const product = productReleaseIn(releases);
 const available = availableRelease(releases);
 const productReady = product ? releaseAssetCount(product) : 0;
 
-// v1.5.0 설치 파일이 아직 없으면 "준비 중"과 함께 지금 받을 수 있는 버전을 밝힌다.
+// 최신 릴리스 설치 파일이 아직 없으면 "준비 중"과 함께 지금 받을 수 있는 버전을 밝힌다.
 const status = product && productReady > 0
   ? productReady === INSTALLER_COUNT
     ? L(

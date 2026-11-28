@@ -22,17 +22,16 @@
 import {
   EDITION_ORDER,
   HOST_ORDER,
-  NEXT_RELEASE,
+  OTA_RELEASE,
+  PREVIOUS_RELEASE,
   PUBLISHED_RELEASE,
   RELEASES_URL,
   REPO_URL,
-  SOURCE_ARCHIVE,
   TARGET_ORDER,
   assetUrl,
   bundleVersionOf,
   tagArchiveUrl,
 } from './release';
-
 export type ArchiveStatus = 'published' | 'bundle_only' | 'source_only' | 'upcoming' | 'no_binaries';
 export type ArchiveFileKind = 'installer' | 'bundle' | 'source' | 'checksum' | 'other';
 export type ArchivePlatform = 'Windows' | 'Android' | 'Linux' | 'macOS' | 'Any';
@@ -105,20 +104,25 @@ const RELEASES_URL_FALLBACK = RELEASES_URL || `${REPO_URL}/releases`;
 /** 사이트가 아는 버전 계보 — 요약·강조점만 사람이 쓴다. 파일·해시는 릴리스에서 읽는다. */
 const VERSIONS: VersionMeta[] = [
   {
-    version: NEXT_RELEASE.version,
-    tag: NEXT_RELEASE.tag,
-    publishedAt: '',
-    releaseUrl: RELEASES_URL_FALLBACK,
-    tagged: false,
-    summary: NEXT_RELEASE.summary,
-    highlights: { ko: [...NEXT_RELEASE.features.ko], en: [...NEXT_RELEASE.features.en] },
-    upcoming: true,
-  },
-  {
     version: PUBLISHED_RELEASE.version,
     tag: PUBLISHED_RELEASE.tag,
     publishedAt: PUBLISHED_RELEASE.publishedAt,
     releaseUrl: PUBLISHED_RELEASE.releaseUrl,
+    tagged: true,
+    summary: {
+      ko: 'APK·설치 프로그램은 네이티브 엔진만 담고, 화면·테마·언어팩·프리셋·동작 카탈로그는 OTA 번들 ZIP으로 갱신합니다(SHA-256 검증, 3초 자동 롤백). 같은 릴리스에 60fps 최적화, 앱 안 편집, 덱 백업·복원, 제스처 멀티 액션, 슬라이더·다이얼, PC 계기판, 지문/PIN 잠금, 프리셋 스토어를 함께 넣었습니다.',
+      en: 'The APK and installer now carry only the native engine; the UI, themes, language packs, presets and action catalog update as an OTA bundle ZIP (SHA-256 verified, 3-second automatic rollback). The same release adds 60fps tuning, in-app editing, deck backup/restore, gesture multi-actions, sliders and dials, PC gauge tiles, biometric/PIN-gated buttons and the preset store.',
+    },
+    highlights: {
+      ko: ['OTA 번들 핫 업데이트', 'S23 Ultra 60fps', '앱 안 편집 · 덱 백업', '계기판 · 지문/PIN · 프리셋 스토어'],
+      en: ['OTA bundle hot update', 'S23 Ultra 60fps', 'In-app editing · deck backup', 'Gauges · biometrics · preset store'],
+    },
+  },
+  {
+    version: PREVIOUS_RELEASE.version,
+    tag: PREVIOUS_RELEASE.tag,
+    publishedAt: PREVIOUS_RELEASE.publishedAt,
+    releaseUrl: PREVIOUS_RELEASE.releaseUrl,
     tagged: true,
     summary: {
       ko: '앱이 직접 새 버전을 확인하고, 승인하면 파일을 받아 SHA-256 으로 검증합니다. OBS·디스코드·Windows 미디어 연동, 사운드 반응형 테마와 햅틱, Linux/macOS 호스트, iPhone/iPad 웹 덱 PWA.',
@@ -222,8 +226,31 @@ const PINNED_130: ArchiveAsset[] = [
   },
 ];
 
-/** 확인된 v1.5.0 자산 사실 — `PUBLISHED_RELEASE`(8종 + 체크섬)에서 만든다. */
+/** 확인된 v1.5.0 자산 사실 — `PREVIOUS_RELEASE`(8종 + 체크섬 + 소스)에서 만든다. */
 function pinned150(): ArchiveAsset[] {
+  const assets: ArchiveAsset[] = [];
+  for (const platform of TARGET_ORDER) {
+    for (const edition of EDITION_ORDER) {
+      const fact = PREVIOUS_RELEASE.assets[platform][edition];
+      assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PREVIOUS_RELEASE.tag) });
+    }
+  }
+  for (const host of HOST_ORDER) {
+    const fact = PREVIOUS_RELEASE.hosts[host];
+    assets.push({ name: fact.name, size: fact.size, sha256: fact.sha256, url: assetUrl(fact.name, PREVIOUS_RELEASE.tag) });
+  }
+  assets.push({
+    name: PREVIOUS_RELEASE.checksums.name,
+    size: PREVIOUS_RELEASE.checksums.size,
+    sha256: PREVIOUS_RELEASE.checksums.sha256,
+    url: assetUrl(PREVIOUS_RELEASE.checksums.name, PREVIOUS_RELEASE.tag),
+  });
+  assets.push({ name: PREVIOUS_RELEASE.source.name, size: PREVIOUS_RELEASE.source.size, sha256: PREVIOUS_RELEASE.source.sha256, url: assetUrl(PREVIOUS_RELEASE.source.name, PREVIOUS_RELEASE.tag) });
+  return assets;
+}
+
+/** 확인된 v1.6.0 자산 사실 — `PUBLISHED_RELEASE`(8종 + 번들 + 소스 + 체크섬)에서 만든다. */
+function pinned160(): ArchiveAsset[] {
   const assets: ArchiveAsset[] = [];
   for (const platform of TARGET_ORDER) {
     for (const edition of EDITION_ORDER) {
@@ -241,7 +268,8 @@ function pinned150(): ArchiveAsset[] {
     sha256: PUBLISHED_RELEASE.checksums.sha256,
     url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
   });
-  assets.push({ name: SOURCE_ARCHIVE.name, size: SOURCE_ARCHIVE.size, sha256: SOURCE_ARCHIVE.sha256, url: SOURCE_ARCHIVE.url });
+  assets.push({ name: PUBLISHED_RELEASE.bundle.name, size: PUBLISHED_RELEASE.bundle.size, sha256: PUBLISHED_RELEASE.bundle.sha256, url: assetUrl(PUBLISHED_RELEASE.bundle.name, PUBLISHED_RELEASE.tag) });
+  assets.push({ name: PUBLISHED_RELEASE.source.name, size: PUBLISHED_RELEASE.source.size, sha256: PUBLISHED_RELEASE.source.sha256, url: assetUrl(PUBLISHED_RELEASE.source.name, PUBLISHED_RELEASE.tag) });
   return assets;
 }
 
@@ -420,7 +448,8 @@ export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined)
   }
 
   const pinned: Record<string, ArchiveAsset[]> = {
-    [PUBLISHED_RELEASE.tag]: pinned150(),
+    [PUBLISHED_RELEASE.tag]: pinned160(),
+    [PREVIOUS_RELEASE.tag]: pinned150(),
     'v1.3.0': PINNED_130,
   };
 
@@ -495,27 +524,29 @@ const NATIVE_REINSTALL = {
 
 /** `/api/version` 의 `ota` 블록 — 릴리스에 번들이 있으면 실제 URL·SHA-256, 없으면 pending. */
 export function otaInfo(entries: ArchiveRelease[]): OtaInfo {
-  const entry = entries.find((candidate) => candidate.version === NEXT_RELEASE.version) ?? null;
+  const entry = entries.find((candidate) => candidate.version === OTA_RELEASE.version) ?? null;
   const bundle = entry?.bundle ?? null;
-  const available = Boolean(bundle && bundle.url && bundle.sha256);
+  const mine = bundle?.version === OTA_RELEASE.version ? bundle : null;
+  const available = Boolean(mine && mine.url && mine.sha256);
+  const fact = PUBLISHED_RELEASE.bundle;
 
   return {
-    bundleVersion: bundle?.version || NEXT_RELEASE.version,
-    minNativeVersion: NEXT_RELEASE.minNativeVersion,
-    fileName: bundle?.name || NEXT_RELEASE.bundleName,
-    bundleUrl: available ? bundle?.url ?? null : null,
-    size: available ? bundle?.size ?? null : null,
-    sha256: available ? bundle?.sha256 ?? null : null,
+    bundleVersion: mine?.version || OTA_RELEASE.version,
+    minNativeVersion: OTA_RELEASE.minNativeVersion,
+    fileName: mine?.name || OTA_RELEASE.bundleName,
+    bundleUrl: available ? mine?.url ?? null : null,
+    size: available ? mine?.size ?? fact.size : null,
+    sha256: available ? mine?.sha256 ?? fact.sha256 : null,
     status: available ? 'available' : entry && entry.installers > 0 ? 'missing_bundle' : 'pending_upload',
     patchNotes: {
       url: entry?.releaseUrl ?? RELEASES_URL_FALLBACK,
-      summary: NEXT_RELEASE.summary,
-      items: { ko: [...NEXT_RELEASE.features.ko], en: [...NEXT_RELEASE.features.en] },
+      summary: OTA_RELEASE.summary,
+      items: { ko: [...OTA_RELEASE.features.ko], en: [...OTA_RELEASE.features.en] },
     },
     rollout: { percent: 100, channel: 'stable', state: available ? 'active' : 'pending' },
-    requires: { minNativeVersion: NEXT_RELEASE.minNativeVersion, nativeReinstall: NATIVE_REINSTALL },
-    rollback: { watchMs: NEXT_RELEASE.rollbackWatchMs, fallback: ['previous-bundle', 'builtin'] },
-    applies: [...NEXT_RELEASE.applies],
+    requires: { minNativeVersion: OTA_RELEASE.minNativeVersion, nativeReinstall: NATIVE_REINSTALL },
+    rollback: { watchMs: OTA_RELEASE.rollbackWatchMs, fallback: ['previous-bundle', 'builtin'] },
+    applies: [...OTA_RELEASE.applies],
     paths: { root: 'files/bundles/', staging: 'files/bundles/.staging/', pointer: 'files/active-bundle.json' },
   };
 }

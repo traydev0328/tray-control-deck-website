@@ -7,24 +7,27 @@
  *
  * 두 가지 사실을 구분한다. 이 구분이 이 파일의 핵심이다.
  *
- *   1) PRODUCT_RELEASE — v1.5.0. 제품 버전과 지원 범위(언어·플랫폼·타깃 이름).
- *   2) PUBLISHED_RELEASE — v1.5.0. **8종 설치 파일이 모두 GitHub Release 에 게시된** 릴리스의
+ *   1) PRODUCT_RELEASE — v1.6.0. 제품 버전과 지원 범위(언어·플랫폼·타깃 이름).
+ *   2) PUBLISHED_RELEASE — v1.6.0. **11종 자산이 모두 GitHub Release 에 게시된** 릴리스의
  *      실제 크기·SHA-256. GitHub API 조회가 실패해도 카드가 "업로드 대기"로 되돌아가지 않게
  *      하는 근거이며, `SHA256SUMS.txt` 와 릴리스 노트의 값과 같다.
  *
  * 8종 = 3 플랫폼 × 2 에디션(Windows·태블릿·폰, 한국어 기본·English) + 호스트 2종(Linux x64·macOS arm64).
+ * 여기에 OTA 웹 번들·전체 소스 ZIP·SHA256SUMS.txt 를 더해 릴리스 자산은 11종이다.
  * iOS/iPadOS 는 설치 파일이 없다 — Safari 에서 엔진의 `/deck` 을 홈 화면에 추가하는 PWA 다.
  *
- * 값의 출처: GitHub Release `v1.5.0` 자산의 실제 크기와 SHA-256(digest), 2026-11-28 18:47 KST 확인.
- *   TRAY_Control_Deck_Setup.exe       66,277,758 B  659ffc41…
- *   TRAY_Control_Deck_Setup_EN.exe    66,248,105 B  0da6eed2…
- *   TRAY_Control_Deck_Linux_x64.tar.gz 49,593,182 B  b924ad82…
- *   TRAY_Control_Deck_macOS_arm64.tar.gz 45,983,717 B 3dee9d40…
- *   TRAY_Control_Deck_Tablet.apk        3,451,758 B  5e269b76…
- *   TRAY_Control_Deck_Tablet_EN.apk     3,451,758 B  88ee696b…
- *   TRAY_Control_Deck_Phone.apk         3,451,802 B  22998475…
- *   TRAY_Control_Deck_Phone_EN.apk      3,451,802 B  a6cae80b…
- *   SHA256SUMS.txt                            779 B  4397c327…
+ * 값의 출처: GitHub Release `v1.6.0` 자산의 실제 크기와 SHA-256(digest), 2026-11-28 21:14 KST 확인.
+ *   TRAY_Control_Deck_Setup.exe       66,284,205 B  b4395c50…
+ *   TRAY_Control_Deck_Setup_EN.exe    66,282,311 B  f3552e92…
+ *   TRAY_Control_Deck_Linux_x64.tar.gz 49,675,610 B  932ca273…
+ *   TRAY_Control_Deck_macOS_arm64.tar.gz 46,055,695 B d48d05d2…
+ *   TRAY_Control_Deck_Tablet.apk        3,534,815 B  54529970…
+ *   TRAY_Control_Deck_Tablet_EN.apk     3,534,815 B  f80af351…
+ *   TRAY_Control_Deck_Phone.apk         3,534,863 B  8ed2a105…
+ *   TRAY_Control_Deck_Phone_EN.apk      3,534,863 B  c44e30b0…
+ *   tray-deck-web-bundle-1.6.0.zip        650,889 B  81d89719…
+ *   TRAY_Control_Deck_Source_v1.6.0.zip 2,637,183 B  bcfa35e5…
+ *   SHA256SUMS.txt                            876 B  1aab4efc…
  *
  * 이 파일은 Astro(Vite)와 Pages Functions(esbuild) 양쪽에서 읽히므로
  * import.meta.env 같은 빌드 도구 전용 값이나 다른 모듈 의존을 두지 않는다.
@@ -135,19 +138,19 @@ export const EDITIONS: EditionFact[] = [
 ];
 
 /**
- * v1.5.0 — 제품이 약속하는 버전과 자산 이름.
+ * v1.6.0 — 제품이 약속하는 버전과 자산 이름.
  * 크기·SHA-256 은 아래 PUBLISHED_RELEASE(실제 게시된 사실)에 있다.
  */
 export const PRODUCT_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '1.5.0',
-  tag: 'v1.5.0',
-  /** Android versionCode (v1.4.0 = 5) */
-  androidVersionCode: 6,
+  version: '1.6.0',
+  tag: 'v1.6.0',
+  /** Android versionCode (v1.5.0 = 6) */
+  androidVersionCode: 7,
   /** 프로그램이 지원하는 UI 언어 4개 */
   languages: ['ko', 'en', 'ja', 'zh-CN'],
-  releaseUrl: `${REPO_URL}/releases/tag/v1.5.0`,
-  /** v1.5.0 은 8종 설치 파일과 함께 게시되었다. */
+  releaseUrl: `${REPO_URL}/releases/tag/v1.6.0`,
+  /** v1.6.0 은 8종 설치 파일 + OTA 번들 + 전체 소스 + 체크섬, 11종과 함께 게시되었다. */
   status: 'published' as 'pending_upload' | 'partial' | 'published',
   /** 설치 파일 8종의 자산 이름(플랫폼 × 에디션, 그리고 호스트). */
   assets: {
@@ -193,22 +196,22 @@ export interface HostAssetFact {
 }
 
 /**
- * 실제로 게시된 최신 릴리스 — GitHub Release v1.5.0 의 확인된 자산 사실(8종 + 체크섬).
+ * 실제로 게시된 최신 릴리스 — GitHub Release v1.6.0 의 확인된 자산 사실(8종 + 번들 + 소스 + 체크섬).
  * GitHub API 가 없거나 digest 를 주지 않아도 이 값으로 카드를 채운다.
  */
 export const PUBLISHED_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '1.5.0',
-  tag: 'v1.5.0',
+  version: '1.6.0',
+  tag: 'v1.6.0',
   /** 릴리스 노트에 적힌 출시일(Asia/Seoul). */
   releasedAt: '2026-11-28',
   /** GitHub 가 기록한 게시 시각(UTC). */
-  publishedAt: '2026-11-28T09:39:12Z',
-  releaseUrl: `${REPO_URL}/releases/tag/v1.5.0`,
+  publishedAt: '2026-11-28T12:14:29Z',
+  releaseUrl: `${REPO_URL}/releases/tag/v1.6.0`,
   checksums: {
     name: 'SHA256SUMS.txt',
-    size: 779,
-    sha256: '4397c32748fbf8f7b4363dd9db54dee88157928d64b64aea6bc598707002bf61',
+    size: 876,
+    sha256: '1aab4efc50efe3a7b3d43698c14243754474ec5e997360079aea48c5db4fd5cf',
   },
   assets: {
     windows: {
@@ -217,8 +220,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66277758,
-        sha256: '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4',
+        size: 66284205,
+        sha256: 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87',
         updateMode: 'in_place',
       },
       en: {
@@ -226,8 +229,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66248105,
-        sha256: '0da6eed21a68077c73a3c5f1de2d42e8ed3a96a20ee0f8dce6b28b30031f81c7',
+        size: 66282311,
+        sha256: 'f3552e9228737bde6b82ea5310ed4cb061d552e1660a45dcaf284e317bff48c5',
         updateMode: 'in_place',
       },
     },
@@ -237,8 +240,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck (Tablet)',
         platform: 'Android',
         packageId: 'com.tray.controldeck',
-        size: 3451758,
-        sha256: '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755',
+        size: 3534815,
+        sha256: '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce',
         updateMode: 'in_place',
       },
       en: {
@@ -246,8 +249,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck (Tablet)',
         platform: 'Android',
         packageId: 'com.tray.controldeck',
-        size: 3451758,
-        sha256: '88ee696b797973ba1e73279a4583f427c5edbbcba25a357509adf4dd8e0e3cad',
+        size: 3534815,
+        sha256: 'f80af35156f883686c845f7447a1e2c97393749739c700a60bc77b473cb1660d',
         updateMode: 'in_place',
       },
     },
@@ -257,8 +260,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Deck Phone',
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
-        size: 3451802,
-        sha256: '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d',
+        size: 3534863,
+        sha256: '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f',
         updateMode: 'separate_app',
       },
       en: {
@@ -266,8 +269,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Deck Phone',
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
-        size: 3451802,
-        sha256: 'a6cae80b531684fd5131134f0f6c084e42039581632e8fa303f06eb6c6c3a5e5',
+        size: 3534863,
+        sha256: 'c44e30b0392307651ec38e3a5d7b6e93fc681de7d6aa5e560493539003cdf72c',
         updateMode: 'separate_app',
       },
     },
@@ -277,17 +280,30 @@ export const PUBLISHED_RELEASE = {
       name: 'TRAY_Control_Deck_Linux_x64.tar.gz',
       appName: 'TRAY Control Deck Host (Linux x64)',
       platform: 'Linux',
-      size: 49593182,
-      sha256: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48',
+      size: 49675610,
+      sha256: '932ca273e0eef0005769a8826af8b54fc42d6315db3bd5e874453665ea3e784f',
     },
     macos: {
       name: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
       appName: 'TRAY Control Deck Host (macOS arm64)',
       platform: 'macOS',
-      size: 45983717,
-      sha256: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d',
+      size: 46055695,
+      sha256: 'd48d05d26f61bbc0e21d9b7832acec55597fa239ed544cc240e5118d180d7772',
     },
   } satisfies Record<HostId, HostAssetFact>,
+  /** OTA 웹 번들 — 78개 파일(화면·테마·언어팩·프리셋·동작 카탈로그). */
+  bundle: {
+    name: 'tray-deck-web-bundle-1.6.0.zip',
+    size: 650889,
+    sha256: '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968',
+    version: '1.6.0',
+  },
+  /** 오픈소스 전체 소스 ZIP — 빌드 커밋의 트리 그대로. */
+  source: {
+    name: 'TRAY_Control_Deck_Source_v1.6.0.zip',
+    size: 2637183,
+    sha256: 'bcfa35e535248c7b6bd99667d3f5814d14493295f7227c6c3f973431aa06f5e9',
+  },
 } as const;
 
 /** iOS/iPadOS — 설치 파일 없이 Safari 에서 웹 덱을 홈 화면에 추가하는 PWA. */
@@ -301,22 +317,22 @@ export const IOS_PWA = {
 } as const;
 
 /**
- * v1.6.0 — 다음 제품 버전. OTA 풀 소스 번들의 대상이며, 2026-11-28 현재 GitHub 에 태그·릴리스가 없다.
+ * v1.6.0 OTA 풀 소스 번들 — 2026-11-28 GitHub Release `v1.6.0` 에 번들이 함께 게시됐다(available).
  *
- * 홈페이지와 API 는 이 값을 "다음 버전(준비 중)"으로만 쓴다. v1.6.0 릴리스에 설치 파일이 올라오면
- * 버전 아카이브가 자동으로 v1.6.0 을 최신 안정판으로 올리고, `tray-deck-web-bundle-v1.6.0.zip` 이
- * 함께 올라오면 /api/version 의 ota 블록이 실제 bundleUrl·sha256 을 채운다. 두 경우 모두 코드 수정이 필요 없다.
+ * 홈페이지 `/downloads` 의 OTA 다이어그램과 `/api/version` 의 `ota` 블록이 이 값을 쓴다.
+ * 번들 파일이 릴리스에 있으면 /api/version 은 GitHub 자산의 실제 bundleUrl·sha256·size 를 채우고,
+ * 조회가 실패하면 이 파일에 적힌 확인된 값으로 대체한다.
  */
-export const NEXT_RELEASE = {
+export const OTA_RELEASE = {
   product: 'TRAY Control Deck',
   version: '1.6.0',
   tag: 'v1.6.0',
-  /** OTA 번들 자산 이름 — `scripts/build-web-bundle.py` 가 만드는 파일. */
-  bundleName: 'tray-deck-web-bundle-v1.6.0.zip',
+  /** OTA 번들 자산 이름 — `scripts/build-web-bundle.py` 가 만드는 파일(2026-11-28 게시본). */
+  bundleName: 'tray-deck-web-bundle-1.6.0.zip',
   /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. 그보다 낮으면 APK 재설치를 안내한다. */
   minNativeVersion: '1.6.0',
-  androidVersionCode: 6,
-  status: 'in_development' as const,
+  androidVersionCode: 7,
+  status: 'published' as const,
   /** 번들이 바꾸는 범위 — 네이티브(소켓·햅틱·지문)는 APK 그대로 둔다. */
   applies: ['ui', 'themes', 'i18n', 'presets', 'actions'] as const,
   /** 롤백 워치독이 새 번들을 지켜보는 시간(지시서: 3~5초, 여기서는 3초). */
@@ -327,52 +343,93 @@ export const NEXT_RELEASE = {
   },
   features: {
     ko: [
-      'OTA 풀 소스 핫-업데이트(번들 ZIP · SHA-256 · 3초 자동 롤백)',
-      'S23 Ultra 60fps 렉 제로 모드',
+      'OTA 풀 소스 핫 업데이트(번들 ZIP 78개 파일 · SHA-256 · 3초 자동 롤백)',
+      'S23 Ultra 60fps 렉 제로 모드(자동·최고 화질·저부하)',
       '앱 안에서 버튼·매크로 직접 편집',
-      '사운드 반응형 테마와 커스텀 햅틱',
-      '덱 백업·복원, 제스처 멀티 액션, 슬라이더·다이얼, PC 계기판',
-      '지문/PIN 잠금과 커뮤니티 프리셋 스토어',
+      '사운드 반응형 테마와 버튼별 커스텀 햅틱',
+      '덱 백업·복원, 제스처 멀티 액션, 터치 슬라이더·다이얼',
+      '실시간 PC 계기판 타일과 위험 버튼 지문/PIN 잠금, 커뮤니티 프리셋 스토어',
     ],
     en: [
-      'OTA full-source hot update (bundle ZIP, SHA-256, 3-second auto rollback)',
-      'Zero-jank 60fps mode for the S23 Ultra',
+      'OTA full-source hot update (78-file bundle ZIP, SHA-256, 3-second auto rollback)',
+      'Zero-jank 60fps mode for the S23 Ultra (auto, best quality, low load)',
       'Edit buttons and macros inside the app',
-      'Sound-reactive themes and custom haptics',
-      'Deck backup/restore, gesture multi-actions, sliders and dials, PC gauges',
-      'Biometric/PIN gate and the community preset store',
+      'Sound-reactive themes and per-button custom haptics',
+      'Deck backup/restore, gesture multi-actions, touch sliders and dials',
+      'Live PC gauge tiles, biometric/PIN-gated risky buttons and the community preset store',
     ],
   },
 } as const;
 
-/** OTA 번들 자산 이름에서 버전을 읽는다. 예: `tray-deck-web-bundle-v1.6.0.zip` → `1.6.0` */
+/** OTA 번들 자산 이름에서 버전을 읽는다. 예: `tray-deck-web-bundle-1.6.0.zip` → `1.6.0` */
 export function bundleVersionOf(name: string): string | null {
   const match = /^tray-deck-web-bundle-v?(\d+(?:\.\d+)*)\.zip$/i.exec(name.trim());
   return match ? match[1] : null;
 }
 
-/** OTA 번들 자산 이름. */
+/** OTA 번들 자산 이름 — 2026-11-28 v1.6.0 게시본과 같은 접두사(버전 앞에 v 없음). */
 export function bundleAssetName(version: string): string {
-  return `tray-deck-web-bundle-v${version}.zip`;
+  return `tray-deck-web-bundle-${version}.zip`;
 }
 
 /**
- * 오픈소스 전체 소스 ZIP — GitHub Release `v1.5.0` 자산.
- * 2026-11-28 19:4x KST 에 릴리스에 추가했고, 값은 내려받은 파일의 실측 크기·SHA-256 이다.
- * 설치 파일 8종의 `SHA256SUMS.txt` 와는 별도 파일이라, 홈페이지·API 는 이 파일의 해시를 따로 표기한다.
+ * 바로 이전 릴리스(v1.5.0)의 확인된 자산 사실 — 버전 아카이브가 GitHub 조회 없이도
+ * v1.5.0 카드를 실제 파일로 보여 주기 위한 기록이다. 2026-11-28 18:47 KST 확인.
  */
-export const SOURCE_ARCHIVE = {
-  name: 'TRAY_Control_Deck_Source_v1.5.0.zip',
-  size: 59055263,
-  sha256: '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c',
+export const PREVIOUS_RELEASE = {
+  product: 'TRAY Control Deck',
   version: '1.5.0',
   tag: 'v1.5.0',
-  url: assetUrl('TRAY_Control_Deck_Source_v1.5.0.zip', 'v1.5.0'),
+  releasedAt: '2026-11-28',
+  publishedAt: '2026-11-28T09:39:12Z',
+  releaseUrl: `${REPO_URL}/releases/tag/v1.5.0`,
+  checksums: {
+    name: 'SHA256SUMS.txt',
+    size: 779,
+    sha256: '4397c32748fbf8f7b4363dd9db54dee88157928d64b64aea6bc598707002bf61',
+  },
+  assets: {
+    windows: {
+      ko: { name: 'TRAY_Control_Deck_Setup.exe', size: 66277758, sha256: '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4' },
+      en: { name: 'TRAY_Control_Deck_Setup_EN.exe', size: 66248105, sha256: '0da6eed21a68077c73a3c5f1de2d42e8ed3a96a20ee0f8dce6b28b30031f81c7' },
+    },
+    tablet: {
+      ko: { name: 'TRAY_Control_Deck_Tablet.apk', size: 3451758, sha256: '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755' },
+      en: { name: 'TRAY_Control_Deck_Tablet_EN.apk', size: 3451758, sha256: '88ee696b797973ba1e73279a4583f427c5edbbcba25a357509adf4dd8e0e3cad' },
+    },
+    phone: {
+      ko: { name: 'TRAY_Control_Deck_Phone.apk', size: 3451802, sha256: '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d' },
+      en: { name: 'TRAY_Control_Deck_Phone_EN.apk', size: 3451802, sha256: 'a6cae80b531684fd5131134f0f6c084e42039581632e8fa303f06eb6c6c3a5e5' },
+    },
+  },
+  hosts: {
+    linux: { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', size: 49593182, sha256: 'b924ad82832c543ee8bd60dae036a6e3d1d1760e7eb3a68b2f3d4bf067eabc48' },
+    macos: { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', size: 45983717, sha256: '3dee9d4030ed4525800b9081db485b034777a7e7d409696985ee1896e40a3c5d' },
+  },
+  source: {
+    name: 'TRAY_Control_Deck_Source_v1.5.0.zip',
+    size: 59055263,
+    sha256: '77dc916aadeee6912353b152add60f3740eec8a9cca603b43575c3ad7381097c',
+  },
+} as const;
+
+/**
+ * 오픈소스 전체 소스 ZIP — GitHub Release `v1.6.0` 자산.
+ * 값은 워크플로가 만든 파일의 실측 크기·SHA-256 이다. 설치 파일 8종의 `SHA256SUMS.txt` 와는
+ * 별도 파일이라, 홈페이지·API 는 이 파일의 해시를 따로 표기한다.
+ */
+export const SOURCE_ARCHIVE = {
+  name: 'TRAY_Control_Deck_Source_v1.6.0.zip',
+  size: 2637183,
+  sha256: 'bcfa35e535248c7b6bd99667d3f5814d14493295f7227c6c3f973431aa06f5e9',
+  version: '1.6.0',
+  tag: 'v1.6.0',
+  url: assetUrl('TRAY_Control_Deck_Source_v1.6.0.zip', 'v1.6.0'),
 } as const;
 
 /**
  * GitHub 이 태그에서 만들어 주는 소스 아카이브 — 업로드 없이 항상 받을 수 있다.
- * 태그가 없는 버전(v1.4.0·v1.6.0)에는 이 주소가 없다.
+ * 태그가 없는 버전(v1.4.0)에는 이 주소가 없다.
  */
 export function tagArchiveUrl(tag: string): string {
   return `${REPO_URL}/archive/refs/tags/${tag}.zip`;

@@ -240,8 +240,8 @@ check('버전 API CORS 허용', versionResponse.headers.get('access-control-allo
 check('버전 API JSON', (versionResponse.headers.get('content-type') ?? '').includes('application/json'), versionResponse.headers.get('content-type') ?? '');
 check('스키마 4', versionBody.schemaVersion === 4, String(versionBody.schemaVersion));
 check(
-  '제품 버전 1.5.0',
-  versionBody.productVersion?.version === '1.5.0' &&
+  '제품 버전 1.6.0',
+  versionBody.productVersion?.version === '1.6.0' &&
     ['published', 'partial', 'pending_upload'].includes(versionBody.productVersion?.status),
   `${versionBody.productVersion?.version} / ${versionBody.productVersion?.status}`,
 );
@@ -288,16 +288,16 @@ check(
   versionTargets.filter((entry) => entry.status === 'pending').map((entry) => entry.id).join(','),
 );
 check(
-  '한국어 v1.5.0 실측 해시(Setup·태블릿·폰)',
-  byId.windows?.sha256 === '659ffc41c70e6b24d47b82fca805d67451d1aa0171242ccc26e8f5c21c3c57c4' &&
-    byId.tablet?.sha256 === '5e269b76ef9ba8bd4b6a580e1d9b0f526269ca14ebb28223b92280e8900f1755' &&
-    byId.phone?.sha256 === '2299847534c9e405f63e7545bba6f559cb928a6d69357b659308d94194e1a11d',
+  '한국어 v1.6.0 실측 해시(Setup·태블릿·폰)',
+  byId.windows?.sha256 === 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87' &&
+    byId.tablet?.sha256 === '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce' &&
+    byId.phone?.sha256 === '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f',
   `${String(byId.windows?.sha256).slice(0, 8)} / ${String(byId.tablet?.sha256).slice(0, 8)}`,
 );
 
 check(
   'latestStable',
-  versionBody.latestStable?.version === '1.5.0' && versionBody.latestStable?.tag === 'v1.5.0',
+  versionBody.latestStable?.version === '1.6.0' && versionBody.latestStable?.tag === 'v1.6.0',
   JSON.stringify(versionBody.latestStable ?? null),
 );
 
@@ -306,7 +306,14 @@ const ota = versionBody.ota ?? {};
 check('ota 있음', typeof ota === 'object' && ota !== null, Object.keys(ota).join(','));
 check('ota.bundleVersion 1.6.0', ota.bundleVersion === '1.6.0', String(ota.bundleVersion));
 check('ota.minNativeVersion 1.6.0', ota.minNativeVersion === '1.6.0', String(ota.minNativeVersion));
-check('ota.fileName', ota.fileName === 'tray-deck-web-bundle-v1.6.0.zip', String(ota.fileName));
+check(
+  'ota.fileName·크기·해시(게시본)',
+  ota.fileName === 'tray-deck-web-bundle-1.6.0.zip' &&
+    ota.size === 650889 &&
+    ota.sha256 === '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968',
+  `${ota.fileName} ${ota.size} ${String(ota.sha256 ?? '').slice(0, 12)}`,
+);
+check('ota.status available', ota.status === 'available', String(ota.status));
 check(
   'ota 상태와 파일 일치',
   ['pending_upload', 'missing_bundle', 'available'].includes(ota.status) &&
@@ -352,7 +359,7 @@ check(
   '소스 아카이브 주소(태그)',
   /\/archive\/refs\/tags\/v1\.5\.0\.zip$/.test(rel150.sourceArchiveUrl ?? '') &&
     /\/archive\/refs\/tags\/v1\.3\.0\.zip$/.test(rel130.sourceArchiveUrl ?? '') &&
-    (relByVersion['1.6.0'] ?? {}).sourceArchiveUrl === null,
+    /\/archive\/refs\/tags\/v1\.6\.0\.zip$/.test(rel160.sourceArchiveUrl ?? ''),
   `${rel150.sourceArchiveUrl ?? 'none'} | ${rel130.sourceArchiveUrl ?? 'none'}`,
 );
 check(
@@ -373,9 +380,24 @@ check(
   `${rel130.installerCount} ${rel130.checksums?.fileName ?? 'no checksums'}`,
 );
 check(
-  'v1.6.0 은 게시 전(설치 파일 0, 번들 null)',
-  rel160.status === 'upcoming' && rel160.installerCount === 0 && rel160.bundle === null,
-  `${rel160.status} / ${rel160.installerCount}`,
+  'v1.6.0 아카이브 11종(설치 8 + 번들 + 소스 + 체크섬)',
+  rel160.status === 'published' && rel160.installerCount === 8 && (rel160.files ?? []).length === 11,
+  `${rel160.status} / ${rel160.installerCount} / ${(rel160.files ?? []).length}`,
+);
+check(
+  'v1.6.0 OTA 번들 자산',
+  rel160.bundle?.fileName === 'tray-deck-web-bundle-1.6.0.zip' &&
+    rel160.bundle?.size === 650889 &&
+    rel160.bundle?.sha256 === '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968' &&
+    /\/v1\.6\.0\//.test(rel160.bundle?.downloadUrl ?? ''),
+  `${rel160.bundle?.size} ${String(rel160.bundle?.sha256 ?? '').slice(0, 12)}`,
+);
+check(
+  'v1.6.0 전체 소스 ZIP 자산',
+  rel160.source?.fileName === 'TRAY_Control_Deck_Source_v1.6.0.zip' &&
+    rel160.source?.size === 2637183 &&
+    rel160.source?.sha256 === 'bcfa35e535248c7b6bd99667d3f5814d14493295f7227c6c3f973431aa06f5e9',
+  `${rel160.source?.size} ${String(rel160.source?.sha256 ?? '').slice(0, 12)}`,
 );
 
 const versionEtag = versionResponse.headers.get('etag');

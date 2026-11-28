@@ -4,7 +4,7 @@
  * - 페이지 × 1280/360 (ko·en·ja·zh-cn): 콘솔 오류, 페이지 오류, 가로 넘침, 이미지 로드
  * - 내부 링크 HTTP 상태 (깨진 링크 0)
  * - KO/EN 전환, 모바일 메뉴, 테마 유지, 문서 목차
- * - 다운로드 페이지 버전 아카이브 전환(v1.5.0 → v1.3.0)과 OTA 5단계 다이어그램 조작
+ * - 다운로드 페이지 버전 아카이브 전환(v1.6.0 → v1.3.0)과 OTA 5단계 다이어그램 조작
  * - prefers-reduced-motion 에서 무한 애니메이션 0 (홈 + 다운로드)
  *
  * 사용: BASE_URL=http://127.0.0.1:4322 node tests/verify.mjs
@@ -201,17 +201,17 @@ for (const viewport of [
     const tocTop = await page.evaluate(() => Math.round(document.getElementById('protocol')?.getBoundingClientRect().top ?? -999));
     results.checks.push({ name: 'docs TOC scrolls to section', pass: scrolled && hash === '#protocol', detail: `${hash} top=${tocTop}` });
 
-    // 버전 아카이브: v1.5.0 → v1.3.0 전환
+    // 버전 아카이브: v1.6.0 → v1.3.0 전환 (기본 선택은 최신 안정판 v1.6.0)
     await page.goto(BASE + '/downloads', { waitUntil: 'networkidle' });
     const beforeSwitch = await page.evaluate(() => ({
       hidden: document.querySelector('[data-ver-panel="1.3.0"]')?.hasAttribute('hidden') ?? null,
-      selected: document.querySelector('[data-ver-tab="1.5.0"]')?.getAttribute('aria-selected') ?? null,
+      selected: document.querySelector('[data-ver-tab="1.6.0"]')?.getAttribute('aria-selected') ?? null,
     }));
     await page.locator('[data-ver-tab="1.3.0"]').click();
     await page.waitForTimeout(900);
     const afterSwitch = await page.evaluate(() => {
       const panel = document.querySelector('[data-ver-panel="1.3.0"]');
-      const other = document.querySelector('[data-ver-panel="1.5.0"]');
+      const other = document.querySelector('[data-ver-panel="1.6.0"]');
       const tt = panel?.textContent ?? '';
       return {
         selected: document.querySelector('[data-ver-tab="1.3.0"]')?.getAttribute('aria-selected') ?? '',
@@ -225,7 +225,7 @@ for (const viewport of [
       };
     });
     results.checks.push({
-      name: 'version archive v1.5.0 → v1.3.0',
+      name: 'version archive v1.6.0 → v1.3.0',
       pass:
         beforeSwitch.hidden === true &&
         beforeSwitch.selected === 'true' &&

@@ -8,6 +8,60 @@ export const zh: ChangelogContent = {
   artifactsLabel: 'SHA-256 校验和',
   releases: [
     {
+      version: '1.6.0',
+      date: '2026-11-28',
+      title: 'OTA Web 打包热更新 · 十项新功能',
+      status: '已发布 · 11 种资产（8 种安装程序、OTA 打包、完整源码 ZIP、SHA256SUMS.txt）',
+      summary:
+        '新增不经重新安装即可更新界面、主题、语言包、预设与动作目录的 OTA 打包，并在此基础上加入十项可直接在设备上使用的功能。Windows（NSIS 两种）・Linux・macOS・Android（平板・手机 × 韩语・English）8 种安装程序与 OTA 打包、完整源码 ZIP、校验和共 11 种已上传到 GitHub Release v1.6.0。',
+      groups: [
+        {
+          title: 'OTA 全源码热更新',
+          items: [
+            'APK 与安装程序只承担原生引擎（套接字・TLS、触感、指纹/PIN、文件读写、WebView 容器），界面・主题・语言包・预设・动作目录以打包 ZIP（`tray-deck-web-bundle-1.6.0.zip`，78 个文件）单独下发。',
+            '校验 SHA-256 → 解压到 `bundles/{version}/` → 原子替换指针 → 刷新 WebView。3 秒内新界面未正常报告则自动回滚；若 `minNativeVersion` 更高，只提示更换安装程序（不强制）。',
+            '`GET /api/version` 的 `ota` 区块返回真实的 `bundleUrl`・`size`・`sha256` 与 `status: available`。',
+          ],
+        },
+        {
+          title: '直接在设备上使用的十项功能',
+          items: [
+            '**S23 Ultra 60fps 优化** — 自动 / 最高画质 / 低负载。低负载只削减 `backdrop-filter: blur()` 与粒子，动画仍走 GPU 合成路径。',
+            '**在应用内编辑按钮与宏** — 无需 PC Studio 即可增加/移动/删除磁贴，编辑标签・图标・强调色・动作。保存前由 PC 引擎校验并以修订版本提交。',
+            '**声音响应主题与逐按钮触感** — 麦克风电平与节拍驱动主题，每个按钮可指定振动模式（无・轻・短・两次・强・咔哒・完成・警告）与强度。',
+            '**面板备份・还原** — 导出为 `.json` 或 `.traydeck`（ZIP + 校验和）并一键还原；校验和不符则拒绝。',
+            '**手势・长按多动作** — 点击・长按・双击・四向滑动分别绑定不同动作。',
+            '**触摸滑块・旋钮** — PC 主音量/应用音量、亮度、OBS 推子，带惯性・吸附・刻度。',
+            '**实时 PC 仪表磁贴** — CPU・GPU・RAM・网络・FPS 迷你图；无读数的传感器显示 `UNSUPPORTED` 而非 `0`。',
+            '**危险按钮的指纹/PIN 锁定** — PIN 仅以 PBKDF2-SHA256 哈希保存，连续 5 次失败锁定 60 秒，执行锁定磁贴时引擎要求 `confirmed=true`。',
+            '**社区面板预设商店** — 从 `/api/presets` 或内置目录一键导入游戏・直播・编程面板；导入的预设由 PC 消毒（移除 `script.run`、强制确认高风险动作、重新分配 ID）。',
+          ],
+        },
+        {
+          title: '构建与验证',
+          items: [
+            '所有二进制均由同一个提交（`7b7cdcd`）通过 GitHub Actions `release-build` #15 一起构建 — Windows（NSIS 两种）、Linux、macOS、Android（平板・手机 × 韩语・English）与 OTA 打包。',
+            '同一次运行通过关卡：四种语言目录（i18n）、C# 单元测试 150/150、无头 Chromium UI 验证、Android lint 与单元测试、OTA 打包 `--check`。',
+            '8 种安装程序与 OTA 打包在下载后重新核对，与工作流生成的 `SHA256SUMS.txt` 全部一致。',
+            '由于缺少发布密钥库密钥，APK 以调试密钥测试签名；S23 Ultra・平板的真机安装验证尚未进行。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: 'f3552e9228737bde6b82ea5310ed4cb061d552e1660a45dcaf284e317bff48c5' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '932ca273e0eef0005769a8826af8b54fc42d6315db3bd5e874453665ea3e784f' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd48d05d26f61bbc0e21d9b7832acec55597fa239ed544cc240e5118d180d7772' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'f80af35156f883686c845f7447a1e2c97393749739c700a60bc77b473cb1660d' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'c44e30b0392307651ec38e3a5d7b6e93fc681de7d6aa5e560493539003cdf72c' },
+        { name: 'tray-deck-web-bundle-1.6.0.zip', sha: '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.0.zip', sha: 'bcfa35e535248c7b6bd99667d3f5814d14493295f7227c6c3f973431aa06f5e9' },
+        { name: 'SHA256SUMS.txt', sha: '1aab4efc50efe3a7b3d43698c14243754474ec5e997360079aea48c5db4fd5cf' },
+      ],
+    },
+    {
       version: '1.5.0',
       date: '2026-11-28',
       title: '应用内自动更新 · 四种语言 100% · OBS/Discord/媒体集成 · 声音响应主题与触感',

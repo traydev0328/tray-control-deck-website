@@ -174,16 +174,17 @@ signing key and `versionCode`), so either installs over the other; only the defa
 | Android tablet | `TRAY_Control_Deck_Tablet.apk` (also accepts `TRAY_Control_Deck.apk`) | `TRAY_Control_Deck_Tablet_EN.apk` | Android 10+ (API 29–36) tablet |
 | Android phone | `TRAY_Control_Deck_Phone.apk` | `TRAY_Control_Deck_Phone_EN.apk` | Android 10+, portrait, installs beside the tablet app |
 
-**Current state (2026-11-28): v1.3.0 is the newest published release.**
-<https://github.com/traydev0328/tray-control-deck/releases/tag/v1.3.0> carries the three Korean
-installers plus `SHA256SUMS.txt`; those cards show real download buttons with size and SHA-256.
-v1.4.0 (four languages) was finished in source only, and **v1.5.0 has no GitHub Release yet**, so its
-six files render as *업로드 대기* — the page never links to a file that does not exist.
+**Current state (2026-11-28): v1.6.0 is the newest published release.**
+<https://github.com/traydev0328/tray-control-deck/releases/tag/v1.6.0> carries eleven assets — the eight
+installers (Windows, Linux, macOS and the two Android apps in Korean and English), the OTA web bundle
+`tray-deck-web-bundle-1.6.0.zip`, the full source ZIP `TRAY_Control_Deck_Source_v1.6.0.zip` and
+`SHA256SUMS.txt` — and every card shows a real download with its size and SHA-256. v1.5.0 stays in the
+version archive, v1.4.0 was source only, and v1.3.0 has three Korean installers.
 
-`functions/_lib/release.ts` is the single source of truth: `PRODUCT_RELEASE` (v1.5.0 — expected asset
-names, versionCode, languages; no size or hash until the files exist) and `PUBLISHED_RELEASE` (v1.3.0 —
-verified size and SHA-256), which also keeps a failed GitHub lookup at build time from showing
-*업로드 대기* for files that are in fact published.
+`functions/_lib/release.ts` is the single source of truth: `PRODUCT_RELEASE` (v1.6.0 — asset names,
+versionCode 7, languages), `PUBLISHED_RELEASE` (v1.6.0 — verified size and SHA-256 of all eleven assets)
+and `PREVIOUS_RELEASE` (v1.5.0, kept so the archive still lists real files), which also keeps a failed
+GitHub lookup at build time from showing *업로드 대기* for files that are in fact published.
 
 **Activation is automatic.** `resolveTargets()` searches every published (non-draft) release for the
 expected name first, then the aliases, newest version first. As soon as the six assets are attached to
@@ -192,10 +193,12 @@ provides a digest). No code change and no env var is needed; `/downloads` refres
 
 `GET /api/version` (see `functions/api/version.ts`) resolves the same facts **at request time** from the
 GitHub API with a five-minute cache, so the in-app updater sees a new release without waiting for a site
-rebuild. It answers `schemaVersion: 3`, `version` (the newest version that has installers), `releaseStatus`,
-`productVersion` (v1.5.0 and its `pending_upload`/`partial`/`published` state), `languages`, and six
-`targets` (`windows`, `tablet`, `phone`, plus `-en`) each with `status`, `version`, `fileName`, `size`,
-`sha256`, `downloadUrl` and `updateMode` (`in_place` / `separate_app`). A target with `status: pending`
+rebuild. It answers `schemaVersion: 4`, `version` (the newest version that has installers), `releaseStatus`,
+`productVersion` (v1.6.0 and its `pending_upload`/`partial`/`published` state), `languages`, eight
+`targets` (`windows`, `tablet`, `phone`, `linux`, `macos`, plus `-en`) each with `status`, `version`, `fileName`, `size`,
+`sha256`, `downloadUrl` and `updateMode` (`in_place` / `separate_app`), the `ota` block for
+`tray-deck-web-bundle-1.6.0.zip` (`status: available`, 650,889 B, SHA-256) and the `releases` archive.
+A target with `status: pending`
 reports `size: null`, `sha256: null` and points `downloadUrl` at the releases page — no guessed hash and
 no fake direct link. `Access-Control-Allow-Origin: *`.
 

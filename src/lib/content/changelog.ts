@@ -38,6 +38,60 @@ const ko: ChangelogContent = {
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
     {
+      version: '1.6.0',
+      date: '2026-11-28',
+      title: 'OTA 웹 번들 핫 업데이트 · 10대 신기능',
+      status: '배포 완료 · 자산 11종(설치 파일 8 · OTA 번들 · 전체 소스 ZIP · SHA256SUMS.txt)',
+      summary:
+        '앱을 다시 설치하지 않고 화면·테마·언어팩·프리셋·동작 카탈로그를 갱신하는 OTA 번들을 넣고, 그 위에 기기에서 바로 쓰는 열 가지 기능을 올렸습니다. Windows(NSIS 2종)·Linux·macOS·Android(태블릿·폰 × 한국어·English) 8종 설치 파일과 OTA 번들, 전체 소스 ZIP, 체크섬까지 11종이 GitHub Release v1.6.0 에 올라갔습니다.',
+      groups: [
+        {
+          title: 'OTA 풀 소스 핫 업데이트',
+          items: [
+            'APK·설치 프로그램은 네이티브 엔진(소켓·TLS, 햅틱, 지문/PIN, 파일 입출력, WebView 컨테이너)만 담당하고, 화면·테마·언어팩·프리셋·동작 카탈로그는 번들 ZIP(`tray-deck-web-bundle-1.6.0.zip`, 78개 파일)으로 따로 내려옵니다.',
+            'SHA-256 검증 → `bundles/{version}/` 압축 해제 → 포인터 원자적 교체 → WebView 새로고침. 3초 안에 새 화면이 정상 보고를 하지 않으면 자동 롤백하고, `minNativeVersion`이 더 높으면 앱 교체만 안내합니다(강제 교체 없음).',
+            '`GET /api/version`의 `ota` 블록이 실제 `bundleUrl`·`size`·`sha256`과 `status: available`을 돌려줍니다.',
+          ],
+        },
+        {
+          title: '기기에서 바로 쓰는 열 가지',
+          items: [
+            '**S23 Ultra 60fps 최적화** — 자동 / 최고 화질 / 저부하. 저부하는 `backdrop-filter: blur()`와 파티클만 줄이고 애니메이션은 GPU 합성 경로에 남깁니다.',
+            '**앱 안에서 버튼·매크로 편집** — PC Studio 없이 타일 추가/이동/삭제와 라벨·아이콘·강조색·동작 편집. 저장은 PC 엔진이 검증한 뒤 리비전으로 커밋합니다.',
+            '**사운드 반응형 테마 & 버튼별 커스텀 햅틱** — 마이크 레벨·비트로 테마가 반응하고, 버튼마다 진동 패턴(없음·가볍게·짧게·두 번·강하게·딸깍·완료·경고)과 세기를 지정합니다.',
+            '**덱 백업·복원** — `.json` 또는 `.traydeck`(ZIP+체크섬)로 내보내고 원클릭 복원. 체크섬이 다르면 복원을 거부합니다.',
+            '**제스처·롱프레스 멀티 액션** — 탭·길게·두 번 탭·사방 스와이프에 각각 다른 동작.',
+            '**터치 슬라이더·다이얼** — PC 마스터/앱별 볼륨, 밝기, OBS 페이더를 관성·스냅·틱과 함께.',
+            '**실시간 PC 계기판 타일** — CPU·GPU·RAM·네트워크·FPS 미니 그래프. 값이 없는 센서는 `0`이 아니라 `UNSUPPORTED`.',
+            '**위험 버튼 지문/PIN 잠금** — PIN은 PBKDF2-SHA256 해시로만 저장, 5회 실패 시 60초 잠금, 잠긴 타일 실행에는 엔진이 `confirmed=true`를 요구합니다.',
+            '**커뮤니티 덱 프리셋 스토어** — `/api/presets` 또는 내장 카탈로그에서 게임·방송·코딩 덱을 1클릭으로. 가져온 프리셋은 PC가 살균합니다(`script.run` 제거, 고위험 동작 확인 강제, ID 재발급).',
+          ],
+        },
+        {
+          title: '빌드 · 검증',
+          items: [
+            '모든 바이너리는 하나의 커밋(`7b7cdcd`)에서 GitHub Actions `release-build` #15로 함께 빌드되었습니다 — Windows(NSIS 2종), Linux, macOS, Android(태블릿·폰 × 한국어·English), OTA 번들.',
+            '같은 실행에서 게이트 통과: 4개 언어 카탈로그(i18n), C# 단위 테스트 150/150, 헤드리스 Chromium UI 검증, Android lint·단위 테스트, OTA 번들 `--check`.',
+            '설치 파일 8종과 OTA 번들은 워크플로가 만든 `SHA256SUMS.txt`와 전부 일치함을 다운로드 후 다시 검증했습니다.',
+            'APK는 릴리스 키스토어 시크릿이 없어 디버그 키로 테스트 서명되어 있고, S23 Ultra·태블릿 실기기 설치 검증은 아직 수행하지 않았습니다.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: 'f3552e9228737bde6b82ea5310ed4cb061d552e1660a45dcaf284e317bff48c5' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '932ca273e0eef0005769a8826af8b54fc42d6315db3bd5e874453665ea3e784f' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd48d05d26f61bbc0e21d9b7832acec55597fa239ed544cc240e5118d180d7772' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'f80af35156f883686c845f7447a1e2c97393749739c700a60bc77b473cb1660d' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'c44e30b0392307651ec38e3a5d7b6e93fc681de7d6aa5e560493539003cdf72c' },
+        { name: 'tray-deck-web-bundle-1.6.0.zip', sha: '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968', note: 'OTA 웹 번들 (78개 파일)' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.0.zip', sha: 'bcfa35e535248c7b6bd99667d3f5814d14493295f7227c6c3f973431aa06f5e9', note: '오픈소스 전체 소스 (MIT)' },
+        { name: 'SHA256SUMS.txt', sha: '1aab4efc50efe3a7b3d43698c14243754474ec5e997360079aea48c5db4fd5cf' },
+      ],
+    },
+    {
       version: '1.5.0',
       date: '2026-11-28',
       title: '앱 내 자동 업데이트 · 4개 언어 100% · OBS/디스코드/미디어 연동 · 사운드 반응형 테마 & 햅틱',
@@ -312,6 +366,60 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '1.6.0',
+      date: '2026-11-28',
+      title: 'OTA web-bundle hot update · ten new features',
+      status: 'Published · 11 assets (eight installers, OTA bundle, full source ZIP, SHA256SUMS.txt)',
+      summary:
+        'Adds an OTA bundle that renews the UI, themes, language packs, presets and action catalog without reinstalling the app, plus ten features you use right on the device. Windows (two NSIS builds), Linux, macOS and Android (tablet and phone, Korean and English), the OTA bundle, the full source ZIP and the checksums — 11 assets — are on GitHub Release v1.6.0.',
+      groups: [
+        {
+          title: 'OTA full-source hot update',
+          items: [
+            'The APK and installer now carry only the native engine (sockets/TLS, haptics, biometrics/PIN, file I/O, the WebView container); the UI, themes, language packs, presets and action catalog arrive as a bundle ZIP (`tray-deck-web-bundle-1.6.0.zip`, 78 files).',
+            'Verify SHA-256 → unpack into `bundles/{version}/` → swap the pointer atomically → reload the WebView. If the new UI does not report itself within three seconds it rolls back automatically; when `minNativeVersion` is higher it only offers a new installer (never a forced swap).',
+            'The `ota` block of `GET /api/version` returns the real `bundleUrl`, `size`, `sha256` and `status: available`.',
+          ],
+        },
+        {
+          title: 'Ten things you use on the device',
+          items: [
+            '**S23 Ultra 60fps tuning** — auto, best quality or low load. Low load only trims `backdrop-filter: blur()` and particles; animation stays on the GPU compositing path.',
+            '**Edit buttons and macros in the app** — add, move and delete tiles and edit label, icon, accent and action without PC Studio. The PC engine validates the change and commits it as a revision.',
+            '**Sound-reactive themes and per-button custom haptics** — microphone level and beat drive the theme, and every button can pick a vibration pattern (none, light, short, double, strong, click, success, warning) and strength.',
+            '**Deck backup and restore** — export as `.json` or `.traydeck` (ZIP with checksums) and restore in one click; a checksum mismatch is refused.',
+            '**Gesture and long-press multi-actions** — a different action for tap, long press, double tap and each swipe direction.',
+            '**Touch sliders and dials** — PC master/per-app volume, brightness and OBS faders with inertia, snapping and ticks.',
+            '**Live PC gauge tiles** — CPU, GPU, RAM, network and FPS sparklines; a sensor with no value says `UNSUPPORTED`, not `0`.',
+            '**Biometric/PIN lock on risky buttons** — the PIN is stored only as a PBKDF2-SHA256 hash, five failures lock for 60 seconds, and the engine requires `confirmed=true` to run a locked tile.',
+            '**Community deck preset store** — one-click import of game, streaming and coding decks from `/api/presets` or the built-in catalog. Imported presets are sanitised by the PC (no `script.run`, high-risk actions confirmed, new IDs).',
+          ],
+        },
+        {
+          title: 'Build and verification',
+          items: [
+            'Every binary was built from one commit (`7b7cdcd`) by GitHub Actions `release-build` #15 — Windows (two NSIS builds), Linux, macOS, Android (tablet and phone, Korean and English) and the OTA bundle.',
+            'The same run passed the gates: four-language catalogs (i18n), C# unit tests 150/150, headless Chromium UI checks, Android lint and unit tests, and the OTA bundle `--check`.',
+            'All eight installers and the OTA bundle were re-verified against the workflow’s `SHA256SUMS.txt` after download.',
+            'The APKs are test-signed with a debug key because the release keystore secret is absent; installing on an S23 Ultra or a real tablet has not been checked yet.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: 'f3552e9228737bde6b82ea5310ed4cb061d552e1660a45dcaf284e317bff48c5' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '932ca273e0eef0005769a8826af8b54fc42d6315db3bd5e874453665ea3e784f' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd48d05d26f61bbc0e21d9b7832acec55597fa239ed544cc240e5118d180d7772' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'f80af35156f883686c845f7447a1e2c97393749739c700a60bc77b473cb1660d' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'c44e30b0392307651ec38e3a5d7b6e93fc681de7d6aa5e560493539003cdf72c' },
+        { name: 'tray-deck-web-bundle-1.6.0.zip', sha: '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968', note: 'OTA web bundle (78 files)' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.0.zip', sha: 'bcfa35e535248c7b6bd99667d3f5814d14493295f7227c6c3f973431aa06f5e9', note: 'Full open-source tree (MIT)' },
+        { name: 'SHA256SUMS.txt', sha: '1aab4efc50efe3a7b3d43698c14243754474ec5e997360079aea48c5db4fd5cf' },
+      ],
+    },
     {
       version: '1.5.0',
       date: '2026-11-28',

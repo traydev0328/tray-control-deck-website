@@ -181,7 +181,7 @@ export const zh: DocPage = {
         {
           k: 'code',
           title: 'GET /api/version（摘要）',
-          text: '{\n  "ok": true, "schemaVersion": 4, "version": "1.5.0", "releaseStatus": "published",\n  "productVersion": { "version": "1.5.0", "status": "published" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.5.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66277758, "sha256": "659ffc41…", "downloadUrl": "https://github.com/…" }\n  ],\n  "latestStable": { "version": "1.5.0", "tag": "v1.5.0" },\n  "ota": { "bundleVersion": "1.6.0", "minNativeVersion": "1.6.0",\n           "bundleUrl": null, "sha256": null, "status": "pending_upload",\n           "rollout": { "percent": 100, "channel": "stable", "state": "pending" } },\n  "releases": [ { "version": "1.5.0", "installerCount": 8 },\n                { "version": "1.3.0", "installerCount": 3 } ]\n}',
+          text: '{\n  "ok": true, "schemaVersion": 4, "version": "1.6.0", "releaseStatus": "published",\n  "productVersion": { "version": "1.6.0", "status": "published" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.6.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66284205, "sha256": "b4395c50…", "downloadUrl": "https://github.com/…" }\n  ],\n  "latestStable": { "version": "1.6.0", "tag": "v1.6.0" },\n  "ota": { "bundleVersion": "1.6.0", "minNativeVersion": "1.6.0",\n           "bundleUrl": "https://github.com/…/tray-deck-web-bundle-1.6.0.zip",\n           "size": 650889, "sha256": "81d89719…", "status": "available",\n           "rollout": { "percent": 100, "channel": "stable", "state": "active" } },\n  "releases": [ { "version": "1.6.0", "installerCount": 8 },\n                { "version": "1.5.0", "installerCount": 8 },\n                { "version": "1.3.0", "installerCount": 3 } ]\n}',
         },
         { k: 'h3', text: 'OBS · Discord · Windows 媒体（v1.5.0）' },
         {
@@ -217,7 +217,7 @@ export const zh: DocPage = {
       blocks: [
         {
           k: 'p',
-          text: 'v1.6.0 把原生部分（APK、Setup）与 UI 源码分开。套接字、触感、指纹/PIN、文件读写、WebView 容器留在 APK 中，UI、主题、语言包、预设与动作目录以 `tray-deck-web-bundle-v1.6.0.zip` 的形式下发。',
+          text: 'v1.6.0 把原生部分（APK、Setup）与 UI 源码分开。套接字、触感、指纹/PIN、文件读写、WebView 容器留在 APK 中，UI、主题、语言包、预设与动作目录以 `tray-deck-web-bundle-1.6.0.zip` 的形式下发。',
         },
         {
           k: 'ol',
@@ -232,13 +232,13 @@ export const zh: DocPage = {
         {
           k: 'code',
           title: 'GET /api/version → ota（v1.6.0）',
-          text: '"ota": {\n  "bundleVersion": "1.6.0",\n  "minNativeVersion": "1.6.0",\n  "fileName": "tray-deck-web-bundle-v1.6.0.zip",\n  "bundleUrl": null,          // 发布前为 null\n  "sha256": null,\n  "status": "pending_upload", // available 时 bundleUrl、sha256 为实际值\n  "rollout": { "percent": 100, "channel": "stable", "state": "pending" },\n  "rollback": { "watchMs": 3000, "fallback": ["previous-bundle", "builtin"] },\n  "applies": ["ui", "themes", "i18n", "presets", "actions"]\n}',
+          text: '"ota": {\n  "bundleVersion": "1.6.0",\n  "minNativeVersion": "1.6.0",\n  "fileName": "tray-deck-web-bundle-1.6.0.zip",\n  "bundleUrl": "https://github.com/traydev0328/tray-control-deck/releases/download/v1.6.0/tray-deck-web-bundle-1.6.0.zip",  // 实际打包 URL\n  "size": 650889,\n  "sha256": "81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968",\n  "status": "available", // 缺失打包时为 pending_upload・missing_bundle\n  "rollout": { "percent": 100, "channel": "stable", "state": "active" },\n  "rollback": { "watchMs": 3000, "fallback": ["previous-bundle", "builtin"] },\n  "applies": ["ui", "themes", "i18n", "presets", "actions"]\n}',
         },
         {
           k: 'note',
-          tone: 'warn',
-          title: '尚未发布',
-          text: '截至 2026-11-28，v1.6.0 在 GitHub 上还没有标签与发布。上面的流程是本体指令书中的设计；资源包上传后，`/api/version` 的 `ota.status` 会变为 `available`，下载页面的版本归档中也会自动出现 v1.6.0。',
+          tone: 'ok',
+          title: '已于 2026-11-28 随 v1.6.0 发布',
+          text: '打包 `tray-deck-web-bundle-1.6.0.zip`（650,889 B，SHA-256 `81d89719…`）已在 GitHub Release v1.6.0 中发布，`/api/version` 的 `ota.status` 为 `available`、`rollout.state` 为 `active`；下载页面的版本归档中 v1.6.0 是最新稳定版。真机上的自动回滚尚未单独验证。',
         },
         {
           k: 'links',

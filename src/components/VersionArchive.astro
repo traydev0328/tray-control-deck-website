@@ -4,12 +4,12 @@
  *
  * - 데이터는 `functions/_lib/archive.ts` 가 GitHub Releases 에서 읽는다. 버전을 전환하면 그 릴리스에
  *   실제로 올라온 파일 이름·크기·SHA-256·다운로드 URL 이 그대로 바뀐다(추정값 없음).
- * - 기본 선택은 "설치 파일이 있는 가장 높은 버전"(지금은 v1.5.0). v1.6.0 이 릴리스로 올라오면 자동으로 그쪽.
+ * - 기본 선택은 "설치 파일이 있는 가장 높은 버전"(지금은 v1.6.0).
  * - JS 가 없으면 모든 패널이 펼쳐진 상태로 보인다(noscript). JS 가 있으면 탭·키보드·모션으로 전환한다.
  */
 import Icon from './Icon.astro';
 import { formatBytes, formatDate, RELEASES_URL, REPO_URL } from '../lib/site';
-import { PRODUCT_RELEASE, NEXT_RELEASE, EDITIONS, HOST_ORDER, TARGET_ORDER, INSTALLER_COUNT, expectedAssetName, expectedHostAssetName } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, OTA_RELEASE, EDITIONS, HOST_ORDER, TARGET_ORDER, INSTALLER_COUNT, expectedAssetName, expectedHostAssetName } from '../../functions/_lib/release';
 import { buildArchive, latestStable, type ArchiveFile, type ArchiveRelease } from '../../functions/_lib/archive';
 import { tr, type Lang } from '../lib/i18n';
 import type { ReleaseInfo } from '../lib/releases';
@@ -133,7 +133,7 @@ const statusLabel = (entry: ArchiveRelease): string => {
 const plannedFiles = (entry: ArchiveRelease): { name: string; label: { ko: string; en: string } }[] => {
   if (entry.files.length > 0) return [];
   const list: { name: string; label: { ko: string; en: string } }[] = [];
-  if (entry.version === NEXT_RELEASE.version) {
+  if (entry.version === OTA_RELEASE.version) {
     for (const platform of TARGET_ORDER) {
       for (const edition of EDITIONS) {
         list.push({
@@ -143,7 +143,7 @@ const plannedFiles = (entry: ArchiveRelease): { name: string; label: { ko: strin
       }
     }
     for (const host of HOST_ORDER) list.push({ name: expectedHostAssetName(host), label: { ko: '호스트', en: 'Host' } });
-    list.push({ name: NEXT_RELEASE.bundleName, label: { ko: copy.bundleNote, en: copy.bundleNote } });
+    list.push({ name: OTA_RELEASE.bundleName, label: { ko: copy.bundleNote, en: copy.bundleNote } });
     list.push({ name: 'SHA256SUMS.txt', label: { ko: '체크섬', en: 'Checksums' } });
   }
   return list;
@@ -407,9 +407,9 @@ const expectedCount = INSTALLER_COUNT;
                 {copy.open}
                 <Icon name="arrowRight" />
               </a>
-              {entry.version === NEXT_RELEASE.version && (
+              {entry.version === OTA_RELEASE.version && (
                 <span class="ver__foot-note">
-                  {copy.bundleNote} · <code>{entry.bundle?.name ?? NEXT_RELEASE.bundleName}</code>
+                  {copy.bundleNote} · <code>{entry.bundle?.name ?? OTA_RELEASE.bundleName}</code>
                 </span>
               )}
             </div>

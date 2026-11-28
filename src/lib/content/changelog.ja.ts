@@ -8,6 +8,60 @@ export const ja: ChangelogContent = {
   artifactsLabel: 'SHA-256 チェックサム',
   releases: [
     {
+      version: '1.6.0',
+      date: '2026-11-28',
+      title: 'OTA Web バンドルのホットアップデート · 10 の新機能',
+      status: '公開済み · アセット 11 種（インストーラー 8・OTA バンドル・全ソース ZIP・SHA256SUMS.txt）',
+      summary:
+        'アプリを再インストールせずに画面・テーマ・言語パック・プリセット・動作カタログを更新する OTA バンドルを追加し、端末ですぐ使える 10 の機能を載せました。Windows（NSIS 2 種）・Linux・macOS・Android（タブレット・スマートフォン × 韓国語・English）の 8 種のインストーラーと OTA バンドル、全ソース ZIP、チェックサムの計 11 種が GitHub Release v1.6.0 に公開されています。',
+      groups: [
+        {
+          title: 'OTA フルソースのホットアップデート',
+          items: [
+            'APK・インストーラーはネイティブエンジン（ソケット・TLS、ハプティクス、生体認証/PIN、ファイル入出力、WebView コンテナ）だけを持ち、画面・テーマ・言語パック・プリセット・動作カタログはバンドル ZIP（`tray-deck-web-bundle-1.6.0.zip`、78 ファイル）で別に降ります。',
+            'SHA-256 を検証 → `bundles/{version}/` に展開 → ポインターを原子的に差し替え → WebView を再読み込み。3 秒以内に新しい画面が正常を報告しなければ自動でロールバックし、`minNativeVersion` が高い場合はアプリの入れ替えだけを案内します（強制なし）。',
+            '`GET /api/version` の `ota` ブロックが実際の `bundleUrl`・`size`・`sha256`・`status: available` を返します。',
+          ],
+        },
+        {
+          title: '端末ですぐ使える 10 の機能',
+          items: [
+            '**S23 Ultra 60fps 最適化** — 自動 / 最高画質 / 低負荷。低負荷は `backdrop-filter: blur()` とパーティクルだけを減らし、アニメーションは GPU 合成の経路に残します。',
+            '**アプリ内でボタン・マクロを編集** — PC Studio なしでタイルの追加/移動/削除、ラベル・アイコン・強調色・動作の編集。保存は PC エンジンが検証してからリビジョンとしてコミットします。',
+            '**サウンド連動テーマ & ボタンごとのカスタムハプティクス** — マイクのレベルとビートでテーマが反応し、ボタンごとに振動パターン（なし・軽く・短く・二回・強く・カチッ・完了・警告）と強さを指定できます。',
+            '**デッキのバックアップ・復元** — `.json` または `.traydeck`（ZIP + チェックサム）で書き出し、ワンクリックで復元。チェックサムが違えば拒否します。',
+            '**ジェスチャー・長押しのマルチアクション** — タップ・長押し・ダブルタップ・四方向スワイプにそれぞれ別の動作。',
+            '**タッチスライダー・ダイヤル** — PC のマスター/アプリ別音量、明るさ、OBS フェーダーを慣性・スナップ・ティック付きで。',
+            '**リアルタイム PC 計器タイル** — CPU・GPU・RAM・ネットワーク・FPS のミニグラフ。値のないセンサーは `0` ではなく `UNSUPPORTED`。',
+            '**危険なボタンの生体認証/PIN ロック** — PIN は PBKDF2-SHA256 ハッシュでのみ保存、5 回失敗で 60 秒ロック、ロックされたタイルの実行にはエンジンが `confirmed=true` を要求します。',
+            '**コミュニティデッキのプリセットストア** — `/api/presets` または内蔵カタログからゲーム・配信・コーディングのデッキをワンクリックで。取り込んだプリセットは PC が無害化します（`script.run` の除去、高リスク動作の確認強制、ID 再発行）。',
+          ],
+        },
+        {
+          title: 'ビルド・検証',
+          items: [
+            'すべてのバイナリはひとつのコミット（`7b7cdcd`）から GitHub Actions `release-build` #15 で一緒にビルドされました — Windows（NSIS 2 種）、Linux、macOS、Android（タブレット・スマートフォン × 韓国語・English）、OTA バンドル。',
+            '同じ実行でゲートを通過：4 言語カタログ（i18n）、C# 単体テスト 150/150、ヘッドレス Chromium の UI 検証、Android lint・単体テスト、OTA バンドルの `--check`。',
+            'インストーラー 8 種と OTA バンドルは、ワークフローが作った `SHA256SUMS.txt` とすべて一致することをダウンロード後に再検証しました。',
+            'APK はリリースキーストアのシークレットがないためデバッグキーでテスト署名されており、S23 Ultra・タブレットの実機インストール検証はまだ行っていません。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'b4395c50f9fc0691fe2afb6f5c979ad26bbec74860390c6bd5ac6b2cb81c6b87' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: 'f3552e9228737bde6b82ea5310ed4cb061d552e1660a45dcaf284e317bff48c5' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '932ca273e0eef0005769a8826af8b54fc42d6315db3bd5e874453665ea3e784f' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd48d05d26f61bbc0e21d9b7832acec55597fa239ed544cc240e5118d180d7772' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '545299708e69b388b850f5f80341f84d58ebec60896a88b62af27d3821ede8ce' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'f80af35156f883686c845f7447a1e2c97393749739c700a60bc77b473cb1660d' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: '8ed2a10504877c1b44b1bd0d0850a74363d939630835ea7c1f5d686e403d312f' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'c44e30b0392307651ec38e3a5d7b6e93fc681de7d6aa5e560493539003cdf72c' },
+        { name: 'tray-deck-web-bundle-1.6.0.zip', sha: '81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968' },
+        { name: 'TRAY_Control_Deck_Source_v1.6.0.zip', sha: 'bcfa35e535248c7b6bd99667d3f5814d14493295f7227c6c3f973431aa06f5e9' },
+        { name: 'SHA256SUMS.txt', sha: '1aab4efc50efe3a7b3d43698c14243754474ec5e997360079aea48c5db4fd5cf' },
+      ],
+    },
+    {
       version: '1.5.0',
       date: '2026-11-28',
       title: 'アプリ内自動更新 · 4 言語 100% · OBS/Discord/メディア連携 · サウンド連動テーマ & ハプティクス',

@@ -135,23 +135,28 @@ README.md          가져오기 안내
 | Android 태블릿 | `TRAY_Control_Deck_Tablet.apk` (`TRAY_Control_Deck.apk`도 인정) | `TRAY_Control_Deck_Tablet_EN.apk` | Android 10+ 태블릿 |
 | Android 폰 | `TRAY_Control_Deck_Phone.apk` | `TRAY_Control_Deck_Phone_EN.apk` | Android 10+, 세로 고정, 태블릿 앱과 별도 설치 |
 
-**현재 상태(2026-11-28): 실제로 받을 수 있는 최신 배포본은 v1.3.0 한국어 3종입니다.**
-v1.4.0(4개 언어)은 소스만 완성되었고, **v1.5.0은 아직 GitHub Release가 없어** 여섯 파일이 모두
-*업로드 대기*로 표시됩니다. 없는 파일로 가는 다운로드 버튼·추정 해시는 만들지 않습니다.
+**현재 상태(2026-11-28): 최신 배포본은 v1.6.0입니다.**
+<https://github.com/traydev0328/tray-control-deck/releases/tag/v1.6.0>에 자산 11종이 있습니다 — 설치 파일
+8종(Windows·Linux·macOS와 한국어·English 태블릿·폰)과 OTA 웹 번들 `tray-deck-web-bundle-1.6.0.zip`,
+전체 소스 `TRAY_Control_Deck_Source_v1.6.0.zip`, `SHA256SUMS.txt`입니다. 각 카드는 실제 크기·SHA-256과
+함께 내려받기로 연결됩니다. v1.5.0은 버전 아카이브에 남아 있고, v1.4.0은 소스만, v1.3.0은 한국어 3종입니다.
 
-`functions/_lib/release.ts`가 단일 출처입니다. `PRODUCT_RELEASE`(v1.5.0 — 기대 자산 이름·versionCode·
-4개 언어, 파일이 없으므로 크기·해시 없음)와 `PUBLISHED_RELEASE`(v1.3.0 — 확인된 크기·SHA-256)를
-나눠 두어, 빌드 때 GitHub 조회가 실패해도 실제로 배포된 파일이 *업로드 대기*로 되돌아가지 않습니다.
+`functions/_lib/release.ts`가 단일 출처입니다. `PRODUCT_RELEASE`(v1.6.0 — 자산 이름·versionCode 7·4개 언어),
+`PUBLISHED_RELEASE`(v1.6.0 — 11종의 확인된 크기·SHA-256), `PREVIOUS_RELEASE`(v1.5.0 — 아카이브가 실제
+파일을 계속 보여 주도록)를 나눠 두어, 빌드 때 GitHub 조회가 실패해도 실제로 배포된 파일이
+*업로드 대기*로 되돌아가지 않습니다.
 
 **올리면 자동으로 열립니다.** `resolveTargets()`가 발행된 릴리스에서 기대 이름(별칭 포함)을 최신
 버전부터 찾으므로, 여섯 파일이 릴리스에 붙으면 다음 빌드에서 각 에디션 행이 실제 다운로드로 바뀝니다.
 코드 수정·환경변수 변경은 필요 없습니다.
 
 `GET /api/version`은 같은 사실을 **요청 시점에** GitHub API에서 확인해 5분 캐시로 돌려줍니다. 그래서
-앱 내 자동 업데이트는 사이트를 다시 빌드하지 않아도 새 릴리스를 봅니다. 응답은 `schemaVersion: 3`,
-`version`(설치 파일이 있는 최신 버전), `releaseStatus`, `productVersion`(v1.5.0과 그 상태), `languages`,
-6개 `targets`(`windows`·`tablet`·`phone`·`-en`)이며 각 항목은 `status`·`version`·`fileName`·`size`·
-`sha256`·`downloadUrl`·`updateMode`(`in_place`/`separate_app`)를 가집니다. `status: pending`이면
+앱 내 자동 업데이트는 사이트를 다시 빌드하지 않아도 새 릴리스를 봅니다. 응답은 `schemaVersion: 4`,
+`version`(설치 파일이 있는 최신 버전), `releaseStatus`, `productVersion`(v1.6.0과 그 상태), `languages`,
+8개 `targets`(`windows`·`tablet`·`phone`·`linux`·`macos`·`-en`)이며 각 항목은 `status`·`version`·`fileName`·`size`·
+`sha256`·`downloadUrl`·`updateMode`(`in_place`/`separate_app`)를 가집니다. 여기에 v1.6.0 OTA 번들
+(`tray-deck-web-bundle-1.6.0.zip`, `status: available`, 650,889 B, SHA-256)의 `ota` 블록과 버전
+아카이브 `releases`가 더해집니다. `status: pending`이면
 `size`·`sha256`은 null이고 `downloadUrl`은 릴리스 페이지입니다. CORS는 모든 출처를 허용합니다.
 
 ## 5. 명령
@@ -212,7 +217,8 @@ EXE(약 66MB)·APK는 Pages 파일당 25 MiB 제한을 넘으므로 GitHub Relea
 
 ## 9. 알려진 제한
 
-- **v1.5.0 바이너리 없음**: 여섯 파일이 GitHub Releases에 올라가면 `/downloads`가 자동으로 활성화됩니다. 지금은 v1.3.0 한국어 3종만 내려받을 수 있습니다.
+- **v1.6.0이 최신**: 자산 11종이 모두 GitHub Releases에 게시되어 있습니다. v1.2.0·v1.4.0은 설치 파일이 없고 v1.3.0은 한국어 3종입니다.
+- **APK는 디버그 키 테스트 서명**: 릴리스 키스토어 시크릿이 없어 S23 Ultra·태블릿 실기기 설치 검증은 아직 하지 않았습니다.
 - **KV 전파 지연**: 한 사람이 올린 테마가 다른 지역 방문자에게는 수 초~1분 뒤 보일 수 있습니다
   (올린 사람은 POST 응답으로 즉시 보입니다).
 - **업로드 제한은 근사치**(isolate 단위 메모리). 계정 시스템이 없으므로 공개 게시이며,

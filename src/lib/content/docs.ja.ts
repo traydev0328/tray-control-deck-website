@@ -181,7 +181,7 @@ export const ja: DocPage = {
         {
           k: 'code',
           title: 'GET /api/version（要約）',
-          text: '{\n  "ok": true, "schemaVersion": 4, "version": "1.5.0", "releaseStatus": "published",\n  "productVersion": { "version": "1.5.0", "status": "published" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.5.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66277758, "sha256": "659ffc41…", "downloadUrl": "https://github.com/…" }\n  ],\n  "latestStable": { "version": "1.5.0", "tag": "v1.5.0" },\n  "ota": { "bundleVersion": "1.6.0", "minNativeVersion": "1.6.0",\n           "bundleUrl": null, "sha256": null, "status": "pending_upload",\n           "rollout": { "percent": 100, "channel": "stable", "state": "pending" } },\n  "releases": [ { "version": "1.5.0", "installerCount": 8 },\n                { "version": "1.3.0", "installerCount": 3 } ]\n}',
+          text: '{\n  "ok": true, "schemaVersion": 4, "version": "1.6.0", "releaseStatus": "published",\n  "productVersion": { "version": "1.6.0", "status": "published" },\n  "targets": [\n    { "id": "windows", "edition": "ko", "status": "available",\n      "version": "1.6.0", "fileName": "TRAY_Control_Deck_Setup.exe",\n      "size": 66284205, "sha256": "b4395c50…", "downloadUrl": "https://github.com/…" }\n  ],\n  "latestStable": { "version": "1.6.0", "tag": "v1.6.0" },\n  "ota": { "bundleVersion": "1.6.0", "minNativeVersion": "1.6.0",\n           "bundleUrl": "https://github.com/…/tray-deck-web-bundle-1.6.0.zip",\n           "size": 650889, "sha256": "81d89719…", "status": "available",\n           "rollout": { "percent": 100, "channel": "stable", "state": "active" } },\n  "releases": [ { "version": "1.6.0", "installerCount": 8 },\n                { "version": "1.5.0", "installerCount": 8 },\n                { "version": "1.3.0", "installerCount": 3 } ]\n}',
         },
         { k: 'h3', text: 'OBS · Discord · Windows メディア（v1.5.0）' },
         {
@@ -212,12 +212,12 @@ export const ja: DocPage = {
     },
     {
       id: 'ota',
-      title: 'v1.6.0 OTA フルソース更新（設計）',
+      title: 'v1.6.0 OTA フルソース更新',
       summary: 'バンドル ZIP · SHA-256 · 原子的フォルダースワップ · 3 秒自動ロールバック',
       blocks: [
         {
           k: 'p',
-          text: 'v1.6.0 はネイティブ（APK・Setup）と UI ソースを分けます。ソケット・ハプティクス・指紋/PIN・ファイル入出力・WebView コンテナは APK に残り、UI・テーマ・言語パック・プリセット・アクションカタログは `tray-deck-web-bundle-v1.6.0.zip` として降りてきます。',
+          text: 'v1.6.0 はネイティブ（APK・Setup）と UI ソースを分けます。ソケット・ハプティクス・指紋/PIN・ファイル入出力・WebView コンテナは APK に残り、UI・テーマ・言語パック・プリセット・アクションカタログは `tray-deck-web-bundle-1.6.0.zip` として降りてきます。',
         },
         {
           k: 'ol',
@@ -232,13 +232,13 @@ export const ja: DocPage = {
         {
           k: 'code',
           title: 'GET /api/version → ota（v1.6.0）',
-          text: '"ota": {\n  "bundleVersion": "1.6.0",\n  "minNativeVersion": "1.6.0",\n  "fileName": "tray-deck-web-bundle-v1.6.0.zip",\n  "bundleUrl": null,          // 公開前は null\n  "sha256": null,\n  "status": "pending_upload", // available なら bundleUrl・sha256 が実値\n  "rollout": { "percent": 100, "channel": "stable", "state": "pending" },\n  "rollback": { "watchMs": 3000, "fallback": ["previous-bundle", "builtin"] },\n  "applies": ["ui", "themes", "i18n", "presets", "actions"]\n}',
+          text: '"ota": {\n  "bundleVersion": "1.6.0",\n  "minNativeVersion": "1.6.0",\n  "fileName": "tray-deck-web-bundle-1.6.0.zip",\n  "bundleUrl": "https://github.com/traydev0328/tray-control-deck/releases/download/v1.6.0/tray-deck-web-bundle-1.6.0.zip",  // 実際のバンドル URL\n  "size": 650889,\n  "sha256": "81d897191df7096c2c2a22efccf33e7cfc7b058b32f1f428853c2d1bec753968",\n  "status": "available", // バンドルがなければ pending_upload・missing_bundle\n  "rollout": { "percent": 100, "channel": "stable", "state": "active" },\n  "rollback": { "watchMs": 3000, "fallback": ["previous-bundle", "builtin"] },\n  "applies": ["ui", "themes", "i18n", "presets", "actions"]\n}',
         },
         {
           k: 'note',
-          tone: 'warn',
-          title: 'まだ公開されていません',
-          text: 'v1.6.0 は 2026-11-28 現在 GitHub にタグ・リリースがありません。上の流れは本体指示書の設計で、バンドルがアップロードされると `/api/version` の `ota.status` が `available` になり、ダウンロードページのバージョンアーカイブにも v1.6.0 が自動で現れます。',
+          tone: 'ok',
+          title: '2026-11-28 に v1.6.0 として公開',
+          text: 'バンドル `tray-deck-web-bundle-1.6.0.zip`（650,889 B、SHA-256 `81d89719…`）が GitHub Release v1.6.0 に公開され、`/api/version` の `ota.status` は `available`、`rollout.state` は `active` です。ダウンロードページのバージョンアーカイブでも v1.6.0 が最新の安定版として表示されます。実機での自動ロールバックは別途検証前です。',
         },
         {
           k: 'links',

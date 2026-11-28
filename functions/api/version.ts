@@ -179,7 +179,7 @@ async function loadReleases(): Promise<ReleaseFact[] | null> {
   }
 }
 
-/** 확인된 v1.5.0 사실(8종 + 체크섬)로 만든 오프라인 기준선. */
+/** 확인된 v1.6.0 사실(8종 + 번들 + 소스 + 체크섬)로 만든 오프라인 기준선. */
 function fallbackReleases(): ReleaseFact[] {
   const assets: AssetFact[] = [];
   for (const platform of TARGET_ORDER) {
@@ -208,8 +208,14 @@ function fallbackReleases(): ReleaseFact[] {
     url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
     sha256: PUBLISHED_RELEASE.checksums.sha256 as string | null,
   });
-  // 오픈소스 전체 소스 ZIP — GitHub 조회가 실패해도 아카이브에 남도록 기준선에도 넣는다.
+  // 오픈소스 전체 소스 ZIP 과 OTA 번들 — GitHub 조회가 실패해도 아카이브·ota 블록에 남도록 기준선에도 넣는다.
   assets.push({ name: SOURCE_ARCHIVE.name, size: SOURCE_ARCHIVE.size, url: SOURCE_ARCHIVE.url, sha256: SOURCE_ARCHIVE.sha256 });
+  assets.push({
+    name: PUBLISHED_RELEASE.bundle.name,
+    size: PUBLISHED_RELEASE.bundle.size,
+    url: assetUrl(PUBLISHED_RELEASE.bundle.name, PUBLISHED_RELEASE.tag),
+    sha256: PUBLISHED_RELEASE.bundle.sha256,
+  });
   return [
     {
       tag: PUBLISHED_RELEASE.tag,
