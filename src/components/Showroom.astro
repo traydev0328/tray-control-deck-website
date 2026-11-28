@@ -9,7 +9,7 @@
 import Icon from './Icon.astro';
 import type { Lang } from '../lib/i18n';
 import type { ShowroomItem } from '../lib/showroom';
-import { showroomUi } from '../lib/showroom';
+import { showroomUi, showroomCount } from '../lib/showroom';
 import { formatBytes } from '../lib/site';
 
 interface Props {
@@ -57,7 +57,7 @@ const data = items.map((item) => ({
     <div class="gal__head reveal">
       <div>
         <p class="eyebrow">{copy.eyebrow}</p>
-        <h2 id={`gal-title-${kind}`}>{copy.title}</h2>
+        <h2 id={`gal-title-${kind}`}>{copy.title.replace('{n}', String(items.length))}</h2>
       </div>
       <p class="lead gal__lead">{copy.lead}</p>
     </div>
@@ -75,7 +75,7 @@ const data = items.map((item) => ({
       <div class="gal__scrim" aria-hidden="true"></div>
 
       <div class="gal__caption">
-        <p class="gal__kicker">TRAY CONTROL DECK · {items.length} BUILDS</p>
+        <p class="gal__kicker">TRAY CONTROL DECK · {showroomCount(lang, items.length)}</p>
         <p class="gal__word">3D SHOWROOM</p>
         <p class="gal__hint" data-gallery-hint>{ui.walkHint}</p>
       </div>

@@ -12,6 +12,7 @@ import { formatBytes, formatDate, RELEASES_URL, REPO_URL } from '../lib/site';
 import { PRODUCT_RELEASE, OTA_RELEASE, EDITIONS, HOST_ORDER, TARGET_ORDER, INSTALLER_COUNT, expectedAssetName, expectedHostAssetName } from '../../functions/_lib/release';
 import { buildArchive, latestStable, type ArchiveFile, type ArchiveRelease } from '../../functions/_lib/archive';
 import { tr, type Lang } from '../lib/i18n';
+import { archiveCopyJa, archiveCopyZh } from '../lib/content/archive-copy';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -70,6 +71,10 @@ const copy = ko
       sourceNoTag: '이 버전은 아직 태그가 없어 소스 아카이브가 없습니다. 릴리스가 게시되면 함께 열립니다.',
       sourceHashNote: '이 해시는 소스 ZIP 의 값이며, SHA256SUMS.txt 는 설치 파일 8종만 담습니다.',
     }
+  : lang === 'ja'
+  ? archiveCopyJa
+  : lang === 'zh-cn'
+  ? archiveCopyZh
   : {
       eyebrow: 'Version archive',
       title: 'Pick any version and download it',
@@ -112,6 +117,35 @@ const copy = ko
       sourceNoTag: 'This version has no tag yet, so there is no source archive. It appears once the release is published.',
       sourceHashNote: 'This hash is for the source ZIP; SHA256SUMS.txt lists only the eight installers.',
     };
+
+
+const localizeFileLabel = (file: {
+  label: { ko: string; en: string };
+  kind?: string;
+  version?: string | null;
+  platform?: string | null;
+  edition?: string | null;
+  name?: string;
+}): string => {
+  if (lang === 'ko' || lang === 'en') return tr(file.label, lang);
+  const ja = lang === 'ja';
+  if (!file.kind && file.name) {
+    const n = file.name.toLowerCase();
+    if (n.includes('setup')) return `Windows x64 · ${n.includes('_en') ? 'English 版' : ja ? '韓国語既定' : '韩语默认'}`;
+    if (n.includes('tablet')) return `${ja ? 'Android タブレット' : 'Android 平板'} · ${n.includes('_en') ? 'English 版' : ja ? '韓国語既定' : '韩语默认'}`;
+    if (n.includes('phone')) return `${ja ? 'Android スマホ' : 'Android 手机'} · ${n.includes('_en') ? 'English 版' : ja ? '韓国語既定' : '韩语默认'}`;
+    if (n.includes('bundle')) return ja ? 'OTA ソースバンドル' : 'OTA 源码包';
+    if (n.includes('sha256')) return ja ? 'SHA-256 チェックサム' : 'SHA-256 校验和';
+    if (n.includes('source')) return ja ? 'オープンソース全体（ZIP）' : '完整开源源码（ZIP）';
+    return tr(file.label, lang);
+  }
+  if (file.kind === 'checksum') return ja ? 'SHA-256 チェックサム' : 'SHA-256 校验和';
+  if (file.kind === 'bundle') return ja ? `OTA ソースバンドル${file.version ? ` v${file.version}` : ''}` : `OTA 源码包${file.version ? ` v${file.version}` : ''}`;
+  if (file.kind === 'source') return ja ? 'オープンソース全体（ZIP）' : '完整开源源码（ZIP）';
+  if (file.kind === 'other') return ja ? 'その他のファイル' : '其他文件';
+  const edition = file.edition === 'en' ? (ja ? 'English 版' : 'English 版') : ja ? '韓国語既定' : '韩语默认';
+  return `${file.platform} · ${edition}`;
+};
 
 const statusLabel = (entry: ArchiveRelease): string => {
   if (entry.version === latestVersion && entry.installers > 0) return copy.stable;
@@ -175,7 +209,17 @@ const iconFor = (file: ArchiveFile): string => {
 };
 
 const fileKindNote = (file: ArchiveFile): string | null =>
-  file.kind === 'bundle' ? copy.bundleHint : file.kind === 'checksum' ? (ko ? '모든 파일의 해시 목록' : 'Hashes for every file') : null;
+  file.kind === 'bundle'
+    ? copy.bundleHint
+    : file.kind === 'checksum'
+      ? ko
+        ? '모든 파일의 해시 목록'
+        : lang === 'ja'
+          ? 'すべてのファイルのハッシュ一覧'
+          : lang === 'zh-cn'
+            ? '所有文件的哈希列表'
+            : 'Hashes for every file'
+      : null;
 
 const hashShort = (sha: string | null) => (sha ? `${sha.slice(0, 12)}…` : '—');
 
@@ -303,7 +347,7 @@ const expectedCount = INSTALLER_COUNT;
                       <Icon name={iconFor(file)} />
                     </span>
                     <span class="ver__file-main">
-                      <span class="ver__file-label">{tr(file.label, lang)}</span>
+                      <span class="ver__file-label">{localizeFileLabel(file)}</span>
                       <code class="ver__file-name">{file.name}</code>
                       {fileKindNote(file) && <span class="ver__file-note">{fileKindNote(file)}</span>}
                     </span>
@@ -350,7 +394,7 @@ const expectedCount = INSTALLER_COUNT;
                     <li>
                       <Icon name="clock" />
                       <code>{file.name}</code>
-                      <span>{tr(file.label, lang)}</span>
+                      <span>{localizeFileLabel(file)}</span>
                     </li>
                   ))}
                   {plannedFiles(entry).length === 0 && <li class="ver__empty-line">{copy.noFiles}</li>}

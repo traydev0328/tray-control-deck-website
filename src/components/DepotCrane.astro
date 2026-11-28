@@ -1,19 +1,59 @@
 ---
 /**
- * 크레인 데포 — 홈의 3D 입구 섹션.
+ * 크레인 데포 — 홈의 첫 화면(풀 블리드 히어로).
  *
  * 컨테이너 7개 = 사이트의 7개 섹션. 하나를 누르면 크레인이 집어 올려 문을 열고,
  * 안쪽 카드의 CTA 로 그 섹션의 3D 쇼룸(또는 앵커)으로 들어간다.
- * 3D 가 없는 기기에서는 아래 메뉴 버튼이 그대로 길이 된다(항상 DOM 에 있다).
+ *
+ * 3D 무대는 내비게이션 바로 아래에서 화면 폭 전체를 채우고(테두리·카드 없음),
+ * 갠트리 레일·트롤리·케이블·스프레더가 잘리지 않도록 카메라가 내용 전체를 맞춘다.
+ * 3D 가 없는 기기에서는 아래 도크 버튼이 그대로 길이 된다(항상 DOM 에 있다).
  */
 import Icon from './Icon.astro';
-import { L, pathFor, type Lang } from '../lib/i18n';
+import { L, pick, pathFor, type Lang } from '../lib/i18n';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT } from '../../functions/_lib/release';
+import { availableRelease, productReleaseIn, releaseAssetCount } from '../lib/downloads';
+import type { ReleaseInfo } from '../lib/releases';
+import { buildGalleryItems } from '../lib/gallery';
 
 interface Props {
   lang: Lang;
+  releases?: ReleaseInfo[] | null;
 }
 
-const { lang } = Astro.props;
+const { lang, releases = null } = Astro.props;
+
+const product = productReleaseIn(releases);
+const available = availableRelease(releases);
+const productReady = product ? releaseAssetCount(product) : 0;
+const buildCount = buildGalleryItems(lang, releases).length;
+const status =
+  product && productReady > 0
+    ? productReady === INSTALLER_COUNT
+      ? L(
+          lang,
+          `v${PRODUCT_RELEASE.version} 배포됨 · 설치 파일 8종`,
+          `v${PRODUCT_RELEASE.version} released · eight installers`,
+          `v${PRODUCT_RELEASE.version} 公開中 · インストーラー 8 種`,
+          `v${PRODUCT_RELEASE.version} 已发布 · 8 种安装程序`,
+        )
+      : L(
+          lang,
+          `v${PRODUCT_RELEASE.version} 릴리스 · 설치 파일 ${productReady}/${INSTALLER_COUNT} 업로드됨`,
+          `v${PRODUCT_RELEASE.version} release · ${productReady}/${INSTALLER_COUNT} installers uploaded`,
+          `v${PRODUCT_RELEASE.version} リリース · インストーラー ${productReady}/${INSTALLER_COUNT} 個アップロード済み`,
+          `v${PRODUCT_RELEASE.version} 版本 · 已上传 ${productReady}/${INSTALLER_COUNT} 种安装程序`,
+        )
+    : L(
+        lang,
+        `v${PRODUCT_RELEASE.version} 준비 중 · 지금은 v${available?.version ?? PUBLISHED_RELEASE.version} 배포본`,
+        `v${PRODUCT_RELEASE.version} in preparation · v${available?.version ?? PUBLISHED_RELEASE.version} available now`,
+        `v${PRODUCT_RELEASE.version} 準備中 · 現在は v${available?.version ?? PUBLISHED_RELEASE.version} を配布中`,
+        `v${PRODUCT_RELEASE.version} 准备中 · 目前提供 v${available?.version ?? PUBLISHED_RELEASE.version}`,
+      );
+
+const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const numberWord = (value: number, language: Lang) => (language === 'en' ? NUMBER_WORDS[value] ?? String(value) : String(value));
 
 interface Portal {
   id: string;
@@ -37,7 +77,13 @@ const portals: Portal[] = [
     id: 'downloads',
     label: 'DOWNLOADS',
     eyebrow: L(lang, '01 / 다운로드', '01 / Downloads', '01 / ダウンロード', '01 / 下载'),
-    title: L(lang, '빌드 9종을, 쇼룸에서.', 'Nine builds, in the showroom.', '9 つのビルドを、ショールームで。', '九个构建，在展厅里。'),
+    title: L(
+      lang,
+      `빌드 ${buildCount}종을, 쇼룸에서.`,
+      `${numberWord(buildCount, lang)} builds, in the showroom.`,
+      `${buildCount} のビルドを、ショールームで。`,
+      `${buildCount} 个构建，在展厅里。`,
+    ),
     body: L(
       lang,
       '설치 파일이 복도 벽에 걸려 있습니다. 걷다가 하나를 눌러 바로 내려받으세요.',
@@ -128,12 +174,12 @@ const portals: Portal[] = [
     title: L(lang, '릴리스 기록.', 'Release history.', 'リリース履歴。', '发布记录。'),
     body: L(
       lang,
-      'v1.6.1부터 v1.0.0까지, 무엇이 바뀌었는지 그대로 적었습니다.',
-      'From v1.6.1 back to v1.0.0, exactly what changed.',
-      'v1.6.1 から v1.0.0 まで、変わったことをそのまま書きました。',
-      '从 v1.6.1 到 v1.0.0，原样记录改动了什么。',
+      'v1.7.0부터 v1.0.0까지, 무엇이 바뀌었는지 그대로 적었습니다.',
+      'From v1.7.0 back to v1.0.0, exactly what changed.',
+      'v1.7.0 から v1.0.0 まで、変わったことをそのまま書きました。',
+      '从 v1.7.0 到 v1.0.0，原样记录改动了什么。',
     ),
-    chips: ['v1.6.1', 'SHA-256', 'ADR'],
+    chips: ['v1.7.0', 'SHA-256', 'ADR'],
     href: `${pathFor(lang, '/changelog')}#showroom`,
     cta: L(lang, '변경 기록 쇼룸', 'Enter the changelog showroom', '変更履歴ショールームへ', '进入发布记录展厅'),
     color: '#5b5232',
@@ -198,6 +244,7 @@ const items = order.map((id) => portals.find((portal) => portal.id === id)!).map
 
 const data = items.map((item) => ({
   index: item.index,
+  id: item.id,
   label: item.label,
   eyebrow: item.eyebrow,
   title: item.title,
@@ -214,20 +261,24 @@ const data = items.map((item) => ({
 }));
 
 const first = items.find((item) => item.id === 'downloads') ?? items[0];
+
 const copy = {
-  eyebrow: L(lang, '입구', 'Entrance', '入口', '入口'),
-  title: L(lang, '상자를 골라, 쇼룸으로.', 'Pick a container, enter a showroom.', '箱を選んで、ショールームへ。', '选一个箱子，进入展厅。'),
+  brand: 'TRAY CONTROL DECK',
+  brandNote: 'LAN P2P',
+  titleA: L(lang, 'PC를,', 'Your PC,', 'PC を、', '把你的 PC，'),
+  titleB: L(lang, '태블릿 위에.', 'on a tablet.', 'タブレットの上に。', '放到平板之上。'),
   lead: L(
     lang,
-    '크레인 위에 마우스를 올려 상자를 고르세요. 집어 올린 상자의 문이 열리고, 그 안의 카드가 각 섹션의 3D 쇼룸으로 안내합니다.',
-    'Hover the crane and pick a container. The crane lifts it, its doors swing open, and the card inside leads to that section’s 3D showroom.',
-    'クレーンで箱を選んでください。持ち上げた箱の扉が開き、中のカードが各セクションの 3D ショールームへ案内します。',
-    '用吊车挑选一个箱子。箱子被吊起、门打开，里面的卡片会带你进入该分区的 3D 展厅。',
+    'Windows PC의 버튼과 센서를 Android 태블릿·폰의 5×3 조작대로. 같은 네트워크에서만, 서버 없이.',
+    'Every button and sensor of your Windows PC, as a 5×3 deck on an Android tablet or phone. Same network only. No server.',
+    'Windows PC のボタンとセンサーを Android タブレット・スマホの 5×3 デッキに。同じネットワーク内だけで、サーバーなし。',
+    'Windows PC 的按钮与传感器，变成 Android 平板、手机上的 5×3 操作面板。只在同一网络内，不需要服务器。',
   ),
+  primary: L(lang, '다운로드', 'Download', 'ダウンロード', '下载'),
+  secondary: L(lang, '3D 둘러보기', 'Explore 3D', '3D を見る', '探索 3D'),
   pill: L(lang, '상자를 클릭하세요', 'Click a container', '箱をクリック', '点击一个箱子'),
-  word: 'TRAY DECK',
   hint: L(lang, '원하는 상자를 누르면 크레인이 집어 올립니다', 'Press a container and the crane lifts it', '箱を押すとクレーンが持ち上げます', '点击箱子，吊车会把它吊起'),
-  menuLabel: L(lang, '상자 메뉴 (키보드)', 'Container menu (keyboard)', '箱メニュー（キーボード）', '箱子菜单（键盘）'),
+  dockLabel: L(lang, '상자 바로가기', 'Container shortcuts', '箱のショートカット', '箱子快捷入口'),
   fallback: L(
     lang,
     '3D 상자를 표시할 수 없는 기기입니다. 아래 메뉴에서 바로 들어가세요.',
@@ -235,152 +286,458 @@ const copy = {
     'この端末では 3D の箱を表示できません。下のメニューから入ってください。',
     '此设备无法显示 3D 箱子，请使用下面的菜单。',
   ),
+  meta: pick(lang, {
+    ko: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4개 언어', 'MIT License'],
+    en: ['Windows 11 x64', 'Android 10+', 'Linux & macOS', 'Four languages', 'MIT License'],
+    ja: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4 言語', 'MIT License'],
+    'zh-cn': ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '四种语言', 'MIT License'],
+  }),
 };
 ---
 
-<section class="crane" id="entrance" aria-labelledby="crane-title">
-  <div class="container">
-    <div class="crane__head reveal">
-      <div>
-        <p class="eyebrow">{copy.eyebrow}</p>
-        <h2 id="crane-title">{copy.title}</h2>
+<section class="deck-hero" id="entrance" aria-labelledby="deck-hero-title">
+  <div class="deck-hero__ambient" aria-hidden="true"></div>
+
+  <div class="deck-hero__stage" data-crane data-crane-items={JSON.stringify(data)} data-crane-mode="hero">
+    <div class="deck-hero__word" aria-hidden="true">TRAY DECK</div>
+    <div class="deck-hero__host" data-crane-host aria-hidden="true"></div>
+    <div class="deck-hero__veil" data-crane-veil aria-hidden="true"></div>
+
+    <div class="crane-card" data-crane-card>
+      <div class="crane-card__inner">
+        <p class="crane-card__eyebrow" data-crane-eyebrow>{first.eyebrow}</p>
+        <h2 class="crane-card__title" data-crane-title>{first.title}</h2>
+        <p class="crane-card__body" data-crane-body>{first.body}</p>
+        <div class="crane-card__chips" data-crane-chips>
+          {first.chips.map((chip) => <span class="crane-chip">{chip}</span>)}
+        </div>
+        <a class="crane-card__link" data-crane-link href={first.href}>
+          <span data-crane-cta>{first.cta}</span>
+          <Icon name="arrowRight" />
+        </a>
       </div>
-      <p class="lead crane__lead">{copy.lead}</p>
+    </div>
+
+    <p class="crane-fallback" data-crane-fallback hidden>{copy.fallback}</p>
+  </div>
+
+  <div class="deck-hero__top">
+    <p class="deck-hero__brand">
+      <span class="deck-hero__live" aria-hidden="true"></span>
+      <b>{copy.brand}</b>
+      <span class="deck-hero__brand-note">{copy.brandNote}</span>
+    </p>
+    <p class="deck-hero__status"><span class="deck-hero__status-dot" aria-hidden="true"></span>{status}</p>
+  </div>
+
+  <div class="deck-hero__copy">
+    <h1 class="deck-hero__title" id="deck-hero-title">
+      <span>{copy.titleA}</span>
+      <span class="deck-hero__title-grad">{copy.titleB}</span>
+    </h1>
+    <p class="deck-hero__lead">{copy.lead}</p>
+    <div class="deck-hero__actions">
+      <a class="btn btn--primary" href={pathFor(lang, '/downloads')} data-spotlight data-magnetic>
+        <Icon name="download" class="btn__icon" />
+        {copy.primary}
+      </a>
+      <button class="btn btn--ghost deck-hero__explore" type="button" data-crane-explore>
+        {copy.secondary}
+        <Icon name="arrowRight" class="deck-hero__explore-icon" />
+      </button>
     </div>
   </div>
 
-  <div class="crane__stage-wrap container">
-    <div class="crane__stage" data-crane data-crane-items={JSON.stringify(data)}>
-      <div class="crane__word" aria-hidden="true">{copy.word}</div>
-      <div class="crane__host" data-crane-host aria-hidden="true"></div>
-      <div class="crane__veil" data-crane-veil aria-hidden="true"></div>
-      <p class="crane__pill" aria-hidden="true">{copy.pill}</p>
-      <p class="crane__hint" data-crane-hint>{copy.hint}</p>
-
-      <div class="crane-card" data-crane-card>
-        <div class="crane-card__inner">
-          <p class="crane-card__eyebrow" data-crane-eyebrow>{first.eyebrow}</p>
-          <h3 class="crane-card__title" data-crane-title>{first.title}</h3>
-          <p class="crane-card__body" data-crane-body>{first.body}</p>
-          <div class="crane-card__chips" data-crane-chips>
-            {first.chips.map((chip) => <span class="crane-chip">{chip}</span>)}
-          </div>
-          <a class="crane-card__link" data-crane-link href={first.href}>
-            <span data-crane-cta>{first.cta}</span>
-            <Icon name="arrowRight" />
-          </a>
-        </div>
-      </div>
-
-      <p class="crane__fallback" data-crane-fallback hidden>{copy.fallback}</p>
-    </div>
-
-    <div class="crane__menu" role="group" aria-label={copy.menuLabel}>
+  <div class="deck-hero__foot">
+    <p class="deck-hero__hint" data-crane-hint>{copy.hint}</p>
+    <p class="deck-hero__pill" aria-hidden="true">{copy.pill}</p>
+    <div class="deck-hero__dock" role="group" aria-label={copy.dockLabel}>
       {items.map((item) => (
-        <button type="button" class="crane__menu-btn" data-crane-open={item.index}>
+        <button type="button" class="deck-hero__dock-btn" data-crane-open={item.index} style={`--dot:${item.accent}`}>
+          <span class="deck-hero__dock-dot" aria-hidden="true"></span>
           <span>{item.label}</span>
           <Icon name="arrowRight" />
         </button>
       ))}
     </div>
-    <ul class="sr-only" aria-hidden="false">
-      {items.map((item) => (
-        <li>
-          <a href={item.href}>{item.cta}</a>
-        </li>
-      ))}
-    </ul>
   </div>
+
+  <ul class="sr-only">
+    {items.map((item) => (
+      <li>
+        <a href={item.href}>{item.cta}</a>
+      </li>
+    ))}
+  </ul>
 </section>
 
 <style>
-  .crane {
+  .deck-hero {
     position: relative;
-    padding-block: clamp(56px, 7vw, 96px) clamp(28px, 4vw, 48px);
-    border-top: 1px solid var(--line-soft);
-    overflow: clip;
-  }
-
-  .crane__head {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 18px clamp(28px, 5vw, 64px);
-    align-items: end;
-    margin-bottom: clamp(20px, 2.6vw, 32px);
-  }
-
-  .crane__head h2 {
-    font-size: clamp(1.8rem, 1.3rem + 2vw, 2.9rem);
-    letter-spacing: -0.04em;
-  }
-
-  .crane__lead {
-    margin-top: 0;
-    padding-bottom: 3px;
-    font-size: var(--fs-sm);
-  }
-
-  .crane__stage {
-    position: relative;
-    height: clamp(420px, 66vh, 660px);
-    border-radius: clamp(18px, 2vw, 26px);
-    border: 1px solid var(--line);
-    overflow: hidden;
+    min-height: calc(100svh - var(--nav-h));
     isolation: isolate;
-    background:
-      radial-gradient(70% 60% at 50% 0%, rgba(143, 176, 255, 0.1), transparent 70%),
-      linear-gradient(180deg, #07080c 0%, #050607 60%, #04050a 100%);
-    box-shadow:
-      0 60px 120px -70px rgba(0, 0, 0, 0.95),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    overflow: clip;
+    background: var(--bg);
   }
 
-  .crane__word {
+  /* ── 배경 — 위에서 내려오는 빛, 바닥 쪽 어둠 ── */
+  .deck-hero__ambient {
     position: absolute;
-    inset: auto 0 -2% 0;
+    inset: 0;
     z-index: 0;
-    padding-inline: 2%;
-    color: rgba(196, 210, 240, 0.055);
-    font-size: clamp(4rem, 15vw, 12rem);
+    pointer-events: none;
+    background:
+      radial-gradient(60% 46% at 50% -8%, rgba(143, 176, 255, 0.16), transparent 70%),
+      radial-gradient(34% 30% at 86% 6%, rgba(183, 157, 255, 0.1), transparent 72%),
+      radial-gradient(30% 26% at 8% 18%, rgba(103, 232, 249, 0.07), transparent 74%),
+      linear-gradient(180deg, #07080c 0%, #050607 52%, #04050a 100%);
+  }
+
+  .deck-hero__ambient::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 112px 112px;
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 34%, #000 0%, transparent 76%);
+    mask-image: radial-gradient(70% 60% at 50% 34%, #000 0%, transparent 76%);
+    opacity: 0.55;
+  }
+
+  html[data-theme='light'] .deck-hero {
+    background: #e27657;
+  }
+
+  html[data-theme='light'] .deck-hero__ambient {
+    background:
+      radial-gradient(62% 50% at 50% -10%, rgba(255, 246, 232, 0.55), transparent 72%),
+      radial-gradient(40% 34% at 84% 8%, rgba(255, 226, 196, 0.32), transparent 74%),
+      linear-gradient(180deg, #e88366 0%, #e27657 48%, #c95f43 100%);
+  }
+
+  html[data-theme='light'] .deck-hero__ambient::after {
+    background-image:
+      linear-gradient(to right, rgba(58, 33, 24, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(58, 33, 24, 0.07) 1px, transparent 1px);
+  }
+
+  /* ── 3D 무대 — 화면 끝까지 ── */
+  .deck-hero__stage {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  /* ── 거대한 스텐실 워드 ── */
+  .deck-hero__word {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(-34px, -2.2vw, -12px);
+    z-index: 1;
+    width: 100%;
+    transform: translateX(-50%);
+    font-size: clamp(4.6rem, 18vw, 16.6rem);
     font-weight: 900;
-    letter-spacing: -0.05em;
-    line-height: 0.8;
+    letter-spacing: -0.065em;
+    line-height: 0.72;
     text-align: center;
     white-space: nowrap;
     pointer-events: none;
     user-select: none;
+    background-image: linear-gradient(
+      180deg,
+      rgba(236, 243, 255, 0.72) 0%,
+      rgba(196, 214, 255, 0.4) 40%,
+      rgba(150, 178, 240, 0.1) 76%,
+      rgba(150, 178, 240, 0) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 1.3px rgba(198, 218, 255, 0.3);
+    filter: drop-shadow(0 0 70px rgba(120, 158, 255, 0.16));
   }
 
-  .crane__host {
+  .deck-hero__word::after {
+    content: 'TRAY DECK';
     position: absolute;
     inset: 0;
-    z-index: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.05);
+    filter: blur(6px);
   }
 
-  .crane__veil {
+  html[data-theme='light'] .deck-hero__word {
+    background-image: linear-gradient(180deg, rgba(255, 250, 240, 0.86) 0%, rgba(255, 244, 228, 0.4) 58%, rgba(255, 238, 218, 0.05) 100%);
+    -webkit-text-stroke: 1.2px rgba(255, 248, 236, 0.42);
+    filter: drop-shadow(0 22px 60px rgba(120, 44, 24, 0.18));
+  }
+
+  html[data-theme='light'] .deck-hero__word::after {
+    -webkit-text-stroke: 1px rgba(122, 50, 30, 0.08);
+  }
+
+  /* ── 상단 크롬 ── */
+  .deck-hero__top {
     position: absolute;
-    inset: 0;
-    z-index: 3;
-    background: #050607;
-    pointer-events: none;
-    transition: opacity 900ms var(--ease);
-  }
-
-  .crane__veil.is-clear {
-    opacity: 0;
-  }
-
-  .crane__pill {
-    position: absolute;
-    top: clamp(12px, 1.6vw, 20px);
-    right: clamp(12px, 1.6vw, 20px);
+    inset: 0 0 auto 0;
     z-index: 4;
-    min-height: 30px;
-    padding: 6px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: var(--r-pill);
-    background: rgba(6, 8, 12, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding: clamp(14px, 1.6vw, 22px) var(--gutter) 0;
+    pointer-events: none;
+  }
+
+  .deck-hero__brand,
+  .deck-hero__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .deck-hero__brand b {
     color: var(--text);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+  }
+
+  .deck-hero__brand-note {
+    padding: 2px 7px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    font-size: 0.56rem;
+    letter-spacing: 0.14em;
+  }
+
+  .deck-hero__live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-3);
+    box-shadow: 0 0 10px var(--accent-3);
+  }
+
+  .deck-hero__status {
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: rgba(8, 10, 14, 0.42);
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+    text-transform: none;
+    font-size: 0.68rem;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .deck-hero__status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px var(--ok);
+  }
+
+  html[data-theme='light'] .deck-hero__brand,
+  html[data-theme='light'] .deck-hero__status {
+    color: #3c2620;
+  }
+
+  html[data-theme='light'] .deck-hero__brand b {
+    color: #221a2a;
+  }
+
+  html[data-theme='light'] .deck-hero__brand-note {
+    border-color: rgba(58, 33, 24, 0.3);
+    color: #5a3b33;
+  }
+
+  html[data-theme='light'] .deck-hero__status {
+    background: rgba(255, 248, 236, 0.62);
+    border-color: rgba(58, 33, 24, 0.2);
+  }
+
+  html[data-theme='light'] .deck-hero__hint {
+    border-color: rgba(58, 33, 24, 0.18);
+    background: rgba(255, 248, 236, 0.5);
+  }
+
+  /* ── 제목·CTA ── */
+  .deck-hero__copy {
+    position: absolute;
+    left: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+    bottom: clamp(30px, 4vh, 48px);
+    z-index: 4;
+    width: min(36ch, 32vw);
+    isolation: isolate;
+    pointer-events: none;
+  }
+
+  .deck-hero__title {
+    display: flex;
+    flex-direction: column;
+    font-size: clamp(1.95rem, 1.1rem + 2.4vw, 3.3rem);
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    text-wrap: balance;
+    color: var(--text);
+    text-shadow: 0 2px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  .deck-hero__title-grad {
+    background: linear-gradient(92deg, #f6f8ff 4%, #b9cdff 46%, #8fb0ff 78%, #b79dff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  html[data-theme='light'] .deck-hero__title {
+    color: #221a2a;
+    text-shadow: 0 2px 26px rgba(255, 246, 232, 0.4);
+  }
+
+  html[data-theme='light'] .deck-hero__title-grad {
+    background: linear-gradient(92deg, #1f2e5c 4%, #34406b 52%, #7a4a3a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .deck-hero__lead {
+    max-width: 42ch;
+    margin-top: clamp(8px, 1vw, 12px);
+    color: var(--text-2);
+    font-size: clamp(0.86rem, 0.8rem + 0.22vw, 1rem);
+    line-height: 1.6;
+    text-shadow: 0 1px 18px rgba(0, 0, 0, 0.5);
+  }
+
+  html[data-theme='light'] .deck-hero__lead {
+    color: #35242c;
+  }
+
+  .deck-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: clamp(12px, 1.4vw, 18px);
+    pointer-events: auto;
+  }
+
+  .deck-hero__actions :global(.btn) {
+    min-height: 46px;
+    padding-inline: 20px;
+    font-size: 0.92rem;
+  }
+
+  .deck-hero__explore-icon {
+    width: 15px;
+    height: 15px;
+    transform: rotate(90deg);
+    transition: transform 240ms var(--ease);
+  }
+
+  .deck-hero__explore:hover :global(.deck-hero__explore-icon) {
+    transform: rotate(90deg) translateY(-2px);
+  }
+
+  .deck-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 0;
+    margin-top: 12px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+  }
+
+  .deck-hero__meta li {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .deck-hero__meta li + li::before {
+    content: '';
+    width: 3px;
+    height: 3px;
+    margin: 0 9px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+
+  html[data-theme='light'] .deck-hero__meta {
+    color: #5a3b33;
+  }
+
+  html[data-theme='light'] .deck-hero__meta li + li::before {
+    background: rgba(58, 33, 24, 0.35);
+  }
+
+  /* ── 하단 — 힌트·도크 ── */
+  .deck-hero__foot {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 4;
+    background: linear-gradient(180deg, rgba(4, 5, 9, 0) 0%, rgba(4, 5, 9, 0.35) 55%, rgba(4, 5, 9, 0.6) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding: 0 var(--gutter) clamp(14px, 1.8vw, 22px);
+    pointer-events: none;
+  }
+
+  .deck-hero__hint {
+    max-width: 44ch;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--r-pill);
+    background: rgba(8, 10, 15, 0.5);
+    text-align: right;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.02em;
+    transition: opacity 260ms var(--ease);
+    text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6);
+  }
+
+  html[data-theme='light'] .deck-hero__hint {
+    color: #3b2620;
+  }
+
+  .deck-hero__pill {
+    position: absolute;
+    top: 50%;
+    right: var(--gutter);
+    display: none;
+    transform: translateY(-50%);
+    padding: 7px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    background: rgba(8, 10, 14, 0.5);
+    color: var(--text-2);
     font-family: var(--font-mono);
     font-size: 0.6rem;
     letter-spacing: 0.16em;
@@ -389,41 +746,89 @@ const copy = {
     backdrop-filter: blur(10px);
   }
 
-  .crane__hint {
-    position: absolute;
-    left: clamp(14px, 2vw, 24px);
-    bottom: clamp(12px, 1.8vw, 20px);
-    z-index: 4;
-    max-width: 46ch;
-    color: var(--text-2);
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    letter-spacing: 0.02em;
+  .deck-hero__dock {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+    max-width: min(100%, 740px);
+    pointer-events: auto;
   }
 
-  .crane__fallback {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 5;
-    max-width: min(90%, 420px);
-    padding: 12px 16px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: rgba(8, 10, 14, 0.9);
+  .deck-hero__dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--r-pill);
+    background: rgba(10, 12, 17, 0.46);
     color: var(--text-2);
-    font-size: var(--fs-xs);
-    text-align: center;
-    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    user-select: none;
+    transition:
+      border-color 200ms var(--ease),
+      color 200ms var(--ease),
+      background 200ms var(--ease),
+      transform 200ms var(--ease);
+  }
+
+  .deck-hero__dock-btn:hover,
+  .deck-hero__dock-btn:focus-visible {
+    border-color: rgba(255, 255, 255, 0.32);
+    background: rgba(18, 22, 30, 0.7);
+    color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .deck-hero__dock-btn :global(svg) {
+    width: 11px;
+    height: 11px;
+    opacity: 0.6;
+  }
+
+  .deck-hero__dock-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--dot);
+    box-shadow: 0 0 8px var(--dot);
+  }
+
+  html[data-theme='light'] .deck-hero__dock-btn {
+    border-color: rgba(58, 33, 24, 0.2);
+    background: rgba(255, 248, 236, 0.55);
+    color: #4b3029;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  html[data-theme='light'] .deck-hero__dock-btn:hover {
+    background: rgba(255, 250, 241, 0.85);
+    border-color: rgba(58, 33, 24, 0.42);
+    color: #221a2a;
   }
 
   /* ── 안쪽 카드 ── */
   .crane-card {
     position: absolute;
-    z-index: 4;
+    z-index: 3;
     display: flex;
     align-items: center;
-    padding: calc(var(--c, 1px) * 12);
+    padding: calc(var(--c, 1px) * 24) calc(var(--c, 1px) * 10) calc(var(--c, 1px) * 14);
+    border-radius: calc(var(--c, 1px) * 7);
+    background:
+      radial-gradient(120% 150% at 50% 116%, color-mix(in srgb, var(--card-accent) 24%, transparent), transparent 62%),
+      linear-gradient(180deg, rgba(9, 12, 19, 0.84), rgba(4, 6, 10, 0.9));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      inset 0 -34px 70px -46px color-mix(in srgb, var(--card-accent) 60%, transparent);
     opacity: 0;
     transform: translateY(calc(var(--c, 1px) * 8));
     pointer-events: none;
@@ -444,15 +849,16 @@ const copy = {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    padding-top: calc(var(--c, 1px) * 4);
     gap: calc(var(--c, 1px) * 6);
     width: 100%;
     max-height: 100%;
-    padding-inline: calc(var(--c, 1px) * 18);
+    padding-inline: calc(var(--c, 1px) * 26);
     overflow: hidden;
   }
 
   .crane-card__eyebrow {
-    color: color-mix(in srgb, var(--card-accent) 85%, white);
+    color: color-mix(in srgb, var(--card-accent) 88%, white);
     font-family: var(--font-mono);
     font-size: max(9px, calc(var(--c, 1px) * 11));
     letter-spacing: 0.18em;
@@ -461,7 +867,7 @@ const copy = {
 
   .crane-card__title {
     color: #fff;
-    font-size: max(15px, calc(var(--c, 1px) * 30));
+    font-size: max(15px, calc(var(--c, 1px) * 34));
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.06;
@@ -469,9 +875,9 @@ const copy = {
   }
 
   .crane-card__body {
-    max-width: 44ch;
+    max-width: 46ch;
     color: rgba(255, 255, 255, 0.9);
-    font-size: max(10px, calc(var(--c, 1px) * 13));
+    font-size: max(10px, calc(var(--c, 1px) * 14));
     line-height: 1.5;
   }
 
@@ -521,7 +927,6 @@ const copy = {
     font-size: max(14px, calc(var(--c, 1px) * 26));
   }
 
-  /* 카드가 아주 작을 때(폰에서 상자를 들어올린 경우) — 제목과 CTA 만 남긴다. */
   .crane-card.is-tiny .crane-card__chips,
   .crane-card.is-tiny .crane-card__eyebrow {
     display: none;
@@ -537,100 +942,171 @@ const copy = {
     font-size: max(9px, calc(var(--c, 1px) * 11));
   }
 
-  /* ── 키보드 메뉴 ── */
-  .crane__menu {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-
-  .crane__menu-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 34px;
-    padding: 0 13px;
+  .crane-fallback {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 6;
+    max-width: min(90%, 420px);
+    padding: 12px 16px;
     border: 1px solid var(--line);
-    border-radius: var(--r-pill);
+    border-radius: 12px;
+    background: rgba(8, 10, 14, 0.9);
     color: var(--text-2);
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    transition:
-      border-color 200ms var(--ease),
-      color 200ms var(--ease),
-      background 200ms var(--ease);
+    font-size: var(--fs-xs);
+    text-align: center;
+    transform: translate(-50%, -50%);
   }
 
-  .crane__menu-btn:hover {
-    border-color: var(--line-strong);
-    color: var(--text);
-    background: var(--surface);
-  }
-
-  .crane__menu-btn :global(svg) {
-    width: 12px;
-    height: 12px;
-  }
-
-  /* 라이트 모드 — 원본 프롬프트의 테라코타 톤 */
-  html[data-theme='light'] .crane__stage {
-    background:
-      radial-gradient(70% 60% at 50% 0%, rgba(255, 246, 232, 0.35), transparent 70%),
-      #e27657;
-    border-color: rgba(58, 53, 80, 0.22);
-  }
-
-  html[data-theme='light'] .crane__word {
-    color: rgba(246, 237, 225, 0.62);
-  }
-
-  html[data-theme='light'] .crane__pill {
-    background: rgba(255, 249, 236, 0.8);
-    border-color: rgba(31, 46, 92, 0.3);
-    color: #1f2e5c;
-  }
-
-  html[data-theme='light'] .crane__hint {
-    color: #2a2333;
-  }
-
-  html[data-theme='light'] .crane__fallback {
-    background: rgba(255, 249, 236, 0.94);
-    border-color: rgba(31, 46, 92, 0.24);
-    color: #3a3550;
-  }
-
-  @media (max-width: 860px) {
-    .crane__head {
-      grid-template-columns: minmax(0, 1fr);
-      align-items: start;
+  /* ── 반응형 ── */
+  @media (max-width: 1180px) {
+    .deck-hero__copy {
+      width: min(44ch, 52vw);
     }
 
-    .crane__lead {
+    .deck-hero__dock {
+      max-width: 480px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .deck-hero__title {
+      font-size: clamp(2rem, 1.2rem + 3.6vw, 3rem);
+    }
+
+    .deck-hero__meta {
+      display: none;
+    }
+  }
+
+  /* 폰 — 세로로 쌓는다: 문구 → 3D 무대 → 도크. 겹침 0. */
+  @media (max-width: 760px) {
+    .deck-hero {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100svh - var(--nav-h));
+      padding-top: 10px;
+    }
+
+    .deck-hero__ambient {
+      position: absolute;
+    }
+
+    .deck-hero__top {
+      position: relative;
+      inset: auto;
+      display: flex;
+      order: 1;
+      width: 100%;
+      padding-top: 4px;
+    }
+
+    .deck-hero__brand {
+      font-size: 0.56rem;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+    }
+
+    .deck-hero__brand b {
+      letter-spacing: 0.12em;
+    }
+
+    .deck-hero__brand-note {
+      display: none;
+    }
+
+    .deck-hero__status {
+      padding: 4px 9px;
+      font-size: 0.56rem;
+      white-space: nowrap;
+    }
+
+    .deck-hero__copy {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      order: 2;
+      width: auto;
+      margin-top: 16px;
+      padding-inline: var(--gutter);
+      pointer-events: auto;
+    }
+
+    .deck-hero__title {
+      font-size: clamp(2.15rem, 1.1rem + 5.2vw, 3rem);
+    }
+
+    .deck-hero__lead {
       margin-top: 10px;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .crane__stage {
-      height: clamp(380px, 58vh, 480px);
+      font-size: 0.86rem;
+      max-width: 40ch;
     }
 
-    .crane__hint {
+    .deck-hero__actions {
+      margin-top: 14px;
+      gap: 8px;
+    }
+
+    .deck-hero__actions :global(.btn) {
+      min-height: 42px;
+      padding-inline: 16px;
+      font-size: 0.86rem;
+    }
+
+    .deck-hero__stage {
+      position: relative;
+      inset: auto;
+      order: 3;
+      flex: 1 1 auto;
+      min-height: 300px;
+      margin: 4px 0 6px;
+    }
+
+    .deck-hero__word {
+      font-size: clamp(3.2rem, 17vw, 5.6rem);
+      bottom: -2px;
+    }
+
+    .deck-hero__foot {
+      position: relative;
+      inset: auto;
+      order: 4;
+      display: block;
+      width: 100%;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    .deck-hero__hint,
+    .deck-hero__pill {
       display: none;
     }
 
-    .crane-card__body {
+    .deck-hero__dock {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      max-width: none;
+      padding: 2px var(--gutter) 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .deck-hero__dock::-webkit-scrollbar {
       display: none;
+    }
+
+    .deck-hero__dock-btn {
+      flex: 0 0 auto;
+      min-height: 32px;
+      padding: 0 10px;
+      font-size: 0.56rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .crane__veil,
-    .crane-card {
+    .deck-hero__veil,
+    .crane-card,
+    .deck-hero__explore-icon {
       transition: none !important;
     }
   }

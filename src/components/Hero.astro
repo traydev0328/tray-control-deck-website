@@ -1,105 +1,57 @@
 ---
+/**
+ * 제품 미리보기 — 크레인 히어로 바로 아래.
+ * 히어로가 3D 입구를 맡고, 이 섹션은 실제 조작대 화면과 미니 조작대를 보여 준다.
+ */
 import Icon from './Icon.astro';
 import LiveBuild from './LiveBuild.astro';
 import { pathFor, pick, L, screen, screenAlt, type Lang } from '../lib/i18n';
-import { formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE, INSTALLER_COUNT } from '../../functions/_lib/release';
-import { availableRelease, productReleaseIn, releaseAssetCount } from '../lib/downloads';
-import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
   lang: Lang;
-  releases?: ReleaseInfo[] | null;
 }
 
-const { lang, releases = null } = Astro.props;
-
-// 배포 상태는 릴리스 데이터에서 만든다. GitHub 조회가 실패하면 확인된 v1.3.0 스냅샷을 쓴다.
-const product = productReleaseIn(releases);
-const available = availableRelease(releases);
-const productReady = product ? releaseAssetCount(product) : 0;
-
-// 최신 릴리스 설치 파일이 아직 없으면 "준비 중"과 함께 지금 받을 수 있는 버전을 밝힌다.
-const status = product && productReady > 0
-  ? productReady === INSTALLER_COUNT
-    ? L(
-        lang,
-        `v${PRODUCT_RELEASE.version} 배포됨 · 설치 파일 8종`,
-        `v${PRODUCT_RELEASE.version} released · eight installers`,
-        `v${PRODUCT_RELEASE.version} 公開中 · インストーラー 8 種`,
-        `v${PRODUCT_RELEASE.version} 已发布 · 8 种安装程序`,
-      )
-    : L(
-        lang,
-        `v${PRODUCT_RELEASE.version} 릴리스 · 설치 파일 ${productReady}/${INSTALLER_COUNT} 업로드됨`,
-        `v${PRODUCT_RELEASE.version} release · ${productReady}/${INSTALLER_COUNT} installers uploaded`,
-        `v${PRODUCT_RELEASE.version} リリース · インストーラー ${productReady}/${INSTALLER_COUNT} 個アップロード済み`,
-        `v${PRODUCT_RELEASE.version} 版本 · 已上传 ${productReady}/${INSTALLER_COUNT} 种安装程序`,
-      )
-  : L(
-      lang,
-      `v${PRODUCT_RELEASE.version} 준비 중 · 지금은 v${available?.version ?? PUBLISHED_RELEASE.version} 배포본`,
-      `v${PRODUCT_RELEASE.version} in preparation · v${available?.version ?? PUBLISHED_RELEASE.version} available now`,
-      `v${PRODUCT_RELEASE.version} 準備中 · 現在は v${available?.version ?? PUBLISHED_RELEASE.version} を配布中`,
-      `v${PRODUCT_RELEASE.version} 准备中 · 目前提供 v${available?.version ?? PUBLISHED_RELEASE.version}`,
-    );
+const { lang } = Astro.props;
 
 const copy = pick(lang, {
   ko: {
-    label: 'TRAY CONTROL DECK',
-    titleA: 'PC를,',
-    titleB: '태블릿 위에.',
-    lead: 'Windows PC의 모든 버튼과 센서를 Android 태블릿으로. 같은 네트워크에서만, 서버 없이.',
-    primary: '다운로드',
-    secondary: '문서 보기',
-    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4개 언어', 'MIT License', '설치 파일 8종'],
+    eyebrow: '02 / 조작대',
+    title: '설치하면, 이 조작대가 그대로.',
+    lead: 'Studio에서 5×3 타일을 짜고, 태블릿·폰에서 같은 배치로 누릅니다. 화면은 기기마다, 조작은 PC 하나로.',
+    secondary: '설치 파일 8종 보기',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4개 언어', 'MIT License'],
     caption: '개발 스튜디오 미리보기 — Chromium에서 모의 데이터로 렌더링한 화면이며 실기기 캡처가 아닙니다.',
     facts: '제품 정보',
-    availableNow: '지금 내려받기',
-    inPreparation: `v${PRODUCT_RELEASE.version} 설치 파일 준비 중`,
   },
   en: {
-    label: 'TRAY CONTROL DECK',
-    titleA: 'Your PC,',
-    titleB: 'on a tablet.',
-    lead: 'Every button and sensor of your Windows PC, on an Android tablet. Same network only. No server.',
-    primary: 'Download',
-    secondary: 'Read the docs',
-    meta: ['Windows 11 x64', 'Android 10+', 'Linux and macOS', '4 languages', 'MIT License', 'Eight installers'],
+    eyebrow: '02 / The deck',
+    title: 'Install it, and this is your deck.',
+    lead: 'Arrange 5×3 tiles in Studio, then press the same layout on a tablet or phone. The screen is per device; the controls are one PC.',
+    secondary: 'See the eight installers',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux and macOS', 'Four languages', 'MIT License'],
     caption: 'Development Studio preview — rendered in Chromium with mock data, not a real-device capture.',
     facts: 'Product facts',
-    availableNow: 'Available now',
-    inPreparation: `v${PRODUCT_RELEASE.version} installers in preparation`,
   },
   ja: {
-    label: 'TRAY CONTROL DECK',
-    titleA: 'PC を、',
-    titleB: 'タブレットの上に。',
-    lead: 'Windows PC のすべてのボタンとセンサーを Android タブレットへ。同じネットワーク内だけで、サーバーなし。',
-    primary: 'ダウンロード',
-    secondary: 'ドキュメントを見る',
-    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4 言語', 'MIT License', 'インストーラー 8 種'],
+    eyebrow: '02 / デッキ',
+    title: 'インストールすれば、このデッキがそのまま。',
+    lead: 'Studio で 5×3 のタイルを組み、タブレット・スマホで同じ配置を押します。画面は端末ごとに、操作は PC ひとつで。',
+    secondary: 'インストーラー 8 種を見る',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4 言語', 'MIT License'],
     caption: '開発スタジオのプレビュー — Chromium でモックデータを描画した画面で、実機のキャプチャではありません。',
     facts: '製品情報',
-    availableNow: '今すぐダウンロード',
-    inPreparation: `v${PRODUCT_RELEASE.version} のインストーラーを準備中`,
   },
   'zh-cn': {
-    label: 'TRAY CONTROL DECK',
-    titleA: '把你的 PC，',
-    titleB: '放到平板之上。',
-    lead: 'Windows PC 的所有按钮与传感器，全部搬到 Android 平板。只在同一网络内，不需要服务器。',
-    primary: '下载',
-    secondary: '查看文档',
-    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '4 种语言', 'MIT License', '8 种安装程序'],
+    eyebrow: '02 / 操作面板',
+    title: '安装之后，这块操作面板就是你的。',
+    lead: '在 Studio 里编排 5×3 磁贴，在平板、手机上按同样的布局操作。画面按设备，操作只在一台 PC。',
+    secondary: '查看 8 种安装程序',
+    meta: ['Windows 11 x64', 'Android 10+', 'Linux · macOS', '四种语言', 'MIT License'],
     caption: '开发工作室预览 —— 在 Chromium 中用模拟数据渲染的画面，并非真机截图。',
     facts: '产品信息',
-    availableNow: '立即下载',
-    inPreparation: `v${PRODUCT_RELEASE.version} 安装程序准备中`,
   },
 });
 
-// 화면 언어에 맞는 본체 스크린샷
 const heroShot = {
   full: screen(lang, 'studioHome', 'full'),
   small: screen(lang, 'studioHome', 'small'),
@@ -108,212 +60,149 @@ const heroShot = {
 };
 ---
 
-<section class="hero">
+<section class="hero hero--preview" aria-labelledby="preview-title">
   <div class="hero__halo" aria-hidden="true"></div>
-  <div class="hero__grid" aria-hidden="true"></div>
-  <div class="aurora" aria-hidden="true">
-    <span class="aurora__blob aurora__blob--a"></span>
-    <span class="aurora__blob aurora__blob--b"></span>
-    <span class="aurora__blob aurora__blob--c"></span>
+
+  <div class="container preview__head reveal">
+    <div>
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2 class="preview__title" id="preview-title" data-lb-target="title">{copy.title}</h2>
+    </div>
+    <p class="lead preview__lead">{copy.lead}</p>
   </div>
 
-  <div class="container hero__stage">
-    <div class="hero__intro">
-    <p class="eyebrow hero__eyebrow">{copy.label}</p>
-    <h1 class="display hero__title" data-lb-target="title">
-      <span>{copy.titleA}</span>
-      <span class="text-grad">{copy.titleB}</span>
-    </h1>
-
-    <p class="lead hero__lead">{copy.lead}</p>
-
-    <div class="btn-row hero__actions">
-      <a class="btn btn--primary" href={pathFor(lang, '/downloads')} data-lb-target="cta" data-spotlight data-magnetic>
-        <Icon name="download" class="btn__icon" />
-        {copy.primary}
-      </a>
-      <a class="btn btn--ghost" href={pathFor(lang, '/docs')}>{copy.secondary}</a>
+  <div class="container preview__body">
+    <div class="preview__frame-wrap" data-parallax="14">
+      <div class="frame-window preview__frame reveal" data-lb-target="frame" data-tilt data-glow-border>
+        <div class="frame-window__bar" aria-hidden="true">
+          <span class="frame-window__dot"></span>
+          <span class="frame-window__dot"></span>
+          <span class="frame-window__dot"></span>
+          <span class="frame-window__title">TRAY CONTROL DECK STUDIO</span>
+        </div>
+        <picture>
+          <source media="(max-width: 760px)" srcset={heroShot.mobile} />
+          <img
+            src={heroShot.full}
+            srcset={`${heroShot.small} 760w, ${heroShot.full} 1520w`}
+            sizes="(max-width: 760px) 100vw, 900px"
+            width="1520"
+            height="900"
+            alt={heroShot.alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
+      </div>
+      <p class="frame-caption preview__caption">{copy.caption}</p>
     </div>
 
-    <ul class="hero__meta" data-lb-target="meta" aria-label={copy.facts}>
-      {copy.meta.map((item) => <li>{item}</li>)}
-      <li class="hero__meta-status">{status}</li>
-    </ul>
-
-    {available && (
-      <p class="hero__release">
-        {copy.availableNow} <strong>v{available.version}</strong>
-        <span aria-hidden="true">·</span> {formatDate(available.publishedAt, lang)}
-        {product && productReady === 0 && (
-          <>
-            <span aria-hidden="true">·</span> {copy.inPreparation}
-          </>
-        )}
-      </p>
-    )}
-    </div>
-
-    {/* 커서들이 실제로 만지는 미니 조작대 — 오른쪽 여백을 채우고 히어로에 깊이를 준다. */}
-    <div class="hero__deck-wrap">
-      <span class="hero__deck-halo" aria-hidden="true"></span>
+    <aside class="preview__side">
       <div class="hero__deck" data-lb-target="deck" data-tilt="3.2" aria-hidden="true">
-      <div class="hero__deck-top">
-        <span class="hero__deck-live" data-deck-live></span>
-        <b>MAIN</b>
-        <i>PAGE 1 / 6</i>
+        <div class="hero__deck-top">
+          <span class="hero__deck-live" data-deck-live></span>
+          <b>MAIN</b>
+          <i>PAGE 1 / 6</i>
+        </div>
+        <div class="hero__deck-grid">
+          <span class="hero__tile" data-deck-tile><Icon name="timer" /><em>{L(lang, '타이머', 'Timer', 'タイマー', '计时器')}</em></span>
+          <span class="hero__tile" data-deck-tile><Icon name="note" /><em>{L(lang, '메모', 'Memo', 'メモ', '便签')}</em></span>
+          <span class="hero__tile" data-deck-tile><Icon name="wxcloud" /><em>{L(lang, '날씨', 'Weather', '天気', '天气')}</em></span>
+          <span class="hero__tile" data-deck-tile><Icon name="calendar" /><em>{L(lang, '달력', 'Calendar', 'カレンダー', '日历')}</em></span>
+          <span class="hero__tile" data-deck-tile><Icon name="record" /><em>OBS</em></span>
+          <span class="hero__tile" data-deck-tile><Icon name="music" /><em>{L(lang, '미디어', 'Media', 'メディア', '媒体')}</em></span>
+        </div>
+        <div class="hero__deck-foot">
+          <span class="hero__deck-swatch" data-deck-swatch></span>
+          <span data-deck-theme>NEON HORIZON</span>
+          <i>60 FPS</i>
+        </div>
       </div>
-      <div class="hero__deck-grid">
-        <span class="hero__tile" data-deck-tile><Icon name="timer" /><em>{L(lang, '타이머', 'Timer', 'タイマー', '计时器')}</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="note" /><em>{L(lang, '메모', 'Memo', 'メモ', '便签')}</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="wxcloud" /><em>{L(lang, '날씨', 'Weather', '天気', '天气')}</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="calendar" /><em>{L(lang, '달력', 'Calendar', 'カレンダー', '日历')}</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="record" /><em>OBS</em></span>
-        <span class="hero__tile" data-deck-tile><Icon name="music" /><em>{L(lang, '미디어', 'Media', 'メディア', '媒体')}</em></span>
-      </div>
-      <div class="hero__deck-foot">
-        <span class="hero__deck-swatch" data-deck-swatch></span>
-        <span data-deck-theme>NEON HORIZON</span>
-        <i>60 FPS</i>
-      </div>
-      </div>
-    </div>
+
+      <ul class="preview__meta" data-lb-target="meta" aria-label={copy.facts}>
+        {copy.meta.map((item) => <li>{item}</li>)}
+      </ul>
+
+      <a class="preview__link" href={pathFor(lang, '/downloads')} data-lb-target="cta">
+        {copy.secondary}
+        <Icon name="arrowRight" />
+      </a>
+    </aside>
   </div>
 
-  <div class="container hero__media">
-    <div class="hero__parallax" data-parallax="18">
-      <div class="frame-window media-zoom reveal" data-lb-target="frame" data-tilt data-glow-border>
-      <div class="frame-window__bar" aria-hidden="true">
-        <span class="frame-window__dot"></span>
-        <span class="frame-window__dot"></span>
-        <span class="frame-window__dot"></span>
-        <span class="frame-window__title">TRAY CONTROL DECK STUDIO</span>
-      </div>
-      <picture>
-        <source media="(max-width: 760px)" srcset={heroShot.mobile} />
-        <img
-          src={heroShot.full}
-          srcset={`${heroShot.small} 760w, ${heroShot.full} 1520w`}
-          sizes="(max-width: 760px) 100vw, 1240px"
-          width="1520"
-          height="900"
-          alt={heroShot.alt}
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-        />
-      </picture>
-      </div>
-    </div>
-    <p class="frame-caption">{copy.caption}</p>
-  </div>
-
-  <LiveBuild lang={lang} />
+  <LiveBuild lang={lang === 'ko' ? 'ko' : 'en'} />
 </section>
 
 <style>
   .hero {
     position: relative;
     isolation: isolate;
-    padding-block: clamp(70px, 9.5vw, 138px) 0;
+    padding-block: clamp(64px, 8vw, 112px) clamp(40px, 5vw, 72px);
     overflow: clip;
+    border-top: 1px solid var(--line-soft);
   }
 
-  /* 깊이감 — 상단에서 내려오는 은은한 헤일로 + 아주 옅은 그리드. */
   .hero__halo {
     position: absolute;
-    inset: -14% -10% auto;
+    inset: -20% -10% auto;
     z-index: -2;
-    height: 82%;
+    height: 70%;
     pointer-events: none;
     background:
-      radial-gradient(42% 46% at 50% -6%, rgba(143, 176, 255, 0.1), transparent 72%),
-      radial-gradient(30% 34% at 84% 4%, rgba(183, 157, 255, 0.08), transparent 74%),
-      radial-gradient(26% 30% at 10% 12%, rgba(103, 232, 249, 0.06), transparent 72%);
+      radial-gradient(40% 44% at 50% -8%, rgba(143, 176, 255, 0.08), transparent 72%),
+      radial-gradient(28% 32% at 84% 4%, rgba(183, 157, 255, 0.06), transparent 74%);
   }
 
-  .hero__grid {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-    background-size: 92px 92px;
-    -webkit-mask-image: radial-gradient(64% 58% at 50% 26%, #000 0%, transparent 74%);
-    mask-image: radial-gradient(64% 58% at 50% 26%, #000 0%, transparent 74%);
-    opacity: 0.6;
-  }
-
-  html[data-theme='light'] .hero__halo {
-    opacity: 0.55;
-  }
-
-  html[data-theme='light'] .hero__grid {
-    background-image:
-      linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
-  }
-
-  /* 기본 오로라는 한 단계 낮춰 검정의 깊이를 지키고, 새 헤일로가 빛을 맡는다. */
-  .hero :global(.aurora__blob) {
-    opacity: 0.58;
-  }
-
-  /* 라이브 빌드가 색을 끌어다 놓으면 글로우가 그 색으로 바뀐다. */
-  .hero.is-lb-tinted .aurora__blob--b {
-    background: color-mix(in srgb, var(--lb-tint, #b79dff) 22%, transparent);
-    transition: background 520ms linear;
-  }
-
-  .hero.is-lb-tinted .aurora__blob--c {
-    background: color-mix(in srgb, var(--lb-tint, #67e8f9) 12%, transparent);
-    transition: background 520ms linear;
-  }
-
-  /* ── 히어로 우측 미니 조작대 ── */
-  .hero__stage {
+  .preview__head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(264px, 330px);
-    gap: clamp(32px, 4.6vw, 68px);
-    align-items: center;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 16px clamp(28px, 5vw, 64px);
+    align-items: end;
+    margin-bottom: clamp(28px, 3.6vw, 48px);
   }
 
-  .hero__intro {
+  .preview__title {
+    font-size: clamp(1.7rem, 1.2rem + 1.9vw, 2.7rem);
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .preview__lead {
+    margin-top: 0;
+    padding-bottom: 3px;
+    font-size: var(--fs-sm);
+  }
+
+  .preview__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+    gap: clamp(24px, 3.4vw, 48px);
+    align-items: start;
+  }
+
+  .preview__frame-wrap {
     min-width: 0;
-  }
-
-  .hero__deck-wrap {
-    position: relative;
-    min-width: 0;
-  }
-
-  .hero__deck-halo {
-    position: absolute;
-    inset: -22%;
-    z-index: -1;
-    border-radius: 50%;
-    background: conic-gradient(
-      from 0deg,
-      rgba(143, 176, 255, 0.24),
-      rgba(183, 157, 255, 0.08) 26%,
-      transparent 52%,
-      rgba(103, 232, 249, 0.18) 76%,
-      rgba(143, 176, 255, 0.24)
-    );
-    filter: blur(30px);
-    opacity: 0.5;
-    pointer-events: none;
-    animation: deck-orbit 28s linear infinite;
     will-change: transform;
   }
 
-  @keyframes deck-orbit {
-    to {
-      transform: rotate(360deg);
-    }
+  .preview__frame {
+    width: 100%;
   }
 
+  .preview__caption {
+    max-width: 70ch;
+    margin-top: 12px;
+  }
+
+  .preview__side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 6px;
+  }
+
+  /* ── 미니 조작대 ── */
   .hero__deck {
     position: relative;
     padding: 14px;
@@ -327,7 +216,7 @@ const heroShot = {
       inset 0 1px 0 rgba(255, 255, 255, 0.06);
     backdrop-filter: blur(10px);
     --deck-accent: #67e8f9;
-    /* 미니 조작대는 항상 어두운 패널 — 라이트 페이지에서도 글자 토큰을 다크로 고정한다. */
+    /* 항상 어두운 패널 — 라이트 페이지에서도 글자 토큰을 다크로 고정한다. */
     --text: #f4f5f7;
     --text-2: #a3a6ae;
     --text-3: #82868f;
@@ -443,155 +332,111 @@ const heroShot = {
     box-shadow: 0 0 10px color-mix(in srgb, var(--deck-accent) 62%, transparent);
   }
 
-  @media (max-width: 1080px) {
-    .hero__stage {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .hero__deck-wrap {
-      display: none;
-    }
+  .preview__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 0;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
   }
 
-  /* 커서가 버튼을 누를 때의 눌림 — 실제 클릭은 아니므로 시각 효과만. */
+  .preview__meta li {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .preview__meta li + li::before {
+    content: '';
+    width: 3px;
+    height: 3px;
+    margin: 0 8px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+
+  .preview__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-size: 0.82rem;
+    transition:
+      border-color 200ms var(--ease),
+      color 200ms var(--ease),
+      background 200ms var(--ease);
+  }
+
+  .preview__link:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .preview__link :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
   .hero :global(.lb-press) {
     transform: translateY(1px) scale(0.984);
     filter: brightness(0.94);
     transition: transform 140ms var(--ease), filter 140ms var(--ease);
   }
 
-  .hero__eyebrow {
-    margin-bottom: 26px;
-    /* 오로라 글로우 위에서도 12px 라벨이 4.5:1 을 넘도록 한 단계 밝게 */
-    color: var(--text-2);
-  }
-
-  /* 제목(LCP)은 즉시 그리고, 주변 요소만 짧게 감속 등장한다. */
-  @media (prefers-reduced-motion: no-preference) {
-    .hero__eyebrow,
-    .hero__lead,
-    .hero__actions,
-    .hero__meta,
-    .hero__release {
-      animation: hero-in 640ms var(--ease) both;
+  @media (max-width: 1080px) {
+    .preview__body {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .hero__eyebrow {
-      animation-delay: 40ms;
+    .preview__side {
+      display: grid;
+      grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+      align-items: start;
+      gap: 18px 28px;
     }
 
-    .hero__lead {
-      animation-delay: 90ms;
+    .preview__meta {
+      grid-column: 2;
     }
 
-    .hero__actions {
-      animation-delay: 150ms;
-    }
-
-    .hero__meta {
-      animation-delay: 210ms;
-    }
-
-    .hero__release {
-      animation-delay: 250ms;
+    .preview__link {
+      grid-column: 2;
     }
   }
 
-  @keyframes hero-in {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 12px, 0);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .hero__title {
-    max-width: 15ch;
-  }
-
-  .hero__title span {
-    display: block;
-  }
-
-  .hero__lead {
-    max-width: 44ch;
-    margin-top: clamp(28px, 3.4vw, 44px);
-  }
-
-  .hero__actions {
-    margin-top: clamp(30px, 3.6vw, 46px);
-  }
-
-  .hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 0;
-    margin-top: 30px;
-    color: var(--text-3);
-    font-size: 0.78rem;
-    letter-spacing: 0.01em;
-  }
-
-  .hero__meta li {
-    display: inline-flex;
-    align-items: center;
-    white-space: nowrap;
-  }
-
-  .hero__meta li + li::before {
-    content: '';
-    width: 3px;
-    height: 3px;
-    margin: 0 12px;
-    border-radius: 50%;
-    background: var(--line-strong);
-  }
-
-  .hero__meta-status {
-    color: var(--text-2);
-  }
-
-  .hero__release {
-    margin-top: 10px;
-    color: var(--text-3);
-    font-size: 0.78rem;
-  }
-
-  .hero__release strong {
-    color: var(--text-2);
-    font-weight: 600;
-  }
-
-  .hero__media {
-    margin-top: clamp(56px, 7vw, 104px);
-  }
-
-  .hero__parallax {
-    will-change: transform;
-  }
-
-  .hero__media .frame-window {
-    max-width: 1160px;
-    margin-inline: auto;
-  }
-
-  @media (max-width: 560px) {
-    /* 줄바꿈될 때 구분 점이 줄 첫머리에 남지 않도록 간격으로만 나눈다. */
-    .hero__meta {
-      gap: 4px 14px;
+  @media (max-width: 860px) {
+    .preview__head {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
     }
 
-    .hero__meta li + li::before {
-      display: none;
+    .preview__lead {
+      margin-top: 10px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .preview__side {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .hero__meta-status {
-      flex-basis: 100%;
-      margin-top: 4px;
+    .preview__meta,
+    .preview__link {
+      grid-column: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__deck-live {
+      animation: none;
     }
   }
 </style>

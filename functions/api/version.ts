@@ -97,7 +97,8 @@ interface GhRelease {
 
 interface AssetFact {
   name: string;
-  size: number;
+  /** 아직 업로드되지 않은 자산은 크기를 모른다(null) — 응답에서도 그대로 null 로 나간다. */
+  size: number | null;
   url: string;
   sha256: string | null;
 }
@@ -332,7 +333,7 @@ function targetPayload(
     fileName: expectedAssetName(platform, edition.id),
     assetName: asset?.name ?? null,
     size: asset?.size ?? null,
-    sizeLabel: asset ? sizeLabel(asset.size) : null,
+    sizeLabel: asset && asset.size != null ? sizeLabel(asset.size) : null,
     sha256: asset?.sha256 ?? null,
     downloadUrl: asset?.url ?? (product ? product.url : RELEASES_URL),
     releaseUrl: owner?.url ?? PRODUCT_RELEASE.releaseUrl,
@@ -365,7 +366,7 @@ function hostPayload(host: HostId, product: ReleaseFact | null, published: Relea
     fileName: expectedHostAssetName(host),
     assetName: asset?.name ?? null,
     size: asset?.size ?? null,
-    sizeLabel: asset ? sizeLabel(asset.size) : null,
+    sizeLabel: asset && asset.size != null ? sizeLabel(asset.size) : null,
     sha256: asset?.sha256 ?? null,
     downloadUrl: asset?.url ?? (product ? product.url : RELEASES_URL),
     releaseUrl: owner?.url ?? PRODUCT_RELEASE.releaseUrl,
@@ -405,7 +406,7 @@ async function body(request: Request): Promise<string> {
   const checksum = checksumAssets[0] ?? null;
 
   // 버전 아카이브(최신순)와 v1.6.1 OTA 번들 상태 — 릴리스에 자산이 생기면 코드 수정 없이 채워진다.
-  const archive = buildArchive(releases);
+  const archive = buildArchive(releases as any);
   const stable = latestStable(archive);
   const ota = otaInfo(archive);
 

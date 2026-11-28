@@ -65,12 +65,17 @@ if (root) {
     }
   }
 
+  // '3D 둘러보기' 는 상자를 하나씩 열어 보여 준다: 다운로드 → 문서 → 테마 → …
+  const tour = [6, 0, 1, 2, 3, 4, 5];
+  let tourStep = 0;
+
   menu.forEach((button) => {
     button.addEventListener('click', async () => {
-      const index = Number(button.dataset.craneOpen ?? '-1');
+      const explore = button.hasAttribute('data-crane-explore');
+      const fixedIndex = Number(button.dataset.craneOpen ?? '-1');
       await mount();
       if (!app) return;
-      if (app.isOpen()) app.close();
+      const index = explore ? tour[tourStep++ % tour.length] : fixedIndex;
       app.openIndex(index);
     });
   });

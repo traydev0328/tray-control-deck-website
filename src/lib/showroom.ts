@@ -56,6 +56,7 @@ interface UiStrings {
   leads: Record<ShowroomKind, string>;
   listHeading: Record<ShowroomKind, string>;
   listNote: string;
+  count: string;
 }
 
 const UI: Record<Lang, UiStrings> = {
@@ -73,7 +74,7 @@ const UI: Record<Lang, UiStrings> = {
     sheet: { close: '닫기', details: '상세', version: '버전', size: '크기', file: '파일', sha: 'SHA-256', link: '열기', sums: 'SHA256SUMS.txt 로 한 번에 검증' },
     table: { name: '이름', meta: '설명', get: '열기' },
     titles: {
-      download: '빌드 9종을, 복도에.',
+      download: '빌드 {n}종을, 복도에.',
       docs: '문서의 장들을, 복도에.',
       themes: '테마를, 복도에.',
       changelog: '릴리스 기록을, 복도에.',
@@ -94,6 +95,7 @@ const UI: Record<Lang, UiStrings> = {
       source: '모듈 목록',
     },
     listNote: '목록은 3D 없이도 모든 항목으로 바로 갈 수 있는 길입니다.',
+    count: '빌드 {n}종',
   },
   en: {
     eyebrow: '3D showroom',
@@ -109,7 +111,7 @@ const UI: Record<Lang, UiStrings> = {
     sheet: { close: 'Close', details: 'Details', version: 'Version', size: 'Size', file: 'File', sha: 'SHA-256', link: 'Open', sums: 'Verify all at once with SHA256SUMS.txt' },
     table: { name: 'Name', meta: 'About', get: 'Open' },
     titles: {
-      download: 'Nine builds, down a corridor.',
+      download: '{n} builds, down a corridor.',
       docs: 'The chapters, down a corridor.',
       themes: 'Themes, down a corridor.',
       changelog: 'Release history, down a corridor.',
@@ -130,6 +132,7 @@ const UI: Record<Lang, UiStrings> = {
       source: 'Module list',
     },
     listNote: 'The list reaches everything without 3D.',
+    count: '{n} builds',
   },
   ja: {
     eyebrow: '3D ショールーム',
@@ -145,7 +148,7 @@ const UI: Record<Lang, UiStrings> = {
     sheet: { close: '閉じる', details: '詳細', version: 'バージョン', size: 'サイズ', file: 'ファイル', sha: 'SHA-256', link: '開く', sums: 'SHA256SUMS.txt でまとめて検証' },
     table: { name: '名前', meta: '説明', get: '開く' },
     titles: {
-      download: '9 つのビルドを、回廊に。',
+      download: '{n} のビルドを、回廊に。',
       docs: 'ドキュメントの章を、回廊に。',
       themes: 'テーマを、回廊に。',
       changelog: 'リリース履歴を、回廊に。',
@@ -166,6 +169,7 @@ const UI: Record<Lang, UiStrings> = {
       source: 'モジュール一覧',
     },
     listNote: 'リストは 3D なしでもすべての項目へ直接行けます。',
+    count: '{n} ビルド',
   },
   'zh-cn': {
     eyebrow: '3D 展厅',
@@ -181,7 +185,7 @@ const UI: Record<Lang, UiStrings> = {
     sheet: { close: '关闭', details: '详情', version: '版本', size: '大小', file: '文件', sha: 'SHA-256', link: '打开', sums: '用 SHA256SUMS.txt 一次性校验' },
     table: { name: '名称', meta: '说明', get: '打开' },
     titles: {
-      download: '九个构建，沿着走廊。',
+      download: '{n} 个构建，沿着走廊。',
       docs: '文档的章节，沿着走廊。',
       themes: '主题，沿着走廊。',
       changelog: '发布记录，沿着走廊。',
@@ -202,6 +206,7 @@ const UI: Record<Lang, UiStrings> = {
       source: '模块列表',
     },
     listNote: '列表无需 3D 也能直达每一项。',
+    count: '{n} 个构建',
   },
 };
 
@@ -335,6 +340,10 @@ export function buildShowroomItems(kind: ShowroomKind, lang: Lang, releases: Rel
     accent: accent(index),
     chips: ['OPEN SOURCE', module.path.toUpperCase()],
   }));
+}
+
+export function showroomCount(lang: Lang, n: number) {
+  return UI[lang].count.replace('{n}', String(n));
 }
 
 export function showroomCopy(kind: ShowroomKind, lang: Lang) {

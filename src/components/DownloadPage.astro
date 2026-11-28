@@ -13,6 +13,7 @@ import {
   resolveTargets,
 } from '../lib/downloads';
 import { pick, tr, type Lang } from '../lib/i18n';
+import { downloadCopyJa, downloadCopyZh } from '../lib/content/download-copy';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -187,6 +188,7 @@ const archived = [
   { name: 'TRAY_Control_Deck.apk', sha: '5f57a56e95586d88e0b6cff2d03912ef9c3612fac2f263ddcf54ca1b1809b838' },
 ];
 
+const copyCtx = { latestLabel, productCount, totalCount, availableLabel };
 const copy = ko
   ? {
       title: '다운로드',
@@ -332,6 +334,10 @@ const copy = ko
         '이 기기용 설치 파일은 없습니다. Windows·태블릿·폰 설치 파일과 Linux·macOS 호스트 8종은 위에서, iPhone/iPad는 Safari에서 /deck/을 홈 화면에 추가하는 웹 덱 PWA로 씁니다.',
       osHostReady: '이 기기용 호스트 빌드가 릴리스에 있습니다',
     }
+  : lang === 'ja'
+  ? downloadCopyJa(copyCtx)
+  : lang === 'zh-cn'
+  ? downloadCopyZh(copyCtx)
   : {
       title: 'Download',
       eyebrow: 'Eight installers · four languages · Linux/macOS hosts',
@@ -781,7 +787,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
             <span>{copy.colNow}</span>
             <span>{copy.colNext}</span>
           </div>
-          {copy.platformRows.map((row) => (
+          {copy.platformRows.map((row: string[]) => (
             <div class="platforms__row">
               <span class="platforms__name">{row[0]}</span>
               <span class="platforms__now" data-state={/\bnone\b|없음/.test(row[1]) ? 'none' : 'ready'}>{row[1]}</span>
@@ -798,7 +804,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
           <p>{copy.installLead}</p>
         </div>
         <ol class="steps">
-          {copy.installSteps.map((step, index) => (
+          {copy.installSteps.map((step: { tag: string; title: string; body: string }, index: number) => (
             <li class="step">
               <span class="step__n" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
               <div class="step__body">
@@ -818,7 +824,7 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
           <p>{copy.updateLead}</p>
         </div>
         <ol class="update__steps">
-          {copy.updateSteps.map((step, index) => (
+          {copy.updateSteps.map((step: { tag: string; title: string; body: string }, index: number) => (
             <li class="update__step" data-update-step={resolved[index]?.target.updateMode ?? 'in_place'}>
               <p class="step__tag">{step.tag}</p>
               <h3>{step.title}</h3>
