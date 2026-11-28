@@ -1001,7 +1001,7 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
     if (!card) return;
     const layoutRect = cardLayout(group);
     if (!layoutRect) return;
-    const scale = Math.min(layoutRect.height / 190, layoutRect.width / 520);
+    const scale = Math.min(layoutRect.height / 218, layoutRect.width / 560);
     card.style.setProperty('--c', `${Math.max(0.5, scale)}px`);
     card.style.left = `${Math.max(4, layoutRect.left)}px`;
     card.style.top = `${Math.max(4, layoutRect.top)}px`;
@@ -1053,8 +1053,8 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
       rail.position.y = RAIL_Y;
       railAssembly.scale.x = layoutName === 'compact' ? 0.5 : 1;
       applyLayout();
-      restSpreader(trolley.position.x);
     }
+    if (!busy && !openGroup) restSpreader(trolley.position.x);
 
     const tan = Math.tan((camera.fov * DEG) / 2);
     const span = layout.top - layout.bottom;
@@ -1362,6 +1362,7 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
       const t = clockMs * 0.00022;
       const x = Math.sin(t) * (layoutName === 'compact' ? 0.55 : 1.25);
       trolley.position.x = x;
+      trolley.position.y = RAIL_Y - 0.14;
       const restY = RAIL_Y - 0.14 - layout.restCable;
       spreader.position.set(x, restY + Math.sin(t * 1.7) * 0.015, -0.5);
       spreader.rotation.z = Math.sin(t * 1.3) * 0.018;
