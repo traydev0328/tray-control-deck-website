@@ -521,6 +521,22 @@ const copy = {
     font-size: max(14px, calc(var(--c, 1px) * 26));
   }
 
+  /* 카드가 아주 작을 때(폰에서 상자를 들어올린 경우) — 제목과 CTA 만 남긴다. */
+  .crane-card.is-tiny .crane-card__chips,
+  .crane-card.is-tiny .crane-card__eyebrow {
+    display: none;
+  }
+
+  .crane-card.is-tiny .crane-card__title {
+    font-size: max(13px, calc(var(--c, 1px) * 24));
+  }
+
+  .crane-card.is-tiny .crane-card__link {
+    min-height: 24px;
+    padding: 0 calc(var(--c, 1px) * 10);
+    font-size: max(9px, calc(var(--c, 1px) * 11));
+  }
+
   /* ── 키보드 메뉴 ── */
   .crane__menu {
     display: flex;

@@ -211,6 +211,10 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
 
   const groups = [];
   const pickables = [];
+  // 좁은 화면에서는 이 그룹을 통째로 줄여 상자들이 화면 밖으로 나가지 않게 한다.
+  const pile = new THREE.Group();
+  scene.add(pile);
+  let pileScale = 1;
 
   function makeContainer(item, index) {
     const size = SIZES[item.size] ?? SIZES.std;
@@ -288,7 +292,7 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
       bodyMesh: body,
       home: { p: group.position.clone(), r: group.rotation.clone() },
     };
-    scene.add(group);
+    pile.add(group);
     groups.push(group);
     pickables.push(body);
     doors.forEach((door) => pickables.push(...door.pivot.children));
@@ -416,12 +420,13 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
     const layout = cardLayout(group);
     if (!layout) return;
     const scale = Math.min(layout.height / 240, layout.width / 520);
-    card.style.setProperty('--c', `${Math.max(0.5, scale)}px`);
+    card.style.setProperty('--c', `${Math.max(0.46, scale)}px`);
     card.style.left = `${Math.max(6, layout.left)}px`;
     card.style.top = `${Math.max(6, layout.top)}px`;
     card.style.width = `${Math.max(120, layout.width)}px`;
     card.style.height = `${Math.max(90, layout.height)}px`;
-    card.classList.toggle('is-tight', layout.height < 130);
+    card.classList.toggle('is-tight', layout.height < 150);
+    card.classList.toggle('is-tiny', layout.height < 115 || layout.width < 190);
     card.classList.add('is-on');
     host.dataset.cardRect = `${Math.round(layout.width)}x${Math.round(layout.height)}`;
   }
@@ -452,12 +457,13 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
     const u = group.userData;
     const size = u.size;
     const rect = renderer.domElement.getBoundingClientRect();
-    const fitW = Math.min(3.5, (rect.width / rect.height) * 2.2);
+    const narrow = rect.width / rect.height < 1.05;
+    const fitW = Math.min(narrow ? 2.9 : 3.5, (rect.width / rect.height) * (narrow ? 2.9 : 2.2));
     const fitH = 1.95;
-    const scale = Math.min(fitW / size.L, fitH / size.H);
+    const scale = Math.min(fitW / size.L, fitH / size.H) / pileScale;
     return {
       x: 0,
-      y: RAIL_Y - 1.15 - (size.H * scale) / 2 - 0.18,
+      y: RAIL_Y - 1.15 - (size.H * scale * pileScale) / 2 - 0.18,
       z: 0.55,
       scale,
     };
@@ -665,11 +671,17 @@ export function createDepotScene({ host, stage, items, reduce, card, onFocus, on
     const height = stage.clientHeight || 1;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    const halfWidth = 4.6;
-    const distance = halfWidth / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
-    camera.position.set(0, 2.35, Math.max(8.6, distance));
+    const aspect = width / height;
+    // 데스크톱은 폭 9.2 유닛을 담고, 세로 화면(폰)은 상자더미를 0.58배로 줄여 5.2 유닛에 담는다.
+    const wide = aspect >= 1.05;
+    const halfWidth = wide ? 4.6 : 2.55;
+    const distance = halfWidth / (Math.tan((camera.fov * Math.PI) / 360) * aspect);
+    camera.position.set(0, wide ? 2.35 : 2.15, Math.max(8.6, distance));
     camera.lookAt(target);
     camera.updateProjectionMatrix();
+    pileScale = wide ? 1 : Math.min(1, halfWidth / 4.5);
+    pile.scale.setScalar(pileScale);
+    pile.position.y = wide ? 0 : 0.1;
     restSpreader(trolley.position.x);
     if (openGroup) placeCard(openGroup);
   }

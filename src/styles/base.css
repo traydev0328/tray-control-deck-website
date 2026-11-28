@@ -1319,6 +1319,33 @@ html[data-theme='light'] .theme-toggle__moon {
   transform: translate(-50%, 0);
 }
 
+/* ---------- 터치: 버튼을 눌러도 글자가 선택되지 않게 ---------- */
+button,
+[role='button'],
+.btn,
+.sim__btn,
+.sim__pad,
+.sim__sound,
+.sim__tile,
+.crane-card,
+.crane__menu-btn,
+.crane__stage,
+.gal__stage,
+.gal__arrow,
+.gal__mode,
+.gal__row,
+.gal__row-get,
+.gal__focus,
+.gal__focus-open,
+.tp__opt,
+.theme-toggle,
+.nav__menu {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
 /* ---------- 공용 유틸 ---------- */
 
 .stack {
