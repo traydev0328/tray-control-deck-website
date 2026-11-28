@@ -85,7 +85,7 @@ const copy = pick(lang, {
       <p class="lead">{copy.lead}</p>
 
       <div class="btn-row download__actions">
-        <a class="btn btn--primary" href={pathFor(lang, '/downloads')}>
+        <a class="btn btn--primary" href={pathFor(lang, '/downloads')} data-magnetic>
           <Icon name="download" class="btn__icon" />
           {copy.primary}
         </a>

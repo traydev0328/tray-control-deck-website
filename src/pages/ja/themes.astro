@@ -1,6 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ThemeStorePage from '../../components/ThemeStorePage.astro';
+import Showroom from '../../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../../lib/showroom';
+const showroomItems = buildShowroomItems('themes', 'ja', null);
+const showroomText = showroomCopy('themes', 'ja');
+
 ---
 
 <Base
@@ -9,4 +14,6 @@ import ThemeStorePage from '../../components/ThemeStorePage.astro';
   description="TRAY Control Deck の内蔵テーマ 36 種を実際の themefx エンジンでプレビューし、.traytheme でダウンロードしたり自分で作って投稿できるテーマストア。"
 >
   <ThemeStorePage lang="ja" />
+
+  <Showroom lang="ja" kind="themes" items={showroomItems} copy={showroomText} />
 </Base>

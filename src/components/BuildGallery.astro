@@ -1,0 +1,822 @@
+---
+/**
+ * 빌드 갤러리 — /downloads 의 3D 곡선 복도.
+ *
+ * · 실제 배포 파일 9종을 복도 벽에 건다(표시 값은 서버가 릴리스 사실로 채운다).
+ * · 3D 는 부가 기능이다: 목록 보기와 이 페이지의 기존 카드·해시 표·이력 표가 언제나 DOM 에 있다.
+ * · 3D 토글은 WebGL 이 있을 때만 의미가 있고, 없으면 목록으로 고정된다.
+ */
+import Icon from './Icon.astro';
+import { pick, type Lang } from '../lib/i18n';
+import type { GalleryItem } from '../lib/gallery';
+import { formatBytes } from '../lib/site';
+
+interface Props {
+  lang: Lang;
+  items: GalleryItem[];
+}
+
+const { lang, items } = Astro.props;
+
+const copy = pick(lang, {
+  ko: {
+    eyebrow: '빌드 갤러리',
+    title: '아홉 개의 상자를, 복도에.',
+    lead: '벽에 걸린 것은 실제 배포 파일입니다. 끌거나 스크롤해 걷고, 하나를 눌러 가까이 본 뒤 상세에서 바로 내려받으세요.',
+    modes: { three: '3D 갤러리', list: '목록' },
+    modesLabel: '보기 방식',
+    walkHint: '끌기·스크롤로 걷기 · 화살표로 이동',
+    focusHint: '다시 누르면 상세 · Esc 로 돌아가기',
+    open: '상세 보기',
+    prev: '이전 빌드',
+    next: '다음 빌드',
+    listHeading: '빌드 목록',
+    listNote: '목록은 3D 없이도 모든 파일로 바로 갈 수 있는 길입니다.',
+    fallback: '이 기기에서는 WebGL 을 쓸 수 없어 목록 보기로 표시합니다.',
+    sheet: {
+      close: '닫기',
+      edition: '에디션',
+      version: '버전',
+      file: '파일',
+      size: '크기',
+      sha: 'SHA-256',
+      download: '내려받기',
+      sums: 'SHA256SUMS.txt 로 한 번에 검증',
+    },
+    table: { name: '빌드', platform: '플랫폼', version: '버전', size: '크기', sha: 'SHA-256', get: '내려받기' },
+  },
+  en: {
+    eyebrow: 'Build gallery',
+    title: 'Nine boxes, down a corridor.',
+    lead: 'Everything hung on these walls is a real release file. Drag or scroll to walk, press one to look closer, then download it from the detail sheet.',
+    modes: { three: '3D gallery', list: 'List' },
+    modesLabel: 'View mode',
+    walkHint: 'Drag or scroll to walk · arrows to jump',
+    focusHint: 'Press again for details · Esc to step back',
+    open: 'Open details',
+    prev: 'Previous build',
+    next: 'Next build',
+    listHeading: 'Build list',
+    listNote: 'The list reaches every file without 3D.',
+    fallback: 'WebGL is unavailable on this device, so the list is shown.',
+    sheet: {
+      close: 'Close',
+      edition: 'Edition',
+      version: 'Version',
+      file: 'File',
+      size: 'Size',
+      sha: 'SHA-256',
+      download: 'Download',
+      sums: 'Verify all at once with SHA256SUMS.txt',
+    },
+    table: { name: 'Build', platform: 'Platform', version: 'Version', size: 'Size', sha: 'SHA-256', get: 'Download' },
+  },
+  ja: {
+    eyebrow: 'ビルドギャラリー',
+    title: '9 つの箱を、回廊に。',
+    lead: '壁に掛かっているのは実際の配布ファイルです。ドラッグかスクロールで歩き、ひとつを押して近づき、詳細からそのままダウンロードできます。',
+    modes: { three: '3D ギャラリー', list: 'リスト' },
+    modesLabel: '表示方法',
+    walkHint: 'ドラッグ・スクロールで歩く · 矢印で移動',
+    focusHint: 'もう一度押すと詳細 · Esc で戻る',
+    open: '詳細を見る',
+    prev: '前のビルド',
+    next: '次のビルド',
+    listHeading: 'ビルド一覧',
+    listNote: 'リストは 3D なしでもすべてのファイルへ直接行けます。',
+    fallback: 'この端末では WebGL を利用できないため、リスト表示にしています。',
+    sheet: {
+      close: '閉じる',
+      edition: 'エディション',
+      version: 'バージョン',
+      file: 'ファイル',
+      size: 'サイズ',
+      sha: 'SHA-256',
+      download: 'ダウンロード',
+      sums: 'SHA256SUMS.txt でまとめて検証',
+    },
+    table: { name: 'ビルド', platform: 'プラットフォーム', version: 'バージョン', size: 'サイズ', sha: 'SHA-256', get: 'ダウンロード' },
+  },
+  'zh-cn': {
+    eyebrow: '构建画廊',
+    title: '九个箱子，沿着走廊。',
+    lead: '挂在墙上的都是真实的发布文件。拖动或滚动来行走，点一下靠近查看，再从详情中直接下载。',
+    modes: { three: '3D 画廊', list: '列表' },
+    modesLabel: '显示方式',
+    walkHint: '拖动或滚动行走 · 方向键移动',
+    focusHint: '再次点击查看详情 · Esc 返回',
+    open: '查看详情',
+    prev: '上一个构建',
+    next: '下一个构建',
+    listHeading: '构建列表',
+    listNote: '列表无需 3D 也能直达每个文件。',
+    fallback: '此设备无法使用 WebGL，因此显示列表。',
+    sheet: {
+      close: '关闭',
+      edition: '版本类型',
+      version: '版本',
+      file: '文件',
+      size: '大小',
+      sha: 'SHA-256',
+      download: '下载',
+      sums: '用 SHA256SUMS.txt 一次性校验',
+    },
+    table: { name: '构建', platform: '平台', version: '版本', size: '大小', sha: 'SHA-256', get: '下载' },
+  },
+});
+
+const strings = {
+  walkHint: copy.walkHint,
+  focusHint: copy.focusHint,
+  open: copy.open,
+  back: copy.focusHint,
+  walking: copy.walkHint,
+  listNote: copy.listNote,
+};
+
+const data = items.map((item) => ({
+  id: item.id,
+  short: item.short,
+  name: item.name,
+  meta: item.meta,
+  platform: item.platform,
+  editionLabel: item.editionLabel,
+  pair: item.pair,
+  version: item.version,
+  fileName: item.fileName,
+  size: item.size,
+  sha256: item.sha256,
+  url: item.url,
+  image: item.image,
+  note: item.note,
+}));
+---
+
+<section class="gal" id="gallery" aria-labelledby="gal-title" data-gallery data-gallery-items={JSON.stringify(data)} data-gallery-copy={JSON.stringify(strings)}>
+  <div class="container">
+    <div class="gal__head reveal">
+      <div>
+        <p class="eyebrow">{copy.eyebrow}</p>
+        <h2 id="gal-title">{copy.title}</h2>
+      </div>
+      <p class="lead gal__lead">{copy.lead}</p>
+    </div>
+
+    <div class="gal__stage" data-gallery-stage role="group" aria-label={copy.eyebrow}>
+      <div class="gal__host" data-gallery-host aria-hidden="true"></div>
+      <div class="gal__veil" data-gallery-veil aria-hidden="true"></div>
+      <div class="gal__scrim" aria-hidden="true"></div>
+
+      <div class="gal__caption">
+        <p class="gal__kicker">TRAY CONTROL DECK · {items.length} BUILDS</p>
+        <p class="gal__word">BUILD GALLERY</p>
+        <p class="gal__hint" data-gallery-hint>{copy.walkHint}</p>
+      </div>
+
+      <div class="gal__modes" role="group" aria-label={copy.modesLabel}>
+        <button type="button" class="gal__mode" data-gallery-mode="3d" aria-pressed="true">{copy.modes.three}</button>
+        <button type="button" class="gal__mode" data-gallery-mode="list" aria-pressed="false">{copy.modes.list}</button>
+      </div>
+
+      <div class="gal__arrows">
+        <button type="button" class="gal__arrow" data-gallery-prev aria-label={copy.prev}>
+          <Icon name="arrowLeft" />
+        </button>
+        <button type="button" class="gal__arrow" data-gallery-next aria-label={copy.next}>
+          <Icon name="arrowRight" />
+        </button>
+      </div>
+
+      <div class="gal__focus" data-gallery-focus hidden>
+        <b data-gallery-focus-name></b>
+        <span data-gallery-focus-meta></span>
+        <button type="button" class="gal__focus-open" data-gallery-open>{copy.open}</button>
+      </div>
+
+      <p class="gal__fallback" data-gallery-fallback hidden>{copy.fallback}</p>
+    </div>
+
+    <div class="gal__list" data-gallery-list hidden>
+      <h3 class="gal__list-title">{copy.listHeading}</h3>
+      <div class="gal__rows">
+        {items.map((item) => (
+          <a class="gal__row" href={item.url ?? '#'} rel="noopener">
+            <img class="gal__row-img" src={item.image} alt="" width="128" height="76" loading="lazy" decoding="async" />
+            <span class="gal__row-main">
+              <b>{item.short}</b>
+              <span>
+                {item.platform}
+                {item.editionLabel && <> · {item.editionLabel}</>}
+                <span aria-hidden="true"> · </span>v{item.version}
+                <span aria-hidden="true"> · </span>
+                {formatBytes(item.size ?? 0)}
+              </span>
+            </span>
+            <code class="gal__row-sha">{item.sha256 ? `${item.sha256.slice(0, 12)}…` : '—'}</code>
+            <span class="gal__row-get">
+              {copy.table.get}
+              <Icon name="download" />
+            </span>
+          </a>
+        ))}
+      </div>
+      <p class="gal__list-note">{copy.listNote}</p>
+    </div>
+  </div>
+
+  <dialog class="gal-sheet" data-gallery-sheet aria-labelledby="gal-sheet-title">
+    <div class="gal-sheet__body">
+      <button type="button" class="gal-sheet__close" data-sheet-close aria-label={copy.sheet.close}>×</button>
+      <div class="gal-sheet__head">
+        <img data-sheet-image alt="" width="240" height="140" />
+        <div>
+          <p class="eyebrow gal-sheet__platform" data-sheet-platform></p>
+          <h3 class="gal-sheet__title" id="gal-sheet-title" data-sheet-name></h3>
+          <p class="gal-sheet__note" data-sheet-note></p>
+        </div>
+      </div>
+      <div class="gal-sheet__chips" data-sheet-editions hidden></div>
+      <dl class="gal-sheet__facts">
+        <div>
+          <dt>{copy.sheet.version}</dt>
+          <dd data-sheet-version></dd>
+        </div>
+        <div>
+          <dt>{copy.sheet.size}</dt>
+          <dd data-sheet-size></dd>
+        </div>
+        <div class="gal-sheet__file">
+          <dt>{copy.sheet.file}</dt>
+          <dd><code data-sheet-file></code></dd>
+        </div>
+        <div class="gal-sheet__file">
+          <dt>{copy.sheet.sha}</dt>
+          <dd><code data-sheet-sha></code></dd>
+        </div>
+      </dl>
+      <a class="btn btn--primary gal-sheet__dl" data-sheet-download href="#" rel="noopener" target="_blank">
+        <Icon name="download" class="btn__icon" />
+        {copy.sheet.download}
+      </a>
+      <p class="gal-sheet__sums">{copy.sheet.sums}</p>
+    </div>
+  </dialog>
+</section>
+
+<style>
+  .gal {
+    padding-block: clamp(64px, 8vw, 112px);
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .gal__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 20px clamp(28px, 5vw, 72px);
+    align-items: end;
+    margin-bottom: clamp(26px, 3.4vw, 44px);
+  }
+
+  .gal__head h2 {
+    font-size: clamp(1.9rem, 1.3rem + 2.1vw, 3.2rem);
+    letter-spacing: -0.04em;
+  }
+
+  .gal__lead {
+    margin-top: 0;
+    padding-bottom: 4px;
+    font-size: var(--fs-sm);
+  }
+
+  /* ── 무대 ── */
+  .gal__stage {
+    position: relative;
+    height: clamp(380px, 62vh, 640px);
+    border-radius: clamp(18px, 2vw, 26px);
+    border: 1px solid var(--line);
+    background: #050607;
+    overflow: hidden;
+    isolation: isolate;
+    touch-action: pan-y;
+    box-shadow:
+      0 60px 120px -70px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .gal__host {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .gal__veil {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #050607;
+    opacity: 1;
+    pointer-events: none;
+    transition: opacity 900ms var(--ease);
+  }
+
+  .gal__veil.is-clear {
+    opacity: 0;
+  }
+
+  .gal__scrim {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    height: 46%;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(5, 6, 7, 0) 0%, rgba(5, 6, 7, 0.62) 58%, rgba(5, 6, 7, 0.88) 100%);
+  }
+
+  /* ── 캡션 ── */
+  .gal__caption {
+    position: absolute;
+    left: clamp(16px, 2.4vw, 30px);
+    bottom: clamp(14px, 2vw, 26px);
+    z-index: 2;
+    pointer-events: none;
+    max-width: min(100% - 32px, 520px);
+  }
+
+  .gal__kicker {
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .gal__word {
+    margin-top: 8px;
+    color: var(--text);
+    font-size: clamp(1.7rem, 1.1rem + 2.4vw, 3.1rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .gal__hint {
+    margin-top: 10px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── 컨트롤 ── */
+  .gal__modes {
+    position: absolute;
+    top: clamp(12px, 1.6vw, 20px);
+    right: clamp(12px, 1.6vw, 20px);
+    z-index: 4;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--r-pill);
+    background: rgba(5, 6, 7, 0.7);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .gal__mode {
+    min-height: 30px;
+    padding: 0 13px;
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition:
+      background 200ms var(--ease),
+      color 200ms var(--ease);
+  }
+
+  .gal__mode:hover {
+    color: var(--text);
+  }
+
+  .gal__mode[aria-pressed='true'] {
+    background: var(--text);
+    color: var(--text-invert);
+  }
+
+  .gal__mode[aria-disabled='true'] {
+    opacity: 0.4;
+  }
+
+  .gal__arrows {
+    position: absolute;
+    left: clamp(12px, 1.6vw, 20px);
+    top: clamp(12px, 1.6vw, 20px);
+    z-index: 4;
+    display: flex;
+    gap: 8px;
+  }
+
+  .gal__arrow {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    background: rgba(5, 6, 7, 0.66);
+    color: var(--text);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition:
+      background 220ms var(--ease),
+      border-color 220ms var(--ease),
+      transform 160ms var(--ease);
+  }
+
+  .gal__arrow:hover {
+    border-color: var(--line-strong);
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .gal__arrow:active {
+    transform: scale(0.94);
+  }
+
+  .gal__arrow :global(svg) {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* ── 포커스 카드 (키보드·스크린리더용 미러) ── */
+  .gal__focus {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(14px, 2vw, 24px);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(92%, 520px);
+    padding: 10px 12px 10px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    background: rgba(8, 10, 14, 0.86);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transform: translateX(-50%);
+  }
+
+  .gal__focus b {
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .gal__focus span {
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gal__focus-open {
+    flex: none;
+    min-height: 32px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    background: var(--text);
+    color: var(--text-invert);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .gal__fallback {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 4;
+    max-width: min(90%, 420px);
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(8, 10, 14, 0.9);
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    text-align: center;
+    transform: translate(-50%, -50%);
+  }
+
+  /* ── 목록 ── */
+  .gal__list {
+    margin-top: 22px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+  }
+
+  .gal__list-title {
+    margin-bottom: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .gal__rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .gal__row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 4px;
+    border-top: 1px solid var(--line-soft);
+    transition: background 180ms var(--ease);
+  }
+
+  .gal__row:hover {
+    background: var(--surface-2);
+  }
+
+  .gal__row-img {
+    width: 96px;
+    height: 57px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    object-fit: cover;
+  }
+
+  .gal__row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .gal__row-main b {
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .gal__row-main span {
+    color: var(--text-3);
+    font-size: 0.72rem;
+  }
+
+  .gal__row-sha {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+  }
+
+  .gal__row-get {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .gal__row-get :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .gal__list-note {
+    margin-top: 12px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+
+  /* ── 상세 시트 ── */
+  .gal-sheet {
+    width: min(94vw, 560px);
+    max-height: 86vh;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    background: var(--bg-elev);
+    color: var(--text);
+    box-shadow: 0 60px 140px -60px rgba(0, 0, 0, 0.95);
+    overflow: auto;
+  }
+
+  .gal-sheet::backdrop {
+    background: rgba(3, 4, 6, 0.72);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .gal-sheet__body {
+    position: relative;
+    padding: clamp(20px, 3vw, 30px);
+  }
+
+  .gal-sheet__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--text-2);
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .gal-sheet__close:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  .gal-sheet__head {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .gal-sheet__head img {
+    width: 120px;
+    height: 70px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    object-fit: cover;
+  }
+
+  .gal-sheet__platform {
+    margin-bottom: 6px;
+    font-size: 0.62rem;
+  }
+
+  .gal-sheet__title {
+    font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.7rem);
+    letter-spacing: -0.02em;
+  }
+
+  .gal-sheet__note {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+  }
+
+  .gal-sheet__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .gal-sheet__chips :global(.gal-chip) {
+    min-height: 32px;
+    padding: 0 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .gal-sheet__chips :global(.gal-chip[aria-pressed='true']) {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    color: var(--text);
+  }
+
+  .gal-sheet__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .gal-sheet__facts dt {
+    color: var(--text-3);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .gal-sheet__facts dd {
+    margin: 4px 0 0;
+    color: var(--text);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+
+  .gal-sheet__file {
+    grid-column: 1 / -1;
+  }
+
+  .gal-sheet__file code {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .gal-sheet__dl {
+    margin-top: 22px;
+    width: 100%;
+  }
+
+  .gal-sheet__sums {
+    margin-top: 10px;
+    color: var(--text-3);
+    font-size: 0.7rem;
+    text-align: center;
+  }
+
+  @media (max-width: 860px) {
+    .gal__head {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .gal__lead {
+      margin-top: 12px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .gal__stage {
+      height: clamp(340px, 58vh, 460px);
+    }
+
+    .gal__word {
+      font-size: 1.5rem;
+    }
+
+    .gal__row {
+      grid-template-columns: 64px minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+
+    .gal__row-img {
+      width: 64px;
+      height: 38px;
+    }
+
+    .gal__row-sha {
+      display: none;
+    }
+
+    .gal__row-get {
+      padding: 0 10px;
+    }
+
+    .gal-sheet__head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gal-sheet__head img {
+      width: 100%;
+      height: 120px;
+    }
+
+    .gal__focus {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .gal__focus span {
+      flex-basis: 100%;
+      order: 3;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gal__veil {
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/build-gallery.ts';
+</script>

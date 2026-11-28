@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Hero from '../../components/Hero.astro';
+import DepotCrane from '../../components/DepotCrane.astro';
+import DeckSim from '../../components/DeckSim.astro';
 import Statement from '../../components/Statement.astro';
 import Showcase from '../../components/Showcase.astro';
 import Features from '../../components/Features.astro';
@@ -60,7 +62,9 @@ const jsonLd = {
 
 <Base lang="en" jsonLd={jsonLd}>
   <Hero lang="en" releases={releases} />
+  <DepotCrane lang="en" />
   <Statement lang="en" />
+  <DeckSim lang="en" />
   <Showcase lang="en" />
   <Features lang="en" />
   <HowItWorks lang="en" />

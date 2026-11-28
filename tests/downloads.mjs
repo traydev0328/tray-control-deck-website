@@ -136,6 +136,16 @@ check(
     rel161.source?.fileName === 'TRAY_Control_Deck_Source_v1.6.1.zip',
   `${rel161.status} / ${rel161.installerCount} / ${(rel161.files ?? []).length}`,
 );
+const rel170 = relByVersion['1.7.0'] ?? {};
+check(
+  'v1.7.0 아카이브(웹 번들·소스만)',
+  rel170.tag === 'v1.7.0' &&
+    rel170.bundle?.fileName === 'tray-deck-web-bundle-1.7.0.zip' &&
+    rel170.bundle?.size === 739470 &&
+    rel170.source?.fileName === 'TRAY_Control_Deck_Source_v1.7.0.zip' &&
+    rel170.source?.size === 2086058,
+  `${rel170.bundle?.fileName ?? 'no bundle'} / ${rel170.source?.fileName ?? 'no source'}`,
+);
 check(
   'v1.6.0 아카이브(설치 8 + 번들 + 소스 + 체크섬)',
   rel160.status === 'published' &&
@@ -146,16 +156,21 @@ check(
   `${rel160.status} / ${rel160.installerCount} / ${(rel160.files ?? []).length}`,
 );
 check(
-  'ota 블록(v1.6.1 번들 게시)',
-  version.ota?.bundleVersion === '1.6.1' &&
-    version.ota?.minNativeVersion === '1.6.1' &&
-    version.ota?.fileName === 'tray-deck-web-bundle-1.6.1.zip' &&
+  'ota 블록(v1.7.0 번들 게시 · 최소 네이티브 1.6.0)',
+  version.ota?.bundleVersion === '1.7.0' &&
+    version.ota?.minNativeVersion === '1.6.0' &&
+    version.ota?.fileName === 'tray-deck-web-bundle-1.7.0.zip' &&
     version.ota?.status === 'available' &&
-    version.ota?.size === 651007 &&
-    version.ota?.sha256 === '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a' &&
-    String(version.ota?.bundleUrl ?? '').endsWith('/v1.6.1/tray-deck-web-bundle-1.6.1.zip') &&
+    version.ota?.size === 739470 &&
+    version.ota?.sha256 === 'c88d99ab886a9168170119d378aab0beba8329f498f43ae95d8f4ecc8977b5a5' &&
+    String(version.ota?.bundleUrl ?? '').endsWith('/v1.7.0/tray-deck-web-bundle-1.7.0.zip') &&
     version.ota?.rollback?.watchMs === 3000,
-  `${version.ota?.status} ${version.ota?.rollback?.watchMs}ms`,
+  `${version.ota?.status} ${version.ota?.size} ${version.ota?.rollback?.watchMs}ms`,
+);
+check(
+  'latestWebVersion v1.7.0 / 설치 파일은 v1.6.1',
+  version.latestWebVersion === '1.7.0' && version.minNativeVersion === '1.6.0' && version.productVersion?.version === '1.6.1',
+  `${version.latestWebVersion} / ${version.productVersion?.version}`,
 );
 
 /* 2 ─ 페이지 표기 */

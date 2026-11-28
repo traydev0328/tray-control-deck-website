@@ -1,0 +1,622 @@
+---
+/**
+ * 크레인 데포 — 홈의 3D 입구 섹션.
+ *
+ * 컨테이너 7개 = 사이트의 7개 섹션. 하나를 누르면 크레인이 집어 올려 문을 열고,
+ * 안쪽 카드의 CTA 로 그 섹션의 3D 쇼룸(또는 앵커)으로 들어간다.
+ * 3D 가 없는 기기에서는 아래 메뉴 버튼이 그대로 길이 된다(항상 DOM 에 있다).
+ */
+import Icon from './Icon.astro';
+import { L, pathFor, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+interface Portal {
+  id: string;
+  label: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  chips: string[];
+  href: string;
+  cta: string;
+  color: string;
+  accent: string;
+  ink: string;
+  size: 'std' | 'hero' | 'cube';
+  pos: [number, number, number];
+  rot: [number, number, number];
+}
+
+const portals: Portal[] = [
+  {
+    id: 'downloads',
+    label: 'DOWNLOADS',
+    eyebrow: L(lang, '01 / 다운로드', '01 / Downloads', '01 / ダウンロード', '01 / 下载'),
+    title: L(lang, '빌드 9종을, 쇼룸에서.', 'Nine builds, in the showroom.', '9 つのビルドを、ショールームで。', '九个构建，在展厅里。'),
+    body: L(
+      lang,
+      '설치 파일이 복도 벽에 걸려 있습니다. 걷다가 하나를 눌러 바로 내려받으세요.',
+      'The installers hang on the corridor walls. Walk up and download one.',
+      'インストーラーが回廊の壁に掛かっています。歩いてひとつを押せばそのまま入手できます。',
+      '安装程序挂在走廊的墙上。走过去点一下即可下载。',
+    ),
+    chips: ['Windows', 'Android', 'Linux · macOS', 'OTA'],
+    href: `${pathFor(lang, '/downloads')}#showroom`,
+    cta: L(lang, '다운로드 쇼룸 입장', 'Enter the download showroom', 'ダウンロードショールームへ', '进入下载展厅'),
+    color: '#31405c',
+    accent: '#8fb0ff',
+    ink: '#dbe6ff',
+    size: 'hero',
+    pos: [0, 1.05, 0],
+    rot: [0, 0.03, 0],
+  },
+  {
+    id: 'docs',
+    label: 'DOCS',
+    eyebrow: L(lang, '02 / 문서', '02 / Docs', '02 / ドキュメント', '02 / 文档'),
+    title: L(lang, '문서의 장들.', 'The chapters.', 'ドキュメントの章。', '文档的章节。'),
+    body: L(
+      lang,
+      '개요부터 프로토콜·보안까지, 열세 장이 복도에 걸려 있습니다.',
+      'From overview to protocol and security — thirteen chapters on the walls.',
+      '概要からプロトコル・セキュリティまで、13 章が回廊に掛かっています。',
+      '从概览到协议与安全，十三章挂在走廊上。',
+    ),
+    chips: ['프로토콜', '보안', 'OTA'],
+    href: `${pathFor(lang, '/docs')}#showroom`,
+    cta: L(lang, '문서 쇼룸 입장', 'Enter the docs showroom', 'ドキュメントショールームへ', '进入文档展厅'),
+    color: '#39445e',
+    accent: '#67e8f9',
+    ink: '#e6fbff',
+    size: 'std',
+    pos: [-2.75, 0.95, 0.1],
+    rot: [0, 0.24, 0.07],
+  },
+  {
+    id: 'themes',
+    label: 'THEMES',
+    eyebrow: L(lang, '03 / 테마', '03 / Themes', '03 / テーマ', '03 / 主题'),
+    title: L(lang, '테마 36종.', 'Thirty-six themes.', 'テーマ 36 種。', '三十六种主题。'),
+    body: L(
+      lang,
+      '색·반경·모션이 통째로 바뀌는 .traytheme. 대표 9종을 걸어 두었습니다.',
+      'A .traytheme swaps colour, radius and motion at once. Nine of them hang here.',
+      '色・角丸・モーションがまとめて変わる .traytheme。代表 9 種を掛けました。',
+      '.traytheme 会一次换掉颜色、圆角与动效。这里挂了九种代表。',
+    ),
+    chips: ['다크', '라이트', '.traytheme'],
+    href: `${pathFor(lang, '/themes')}#showroom`,
+    cta: L(lang, '테마 쇼룸 입장', 'Enter the theme showroom', 'テーマショールームへ', '进入主题展厅'),
+    color: '#443a63',
+    accent: '#b79dff',
+    ink: '#f0e9ff',
+    size: 'cube',
+    pos: [-1.15, 2.11, -0.1],
+    rot: [0, 0.16, 0.05],
+  },
+  {
+    id: 'features',
+    label: 'FEATURES',
+    eyebrow: L(lang, '04 / 기능', '04 / Features', '04 / 機能', '04 / 功能'),
+    title: L(lang, '매일 쓰는 기능.', 'What you use daily.', '毎日使う機能。', '每天用到的功能。'),
+    body: L(
+      lang,
+      '타일·센서·매크로·OTA·언어. 아홉 가지를 한 화면에서 설명합니다.',
+      'Tiles, sensors, macros, OTA and languages — nine explained on one screen.',
+      'タイル・センサー・マクロ・OTA・言語。9 つをひとつの画面で説明します。',
+      '磁贴、传感器、宏、OTA 与语言 —— 九项内容在一屏说明。',
+    ),
+    chips: ['52 actions', '4 languages', '60 fps'],
+    href: `${pathFor(lang, '/')}#features`,
+    cta: L(lang, '기능 보기', 'See the features', '機能を見る', '查看功能'),
+    color: '#245566',
+    accent: '#7cf7b0',
+    ink: '#e6fff2',
+    size: 'cube',
+    pos: [-1.15, 2.99, -0.12],
+    rot: [0, 0.22, 0.04],
+  },
+  {
+    id: 'changelog',
+    label: 'CHANGELOG',
+    eyebrow: L(lang, '05 / 변경 기록', '05 / Changelog', '05 / 変更履歴', '05 / 变更记录'),
+    title: L(lang, '릴리스 기록.', 'Release history.', 'リリース履歴。', '发布记录。'),
+    body: L(
+      lang,
+      'v1.6.1부터 v1.0.0까지, 무엇이 바뀌었는지 그대로 적었습니다.',
+      'From v1.6.1 back to v1.0.0, exactly what changed.',
+      'v1.6.1 から v1.0.0 まで、変わったことをそのまま書きました。',
+      '从 v1.6.1 到 v1.0.0，原样记录改动了什么。',
+    ),
+    chips: ['v1.6.1', 'SHA-256', 'ADR'],
+    href: `${pathFor(lang, '/changelog')}#showroom`,
+    cta: L(lang, '변경 기록 쇼룸', 'Enter the changelog showroom', '変更履歴ショールームへ', '进入发布记录展厅'),
+    color: '#5b5232',
+    accent: '#ffd479',
+    ink: '#fff6e2',
+    size: 'std',
+    pos: [1.7, 1.2, -0.25],
+    rot: [0, -0.18, -0.05],
+  },
+  {
+    id: 'open-source',
+    label: 'SOURCE',
+    eyebrow: L(lang, '06 / 오픈소스', '06 / Open source', '06 / オープンソース', '06 / 开源'),
+    title: L(lang, 'MIT 전체 소스.', 'The whole MIT tree.', 'MIT のソース全体。', 'MIT 完整源码。'),
+    body: L(
+      lang,
+      'Windows·Android·테마·문서·검사까지, 저장소의 모듈이 그대로 열립니다.',
+      'Windows, Android, themes, docs and tests — the repository modules open as they are.',
+      'Windows・Android・テーマ・文書・テストまで、リポジトリのモジュールがそのまま開きます。',
+      'Windows、Android、主题、文档与测试 —— 仓库模块原样打开。',
+    ),
+    chips: ['MIT', 'GitHub', 'tests'],
+    href: `${pathFor(lang, '/open-source')}#showroom`,
+    cta: L(lang, '오픈소스 쇼룸', 'Enter the source showroom', 'オープンソースショールームへ', '进入开源展厅'),
+    color: '#33405a',
+    accent: '#9bb0ff',
+    ink: '#e8eeff',
+    size: 'std',
+    pos: [2.85, 0.85, 0.15],
+    rot: [0, -0.3, -0.06],
+  },
+  {
+    id: 'demo',
+    label: 'LIVE SIM',
+    eyebrow: L(lang, '07 / 라이브 데모', '07 / Live demo', '07 / ライブデモ', '07 / 在线演示'),
+    title: L(lang, '직접 눌러 보기.', 'Press it yourself.', '自分で押してみる。', '亲手按一下。'),
+    body: L(
+      lang,
+      '볼륨·OBS 장면·사운드보드·PC 계기판이 브라우저에서 실제로 움직입니다.',
+      'Volume, OBS scenes, a soundboard and a PC gauge really respond in the browser.',
+      '音量・OBS シーン・サウンドボード・PC ゲージがブラウザで実際に動きます。',
+      '音量、OBS 场景、音效板与 PC 仪表盘在浏览器里真的会动。',
+    ),
+    chips: ['볼륨', 'OBS', '계기판'],
+    href: `${pathFor(lang, '/')}#demo`,
+    cta: L(lang, '데모 만지기', 'Open the live demo', 'デモを触る', '打开演示'),
+    color: '#453a63',
+    accent: '#ff9bd2',
+    ink: '#ffeaf7',
+    size: 'std',
+    pos: [3.5, 1.35, 0.42],
+    rot: [0, -0.24, -0.04],
+  },
+];
+
+// 화면에 그리는 순서(나중 것이 앞) — work 를 마지막에 두어 카드가 가리지 않게.
+const order = ['docs', 'themes', 'features', 'changelog', 'open-source', 'demo', 'downloads'];
+const items = order.map((id) => portals.find((portal) => portal.id === id)!).map((portal, index) => ({
+  ...portal,
+  index,
+}));
+
+const data = items.map((item) => ({
+  index: item.index,
+  label: item.label,
+  eyebrow: item.eyebrow,
+  title: item.title,
+  body: item.body,
+  chips: item.chips,
+  href: item.href,
+  cta: item.cta,
+  color: item.color,
+  accent: item.accent,
+  ink: item.ink,
+  size: item.size,
+  pos: item.pos,
+  rot: item.rot,
+}));
+
+const copy = {
+  eyebrow: L(lang, '입구', 'Entrance', '入口', '入口'),
+  title: L(lang, '상자를 골라, 쇼룸으로.', 'Pick a container, enter a showroom.', '箱を選んで、ショールームへ。', '选一个箱子，进入展厅。'),
+  lead: L(
+    lang,
+    '크레인 위에 마우스를 올려 상자를 고르세요. 집어 올린 상자의 문이 열리고, 그 안의 카드가 각 섹션의 3D 쇼룸으로 안내합니다.',
+    'Hover the crane and pick a container. The crane lifts it, its doors swing open, and the card inside leads to that section’s 3D showroom.',
+    'クレーンで箱を選んでください。持ち上げた箱の扉が開き、中のカードが各セクションの 3D ショールームへ案内します。',
+    '用吊车挑选一个箱子。箱子被吊起、门打开，里面的卡片会带你进入该分区的 3D 展厅。',
+  ),
+  pill: L(lang, '상자를 클릭하세요', 'Click a container', '箱をクリック', '点击一个箱子'),
+  word: 'TRAY DECK',
+  hint: L(lang, '원하는 상자를 누르면 크레인이 집어 올립니다', 'Press a container and the crane lifts it', '箱を押すとクレーンが持ち上げます', '点击箱子，吊车会把它吊起'),
+  menuLabel: L(lang, '상자 메뉴 (키보드)', 'Container menu (keyboard)', '箱メニュー（キーボード）', '箱子菜单（键盘）'),
+  fallback: L(
+    lang,
+    '3D 상자를 표시할 수 없는 기기입니다. 아래 메뉴에서 바로 들어가세요.',
+    'This device cannot show the 3D containers. Use the menu below.',
+    'この端末では 3D の箱を表示できません。下のメニューから入ってください。',
+    '此设备无法显示 3D 箱子，请使用下面的菜单。',
+  ),
+};
+---
+
+<section class="crane" id="entrance" aria-labelledby="crane-title">
+  <div class="container">
+    <div class="crane__head reveal">
+      <div>
+        <p class="eyebrow">{copy.eyebrow}</p>
+        <h2 id="crane-title">{copy.title}</h2>
+      </div>
+      <p class="lead crane__lead">{copy.lead}</p>
+    </div>
+  </div>
+
+  <div class="crane__stage-wrap container">
+    <div class="crane__stage" data-crane data-crane-items={JSON.stringify(data)}>
+      <div class="crane__word" aria-hidden="true">{copy.word}</div>
+      <div class="crane__host" data-crane-host aria-hidden="true"></div>
+      <div class="crane__veil" data-crane-veil aria-hidden="true"></div>
+      <p class="crane__pill" aria-hidden="true">{copy.pill}</p>
+      <p class="crane__hint" data-crane-hint>{copy.hint}</p>
+
+      <div class="crane-card" data-crane-card>
+        <div class="crane-card__inner">
+          <p class="crane-card__eyebrow" data-crane-eyebrow></p>
+          <h3 class="crane-card__title" data-crane-title></h3>
+          <p class="crane-card__body" data-crane-body></p>
+          <div class="crane-card__chips" data-crane-chips></div>
+          <a class="crane-card__link" data-crane-link href="#">
+            <span data-crane-cta></span>
+            <Icon name="arrowRight" />
+          </a>
+        </div>
+      </div>
+
+      <p class="crane__fallback" data-crane-fallback hidden>{copy.fallback}</p>
+    </div>
+
+    <div class="crane__menu" role="group" aria-label={copy.menuLabel}>
+      {items.map((item) => (
+        <button type="button" class="crane__menu-btn" data-crane-open={item.index}>
+          <span>{item.label}</span>
+          <Icon name="arrowRight" />
+        </button>
+      ))}
+    </div>
+    <ul class="sr-only" aria-hidden="false">
+      {items.map((item) => (
+        <li>
+          <a href={item.href}>{item.cta}</a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .crane {
+    position: relative;
+    padding-block: clamp(56px, 7vw, 96px) clamp(28px, 4vw, 48px);
+    border-top: 1px solid var(--line-soft);
+    overflow: clip;
+  }
+
+  .crane__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 18px clamp(28px, 5vw, 64px);
+    align-items: end;
+    margin-bottom: clamp(20px, 2.6vw, 32px);
+  }
+
+  .crane__head h2 {
+    font-size: clamp(1.8rem, 1.3rem + 2vw, 2.9rem);
+    letter-spacing: -0.04em;
+  }
+
+  .crane__lead {
+    margin-top: 0;
+    padding-bottom: 3px;
+    font-size: var(--fs-sm);
+  }
+
+  .crane__stage {
+    position: relative;
+    height: clamp(420px, 66vh, 660px);
+    border-radius: clamp(18px, 2vw, 26px);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    isolation: isolate;
+    background:
+      radial-gradient(70% 60% at 50% 0%, rgba(143, 176, 255, 0.1), transparent 70%),
+      linear-gradient(180deg, #07080c 0%, #050607 60%, #04050a 100%);
+    box-shadow:
+      0 60px 120px -70px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .crane__word {
+    position: absolute;
+    inset: auto 0 -2% 0;
+    z-index: 0;
+    padding-inline: 2%;
+    color: rgba(196, 210, 240, 0.055);
+    font-size: clamp(4rem, 15vw, 12rem);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    line-height: 0.8;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .crane__host {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .crane__veil {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #050607;
+    pointer-events: none;
+    transition: opacity 900ms var(--ease);
+  }
+
+  .crane__veil.is-clear {
+    opacity: 0;
+  }
+
+  .crane__pill {
+    position: absolute;
+    top: clamp(12px, 1.6vw, 20px);
+    right: clamp(12px, 1.6vw, 20px);
+    z-index: 4;
+    min-height: 30px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: var(--r-pill);
+    background: rgba(6, 8, 12, 0.6);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .crane__hint {
+    position: absolute;
+    left: clamp(14px, 2vw, 24px);
+    bottom: clamp(12px, 1.8vw, 20px);
+    z-index: 4;
+    max-width: 46ch;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.02em;
+  }
+
+  .crane__fallback {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 5;
+    max-width: min(90%, 420px);
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(8, 10, 14, 0.9);
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    text-align: center;
+    transform: translate(-50%, -50%);
+  }
+
+  /* ── 안쪽 카드 ── */
+  .crane-card {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    padding: calc(var(--c, 1px) * 12);
+    opacity: 0;
+    transform: translateY(calc(var(--c, 1px) * 8));
+    pointer-events: none;
+    transition:
+      opacity 280ms var(--ease),
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    --card-accent: #8fb0ff;
+    overflow: hidden;
+  }
+
+  .crane-card.is-on {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .crane-card__inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: calc(var(--c, 1px) * 6);
+    width: 100%;
+    max-height: 100%;
+    padding-inline: calc(var(--c, 1px) * 18);
+    overflow: hidden;
+  }
+
+  .crane-card__eyebrow {
+    color: color-mix(in srgb, var(--card-accent) 85%, white);
+    font-family: var(--font-mono);
+    font-size: max(9px, calc(var(--c, 1px) * 11));
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .crane-card__title {
+    color: #fff;
+    font-size: max(15px, calc(var(--c, 1px) * 30));
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+
+  .crane-card__body {
+    max-width: 44ch;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: max(10px, calc(var(--c, 1px) * 13));
+    line-height: 1.5;
+  }
+
+  .crane-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--c, 1px) * 6);
+  }
+
+  .crane-card__chips :global(.crane-chip) {
+    padding: 2px calc(var(--c, 1px) * 9);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: var(--r-pill);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: max(9px, calc(var(--c, 1px) * 11));
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .crane-card__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    min-height: max(24px, calc(var(--c, 1px) * 30));
+    margin-top: calc(var(--c, 1px) * 4);
+    padding: 0 calc(var(--c, 1px) * 13);
+    border-radius: var(--r-pill);
+    background: var(--card-accent);
+    color: #06070a;
+    font-size: max(10px, calc(var(--c, 1px) * 12));
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .crane-card__link :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+
+  .crane-card.is-tight .crane-card__body {
+    display: none;
+  }
+
+  .crane-card.is-tight .crane-card__title {
+    font-size: max(14px, calc(var(--c, 1px) * 26));
+  }
+
+  /* ── 키보드 메뉴 ── */
+  .crane__menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .crane__menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition:
+      border-color 200ms var(--ease),
+      color 200ms var(--ease),
+      background 200ms var(--ease);
+  }
+
+  .crane__menu-btn:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  .crane__menu-btn :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* 라이트 모드 — 원본 프롬프트의 테라코타 톤 */
+  html[data-theme='light'] .crane__stage {
+    background:
+      radial-gradient(70% 60% at 50% 0%, rgba(255, 246, 232, 0.35), transparent 70%),
+      #e27657;
+    border-color: rgba(58, 53, 80, 0.22);
+  }
+
+  html[data-theme='light'] .crane__word {
+    color: rgba(246, 237, 225, 0.62);
+  }
+
+  html[data-theme='light'] .crane__pill {
+    background: rgba(255, 249, 236, 0.8);
+    border-color: rgba(31, 46, 92, 0.3);
+    color: #1f2e5c;
+  }
+
+  html[data-theme='light'] .crane__hint {
+    color: #2a2333;
+  }
+
+  html[data-theme='light'] .crane__fallback {
+    background: rgba(255, 249, 236, 0.94);
+    border-color: rgba(31, 46, 92, 0.24);
+    color: #3a3550;
+  }
+
+  @media (max-width: 860px) {
+    .crane__head {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .crane__lead {
+      margin-top: 10px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .crane__stage {
+      height: clamp(380px, 58vh, 480px);
+    }
+
+    .crane__hint {
+      display: none;
+    }
+
+    .crane-card__body {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .crane__veil,
+    .crane-card {
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/depot-crane.ts';
+</script>

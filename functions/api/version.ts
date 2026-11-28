@@ -65,6 +65,7 @@ import {
   type Edition,
   type HostId,
   type TargetId,
+  WEB_RELEASE,
 } from '../_lib/release';
 import { archivePayload, buildArchive, latestStable, otaInfo } from '../_lib/archive';
 
@@ -208,14 +209,34 @@ function fallbackReleases(): ReleaseFact[] {
     url: assetUrl(PUBLISHED_RELEASE.checksums.name, PUBLISHED_RELEASE.tag),
     sha256: PUBLISHED_RELEASE.checksums.sha256 as string | null,
   });
-  // 오픈소스 전체 소스 ZIP 과 OTA 번들 — GitHub 조회가 실패해도 아카이브·ota 블록에 남도록 기준선에도 넣는다.
-  assets.push({ name: SOURCE_ARCHIVE.name, size: SOURCE_ARCHIVE.size, url: SOURCE_ARCHIVE.url, sha256: SOURCE_ARCHIVE.sha256 });
+  // v1.6.1 의 OTA 번들 — GitHub 조회가 실패해도 아카이브에 남도록 기준선에도 넣는다.
   assets.push({
     name: PUBLISHED_RELEASE.bundle.name,
     size: PUBLISHED_RELEASE.bundle.size,
     url: assetUrl(PUBLISHED_RELEASE.bundle.name, PUBLISHED_RELEASE.tag),
     sha256: PUBLISHED_RELEASE.bundle.sha256,
   });
+  // v1.7.0 — 웹 번들·소스만 있는 OTA 전용 릴리스(설치 파일 없음).
+  const webAssets = [
+    {
+      name: WEB_RELEASE.bundle.name,
+      size: WEB_RELEASE.bundle.size,
+      url: assetUrl(WEB_RELEASE.bundle.name, WEB_RELEASE.tag),
+      sha256: WEB_RELEASE.bundle.sha256,
+    },
+    {
+      name: WEB_RELEASE.source.name,
+      size: WEB_RELEASE.source.size,
+      url: assetUrl(WEB_RELEASE.source.name, WEB_RELEASE.tag),
+      sha256: WEB_RELEASE.source.sha256,
+    },
+    {
+      name: 'SHA256SUMS.txt',
+      size: null,
+      url: assetUrl('SHA256SUMS.txt', WEB_RELEASE.tag),
+      sha256: null,
+    },
+  ];
   return [
     {
       tag: PUBLISHED_RELEASE.tag,
@@ -223,6 +244,13 @@ function fallbackReleases(): ReleaseFact[] {
       publishedAt: PUBLISHED_RELEASE.publishedAt,
       url: PUBLISHED_RELEASE.releaseUrl,
       assets,
+    },
+    {
+      tag: WEB_RELEASE.tag,
+      version: WEB_RELEASE.version,
+      publishedAt: `${WEB_RELEASE.releasedAt}T00:00:00Z`,
+      url: WEB_RELEASE.releaseUrl,
+      assets: webAssets,
     },
   ];
 }
@@ -398,6 +426,10 @@ async function body(request: Request): Promise<string> {
     repositoryUrl: REPO_URL,
     languages: PRODUCT_RELEASE.languages,
     source,
+    /** 최신 웹(OTA) 릴리스 — 설치 파일은 v1.6.1 그대로, 번들·소스만 v1.7.0. */
+    latestWebVersion: WEB_RELEASE.version,
+    latestWebTag: WEB_RELEASE.tag,
+    minNativeVersion: WEB_RELEASE.minNativeVersion,
     /** 사이트가 문서화한 제품 버전 — 릴리스 게시 전이면 pending_upload. */
     productVersion: {
       version: PRODUCT_RELEASE.version,
@@ -433,8 +465,26 @@ async function body(request: Request): Promise<string> {
           sha256: checksum.sha256,
           downloadUrl: checksum.url,
         } : null,
-    /** v1.6.1 OTA 풀 소스 번들 — 파일이 릴리스에 없으면 bundleUrl·sha256 은 null, status=pending_upload. */
+    /** 최신 OTA 풀 소스 번들(v1.7.0) — 파일이 릴리스에 없으면 bundleUrl·sha256 은 null, status=pending_upload. */
     ota,
+    /**
+     * 네이티브(Android BundleManager.kt / Windows)가 최상위에서 읽는 번들 요약.
+     * 앱은 root.getJSONObject("bundle") 에서 version·minNativeVersion·sha256·fileName·downloadUrl·size 를 읽는다.
+     * 번들이 실제로 있으면(available) ota 값으로 채우고, 없으면 null.
+     */
+    bundle:
+      ota.status === 'available' && ota.bundleUrl && ota.sha256
+        ? {
+            version: ota.bundleVersion,
+            minNativeVersion: ota.minNativeVersion,
+            sha256: ota.sha256,
+            fileName: ota.fileName,
+            downloadUrl: ota.bundleUrl,
+            size: ota.size ?? 0,
+            fileCount: 79,
+            notesUrl: ota.patchNotes?.url ?? WEB_RELEASE.releaseUrl,
+          }
+        : null,
     /** 버전별 아카이브(최신순) — /downloads 의 버전 선택기와 같은 데이터. */
     releases: archivePayload(archive),
     notes:

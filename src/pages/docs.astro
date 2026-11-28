@@ -15,8 +15,15 @@ const jsonLd = {
   url: `${SITE_URL}/docs/`,
   author: { '@type': 'Organization', name: 'TRAY' },
 };
+import Showroom from '../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../lib/showroom';
+const showroomItems = buildShowroomItems('docs', 'ko', null);
+const showroomText = showroomCopy('docs', 'ko');
+
 ---
 
 <Base lang="ko" title="문서" description="TRAY Control Deck 설치·페어링·편집기·영상·아키텍처·프로토콜·보안·알려진 제한 문서." jsonLd={jsonLd} ogType="article">
   <DocsPage lang="ko" doc={doc} source={{ href: DOC_LINKS.readmeKo, label: '사용 설명서 원문' }} />
+
+  <Showroom lang="ko" kind="docs" items={showroomItems} copy={showroomText} />
 </Base>

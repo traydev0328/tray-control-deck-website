@@ -84,6 +84,7 @@ const otherLocales = LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]);
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>
+    <div class="scroll-progress" data-progress aria-hidden="true"></div>
     <a class="skip-link" href="#main">{ui.skip}</a>
     <Nav lang={lang} />
     <main id="main">

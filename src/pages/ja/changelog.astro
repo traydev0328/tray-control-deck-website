@@ -4,8 +4,15 @@ import ChangelogPage from '../../components/ChangelogPage.astro';
 import { getChangelog } from '../../lib/content/changelog';
 
 const content = getChangelog('ja');
+import Showroom from '../../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../../lib/showroom';
+const showroomItems = buildShowroomItems('changelog', 'ja', null);
+const showroomText = showroomCopy('changelog', 'ja');
+
 ---
 
 <Base lang="ja" title="変更履歴" description="TRAY Control Deck v1.5.0 までの変更履歴と設計判断（ADR）。">
   <ChangelogPage lang="ja" content={content} />
+
+  <Showroom lang="ja" kind="changelog" items={showroomItems} copy={showroomText} />
 </Base>

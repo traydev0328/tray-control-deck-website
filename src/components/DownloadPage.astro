@@ -12,7 +12,7 @@ import {
   resolveHosts,
   resolveTargets,
 } from '../lib/downloads';
-import { tr, type Lang } from '../lib/i18n';
+import { pick, tr, type Lang } from '../lib/i18n';
 import type { ReleaseInfo } from '../lib/releases';
 
 interface Props {
@@ -72,16 +72,76 @@ const files = [
   })),
 ];
 
-/** 월 표기용 — 릴리스 이력 표. */
+/**
+ * 릴리스 이력 표 — 네 언어.
+ * v1.6.2 이후 이 표의 문구도 ja/zh-cn 까지 함께 관리한다(영어 대체 문구 금지).
+ */
+const historyCopy = pick(lang, {
+  ko: {
+    pendingFiles: `0/${INSTALLER_COUNT} (업로드 대기)`,
+    notShipped: '배포 안 함',
+    sourceOnly: '없음 (소스만)',
+    notes: [
+      '첫 실행 언어 선택 수정 · WebView 내부 새로고침 허용 · Android versionCode 8 · OTA 번들 1.6.1 (패치)',
+      'OTA 웹 번들 핫 업데이트 · S23 Ultra 60fps · 앱 안 편집 · 덱 백업·복원 · 제스처 멀티 액션 · 슬라이더·다이얼 · PC 계기판 · 지문/PIN 잠금 · 프리셋 스토어',
+      '앱 내 자동 업데이트 · 4개 언어 100% · OBS·디스코드·미디어 실시간 연동 · 사운드 반응형 테마와 햅틱 · Linux/macOS 호스트 · iOS PWA',
+      '한국어·English·日本語·中文 4개 언어와 첫 실행 언어 선택 — 소스로 완성, 설치 파일은 v1.5.0에서 함께 배포',
+      '테마 스튜디오 · 위젯 5종 · 매크로 비주얼 편집기 (한국어 기본 3종만, 지금은 v1.6.1 8종 사용)',
+    ],
+  },
+  en: {
+    pendingFiles: `0/${INSTALLER_COUNT} (pending upload)`,
+    notShipped: 'Not shipped',
+    sourceOnly: 'None (source only)',
+    notes: [
+      'First-run language picker fixed · WebView may reload its own origin · Android versionCode 8 · OTA bundle 1.6.1 (patch)',
+      'OTA web-bundle hot update · S23 Ultra 60fps · in-app editing · deck backup/restore · gesture multi-actions · sliders and dials · PC gauges · biometric/PIN gate · preset store',
+      'In-app auto-update · 100% four languages · live OBS, Discord and media · sound-reactive themes and haptics · Linux/macOS hosts · iOS PWA',
+      'Korean, English, Japanese and Chinese plus a first-run language picker — finished in source; installers ship with v1.5.0',
+      'Theme studio · five widgets · visual macro editor (three Korean installers only; use the v1.6.1 eight today)',
+    ],
+  },
+  ja: {
+    pendingFiles: `0/${INSTALLER_COUNT}（アップロード待ち）`,
+    notShipped: '配布なし',
+    sourceOnly: 'なし（ソースのみ）',
+    notes: [
+      '初回起動の言語選択を修正 · WebView 自身のオリジン再読み込みを許可 · Android versionCode 8 · OTA バンドル 1.6.1（パッチ）',
+      'OTA ウェブバンドルのホットアップデート · S23 Ultra 60fps · アプリ内編集 · デックのバックアップ/復元 · ジェスチャーのマルチアクション · スライダーとダイヤル · PC ゲージ · 生体認証/PIN ロック · プリセットストア',
+      'アプリ内自動アップデート · 4 言語 100% · OBS・Discord・メディアのリアルタイム連携 · 音に反応するテーマとハプティクス · Linux/macOS ホスト · iOS PWA',
+      '韓国語・English・日本語・中文の 4 言語と初回起動の言語選択 — ソースで完成、インストーラーは v1.5.0 でまとめて配布',
+      'テーマスタジオ · ウィジェット 5 種 · マクロのビジュアルエディター（韓国語の 3 種のみ、現在は v1.6.1 の 8 種を使用）',
+    ],
+  },
+  'zh-cn': {
+    pendingFiles: `0/${INSTALLER_COUNT}（等待上传）`,
+    notShipped: '未发布',
+    sourceOnly: '无（仅源码）',
+    notes: [
+      '修复首次启动的语言选择 · 允许 WebView 刷新自身源 · Android versionCode 8 · OTA 包 1.6.1（补丁）',
+      'OTA 网页包热更新 · S23 Ultra 60fps · 应用内编辑 · 面板备份/恢复 · 手势多动作 · 滑块与旋钮 · PC 仪表盘 · 生物识别/PIN 锁 · 预设商店',
+      '应用内自动更新 · 四种语言 100% · OBS、Discord 与媒体实时联动 · 声音响应主题与触感 · Linux/macOS 主机 · iOS PWA',
+      '韩语、English、日本語、中文四种语言与首次启动语言选择 —— 源码已完成，安装程序随 v1.5.0 一起发布',
+      '主题工作台 · 5 种小部件 · 宏可视化编辑器（仅 3 种韩语安装包，目前请使用 v1.6.1 的 8 种）',
+    ],
+  },
+});
+
+/** 이력 표의 머리글 — ja/zh-cn 도 영어로 남기지 않는다. */
+const historyLabels = pick(lang, {
+  ko: { heading: '릴리스 이력', version: '버전', when: '게시', files: '설치 파일', note: '내용' },
+  en: { heading: 'Release history', version: 'Version', when: 'Published', files: 'Installers', note: 'Contents' },
+  ja: { heading: 'リリース履歴', version: 'バージョン', when: '公開', files: 'インストーラー', note: '内容' },
+  'zh-cn': { heading: '发布历史', version: '版本', when: '发布时间', files: '安装程序', note: '内容' },
+});
+
 const history = [
   {
     version: PRODUCT_RELEASE.version,
     tag: PRODUCT_RELEASE.tag,
     when: formatDate(PUBLISHED_RELEASE.publishedAt, lang),
-    files: productCount > 0 ? `${productCount}/${totalCount}` : ko ? `0/${totalCount} (업로드 대기)` : `0/${totalCount} (pending upload)`,
-    note: ko
-      ? '첫 실행 언어 선택 수정 · WebView 내부 새로고침 허용 · Android versionCode 8 · OTA 번들 1.6.1 (패치)'
-      : 'First-run language picker fixed · WebView may reload its own origin · Android versionCode 8 · OTA bundle 1.6.1 (patch)',
+    files: productCount > 0 ? `${productCount}/${totalCount}` : historyCopy.pendingFiles,
+    note: historyCopy.notes[0],
     state: productCount > 0 ? 'ready' : 'pending',
   },
   {
@@ -89,9 +149,7 @@ const history = [
     tag: PREVIOUS_RELEASE.tag,
     when: formatDate(PREVIOUS_RELEASE.publishedAt, lang),
     files: '8/8',
-    note: ko
-      ? 'OTA 웹 번들 핫 업데이트 · S23 Ultra 60fps · 앱 안 편집 · 덱 백업·복원 · 제스처 멀티 액션 · 슬라이더·다이얼 · PC 계기판 · 지문/PIN 잠금 · 프리셋 스토어'
-      : 'OTA web-bundle hot update · S23 Ultra 60fps · in-app editing · deck backup/restore · gesture multi-actions · sliders and dials · PC gauges · biometric/PIN gate · preset store',
+    note: historyCopy.notes[1],
     state: 'ready',
   },
   {
@@ -99,29 +157,23 @@ const history = [
     tag: PRIOR_RELEASE.tag,
     when: formatDate(PRIOR_RELEASE.publishedAt, lang),
     files: '8/8',
-    note: ko
-      ? '앱 내 자동 업데이트 · 4개 언어 100% · OBS·디스코드·미디어 실시간 연동 · 사운드 반응형 테마와 햅틱 · Linux/macOS 호스트 · iOS PWA'
-      : 'In-app auto-update · 100% four languages · live OBS, Discord and media · sound-reactive themes and haptics · Linux/macOS hosts · iOS PWA',
+    note: historyCopy.notes[2],
     state: 'ready',
   },
   {
     version: '1.4.0',
     tag: 'v1.4.0',
-    when: ko ? '배포 안 함' : 'Not shipped',
-    files: ko ? '없음 (소스만)' : 'None (source only)',
-    note: ko
-      ? '한국어·English·日本語·中文 4개 언어와 첫 실행 언어 선택 — 소스로 완성, 설치 파일은 v1.5.0에서 함께 배포'
-      : 'Korean, English, Japanese and Chinese plus a first-run language picker — finished in source; installers ship with v1.5.0',
+    when: historyCopy.notShipped,
+    files: historyCopy.sourceOnly,
+    note: historyCopy.notes[3],
     state: 'none',
   },
   {
     version: '1.3.0',
     tag: 'v1.3.0',
-    when: ko ? '2026년 11월 28일' : 'November 28, 2026',
+    when: formatDate('2026-11-28T00:00:00Z', lang),
     files: '3/8',
-    note: ko
-      ? '테마 스튜디오 · 위젯 5종 · 매크로 비주얼 편집기 (한국어 기본 3종만, 지금은 v1.6.1 8종 사용)'
-      : 'Theme studio · five widgets · visual macro editor (three Korean installers only; use the v1.6.1 eight today)',
+    note: historyCopy.notes[4],
     state: 'ready',
   },
 ];
@@ -845,13 +897,13 @@ const stateLead = complete ? copy.leadReady : product && productCount > 0 ? copy
       </div>
 
       <div class="history reveal">
-        <h2>{copy.historyHeading}</h2>
+        <h2>{historyLabels.heading}</h2>
         <div class="history__table">
           <div class="history__head" aria-hidden="true">
-            <span>{copy.historyVersion}</span>
-            <span>{copy.historyWhen}</span>
-            <span>{copy.historyFiles}</span>
-            <span>{copy.historyNote}</span>
+            <span>{historyLabels.version}</span>
+            <span>{historyLabels.when}</span>
+            <span>{historyLabels.files}</span>
+            <span>{historyLabels.note}</span>
           </div>
           {history.map((row) => (
             <div class="history__row" data-state={row.state}>

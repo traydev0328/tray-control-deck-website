@@ -128,7 +128,7 @@ const heroShot = {
     <p class="lead hero__lead">{copy.lead}</p>
 
     <div class="btn-row hero__actions">
-      <a class="btn btn--primary" href={pathFor(lang, '/downloads')} data-lb-target="cta" data-spotlight>
+      <a class="btn btn--primary" href={pathFor(lang, '/downloads')} data-lb-target="cta" data-spotlight data-magnetic>
         <Icon name="download" class="btn__icon" />
         {copy.primary}
       </a>
@@ -154,7 +154,9 @@ const heroShot = {
     </div>
 
     {/* 커서들이 실제로 만지는 미니 조작대 — 오른쪽 여백을 채우고 히어로에 깊이를 준다. */}
-    <div class="hero__deck" data-lb-target="deck" data-tilt="3.2" aria-hidden="true">
+    <div class="hero__deck-wrap">
+      <span class="hero__deck-halo" aria-hidden="true"></span>
+      <div class="hero__deck" data-lb-target="deck" data-tilt="3.2" aria-hidden="true">
       <div class="hero__deck-top">
         <span class="hero__deck-live" data-deck-live></span>
         <b>MAIN</b>
@@ -173,11 +175,13 @@ const heroShot = {
         <span data-deck-theme>NEON HORIZON</span>
         <i>60 FPS</i>
       </div>
+      </div>
     </div>
   </div>
 
   <div class="container hero__media">
-    <div class="frame-window media-zoom reveal" data-lb-target="frame" data-tilt>
+    <div class="hero__parallax" data-parallax="18">
+      <div class="frame-window media-zoom reveal" data-lb-target="frame" data-tilt data-glow-border>
       <div class="frame-window__bar" aria-hidden="true">
         <span class="frame-window__dot"></span>
         <span class="frame-window__dot"></span>
@@ -198,6 +202,7 @@ const heroShot = {
           decoding="async"
         />
       </picture>
+      </div>
     </div>
     <p class="frame-caption">{copy.caption}</p>
   </div>
@@ -278,6 +283,37 @@ const heroShot = {
     min-width: 0;
   }
 
+  .hero__deck-wrap {
+    position: relative;
+    min-width: 0;
+  }
+
+  .hero__deck-halo {
+    position: absolute;
+    inset: -22%;
+    z-index: -1;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 0deg,
+      rgba(143, 176, 255, 0.24),
+      rgba(183, 157, 255, 0.08) 26%,
+      transparent 52%,
+      rgba(103, 232, 249, 0.18) 76%,
+      rgba(143, 176, 255, 0.24)
+    );
+    filter: blur(30px);
+    opacity: 0.5;
+    pointer-events: none;
+    animation: deck-orbit 28s linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes deck-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   .hero__deck {
     position: relative;
     padding: 14px;
@@ -291,6 +327,13 @@ const heroShot = {
       inset 0 1px 0 rgba(255, 255, 255, 0.06);
     backdrop-filter: blur(10px);
     --deck-accent: #67e8f9;
+    /* 미니 조작대는 항상 어두운 패널 — 라이트 페이지에서도 글자 토큰을 다크로 고정한다. */
+    --text: #f4f5f7;
+    --text-2: #a3a6ae;
+    --text-3: #82868f;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-soft: rgba(255, 255, 255, 0.05);
+    --line-strong: rgba(255, 255, 255, 0.18);
   }
 
   .hero__deck-top {
@@ -405,7 +448,7 @@ const heroShot = {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .hero__deck {
+    .hero__deck-wrap {
       display: none;
     }
   }
@@ -525,6 +568,10 @@ const heroShot = {
 
   .hero__media {
     margin-top: clamp(56px, 7vw, 104px);
+  }
+
+  .hero__parallax {
+    will-change: transform;
   }
 
   .hero__media .frame-window {

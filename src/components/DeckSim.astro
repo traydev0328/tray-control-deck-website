@@ -1,0 +1,985 @@
+---
+/**
+ * 라이브 조작대 — 홈페이지에서 직접 눌러 보는 웹 데모.
+ *
+ * · 실제 제품의 타일 구성을 그대로 옮겼다: 볼륨·OBS 장면·앱 실행·사운드보드·PC 계기판.
+ * · 모든 버튼은 진짜 <button> 이고 상태는 aria-pressed 로 노출한다(axe 위반 0 목표).
+ * · 소리는 기본 꺼짐 — 「소리 켜기」를 누른 순간에만 AudioContext 를 만든다.
+ * · 장치 프레임은 장식이므로 계기판 수치만 읽히게 하고, 나머지 라벨은 실제 텍스트로 둔다.
+ */
+import Icon from './Icon.astro';
+import { pick, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const copy = pick(lang, {
+  ko: {
+    eyebrow: '라이브 데모',
+    titleA: '누르기 전에,',
+    titleB: '먼저 눌러 보세요.',
+    lead: '아래 조작대는 웹에서 실제로 움직입니다. 볼륨, OBS 장면, 앱 실행, 사운드보드, PC 계기판까지 — 태블릿을 꺼내지 않아도 됩니다.',
+    caption: '웹 데모입니다. 실제 PC에 연결되어 있지 않으며, 소리는 기본으로 꺼져 있습니다. 같은 조작대가 앱에서는 그대로 동작합니다.',
+    volume: '볼륨',
+    mute: '음소거',
+    up: '볼륨 높이기',
+    down: '볼륨 낮추기',
+    obs: 'OBS 장면',
+    scenes: ['게임', '채팅', '브라우저'],
+    apps: '앱 실행',
+    appNames: ['Discord', 'Steam'],
+    soundboard: '사운드보드',
+    pads: ['팡', '코인', '부저', '비트'],
+    gauges: 'PC 계기판',
+    gaugeLabels: { cpu: 'CPU', gpu: 'GPU', mem: '메모리', temp: '온도' },
+    idle: '실행',
+    launching: '실행 중',
+    running: '실행됨',
+    status: '버튼을 눌러 보세요',
+    soundOn: '소리 켜기',
+    soundOff: '소리 끄기',
+    soundHint: '기본 꺼짐 · 합성음',
+    deck: ['MAIN', 'PAGE 1 / 3', 'LAN · P2P'],
+    volumeSay: '볼륨 {v}%',
+    mutedSay: '음소거',
+    unmutedSay: '음소거 해제',
+    sceneSay: 'OBS 장면 → {name}',
+    launchSay: '{name} 실행',
+    launchedSay: '{name} 실행됨',
+    padSay: '사운드보드 · {name}',
+    soundOnSay: '소리를 켰습니다. 버튼을 누르면 합성음이 납니다.',
+    soundOffSay: '소리를 껐습니다.',
+  },
+  en: {
+    eyebrow: 'Live demo',
+    titleA: 'Before you install,',
+    titleB: 'press something.',
+    lead: 'This deck really responds in the browser: volume, OBS scene, app launch, soundboard and a live PC gauge — no tablet needed.',
+    caption: 'A web demo. It is not connected to a real PC, and sound is off by default. The same deck runs in the app.',
+    volume: 'Volume',
+    mute: 'Mute',
+    up: 'Volume up',
+    down: 'Volume down',
+    obs: 'OBS scene',
+    scenes: ['Game', 'Chat', 'Browser'],
+    apps: 'Launch app',
+    appNames: ['Discord', 'Steam'],
+    soundboard: 'Soundboard',
+    pads: ['Pop', 'Coin', 'Buzzer', 'Beat'],
+    gauges: 'PC gauges',
+    gaugeLabels: { cpu: 'CPU', gpu: 'GPU', mem: 'Memory', temp: 'Temp' },
+    idle: 'Launch',
+    launching: 'Starting',
+    running: 'Running',
+    status: 'Press a button',
+    soundOn: 'Sound on',
+    soundOff: 'Sound off',
+    soundHint: 'Off by default · synthesised',
+    deck: ['MAIN', 'PAGE 1 / 3', 'LAN · P2P'],
+    volumeSay: 'Volume {v}%',
+    mutedSay: 'Muted',
+    unmutedSay: 'Unmuted',
+    sceneSay: 'OBS scene → {name}',
+    launchSay: 'Launching {name}',
+    launchedSay: '{name} running',
+    padSay: 'Soundboard · {name}',
+    soundOnSay: 'Sound is on. Buttons now play a synthesised tone.',
+    soundOffSay: 'Sound is off.',
+  },
+  ja: {
+    eyebrow: 'ライブデモ',
+    titleA: '入れる前に、',
+    titleB: 'まず押してみてください。',
+    lead: '下の操作盤はブラウザ上で実際に動きます。音量、OBS シーン、アプリ起動、サウンドボード、PC ゲージまで — タブレットは要りません。',
+    caption: 'ウェブのデモです。実際の PC には接続しておらず、音は初期状態でオフです。同じ操作盤がアプリでもそのまま動きます。',
+    volume: '音量',
+    mute: 'ミュート',
+    up: '音量を上げる',
+    down: '音量を下げる',
+    obs: 'OBS シーン',
+    scenes: ['ゲーム', 'チャット', 'ブラウザ'],
+    apps: 'アプリ起動',
+    appNames: ['Discord', 'Steam'],
+    soundboard: 'サウンドボード',
+    pads: ['ポン', 'コイン', 'ブザー', 'ビート'],
+    gauges: 'PC ゲージ',
+    gaugeLabels: { cpu: 'CPU', gpu: 'GPU', mem: 'メモリ', temp: '温度' },
+    idle: '起動',
+    launching: '起動中',
+    running: '起動済み',
+    status: 'ボタンを押してみてください',
+    soundOn: '音をオン',
+    soundOff: '音をオフ',
+    soundHint: '初期はオフ · 合成音',
+    deck: ['MAIN', 'PAGE 1 / 3', 'LAN · P2P'],
+    volumeSay: '音量 {v}%',
+    mutedSay: 'ミュート',
+    unmutedSay: 'ミュート解除',
+    sceneSay: 'OBS シーン → {name}',
+    launchSay: '{name} を起動',
+    launchedSay: '{name} 起動済み',
+    padSay: 'サウンドボード · {name}',
+    soundOnSay: '音をオンにしました。ボタンで合成音が鳴ります。',
+    soundOffSay: '音をオフにしました。',
+  },
+  'zh-cn': {
+    eyebrow: '在线演示',
+    titleA: '安装之前，',
+    titleB: '先按一下。',
+    lead: '下面这块面板在浏览器里真的会动：音量、OBS 场景、应用启动、音效板与 PC 仪表盘 —— 不用拿出平板。',
+    caption: '这是网页演示，并未连接到真实 PC，声音默认关闭。应用里的同一块面板就是这样的手感。',
+    volume: '音量',
+    mute: '静音',
+    up: '调高音量',
+    down: '调低音量',
+    obs: 'OBS 场景',
+    scenes: ['游戏', '聊天', '浏览器'],
+    apps: '启动应用',
+    appNames: ['Discord', 'Steam'],
+    soundboard: '音效板',
+    pads: ['啪', '金币', '蜂鸣', '节拍'],
+    gauges: 'PC 仪表盘',
+    gaugeLabels: { cpu: 'CPU', gpu: 'GPU', mem: '内存', temp: '温度' },
+    idle: '启动',
+    launching: '启动中',
+    running: '已启动',
+    status: '按一下试试',
+    soundOn: '打开声音',
+    soundOff: '关闭声音',
+    soundHint: '默认关闭 · 合成音',
+    deck: ['MAIN', 'PAGE 1 / 3', 'LAN · P2P'],
+    volumeSay: '音量 {v}%',
+    mutedSay: '静音',
+    unmutedSay: '取消静音',
+    sceneSay: 'OBS 场景 → {name}',
+    launchSay: '正在启动 {name}',
+    launchedSay: '{name} 已启动',
+    padSay: '音效板 · {name}',
+    soundOnSay: '声音已打开，按钮会发出合成音。',
+    soundOffSay: '声音已关闭。',
+  },
+});
+
+const strings = {
+  status: copy.status,
+  volume: copy.volumeSay,
+  muted: copy.mutedSay,
+  unmuted: copy.unmutedSay,
+  scene: copy.sceneSay,
+  launch: copy.launchSay,
+  launched: copy.launchedSay,
+  pad: copy.padSay,
+  soundOn: copy.soundOnSay,
+  soundOff: copy.soundOffSay,
+  soundLabelOn: copy.soundOn,
+  soundLabelOff: copy.soundOff,
+  launching: copy.launching,
+  running: copy.running,
+  idle: copy.idle,
+};
+
+const pads = [
+  { label: copy.pads[0], tone: 'pop' },
+  { label: copy.pads[1], tone: 'coin' },
+  { label: copy.pads[2], tone: 'buzz' },
+  { label: copy.pads[3], tone: 'beat' },
+];
+
+const gaugeOrder = [
+  { key: 'cpu', value: 34 },
+  { key: 'gpu', value: 51 },
+  { key: 'mem', value: 62 },
+  { key: 'temp', value: 58 },
+];
+---
+
+<section class="section sim" id="demo" aria-labelledby="sim-title">
+  <div class="sim__ambient" aria-hidden="true"></div>
+
+  <div class="container">
+    <div class="section-head reveal sim__head">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2 id="sim-title">
+        <span>{copy.titleA}</span>
+        <span class="text-grad">{copy.titleB}</span>
+      </h2>
+      <p class="lead">{copy.lead}</p>
+    </div>
+
+    <div class="sim__stage reveal" data-sim data-sim-strings={JSON.stringify(strings)}>
+      <div class="sim__glow" aria-hidden="true"></div>
+
+      <div class="sim__device">
+        <div class="sim__camera" aria-hidden="true"></div>
+        <div class="sim__screen">
+          <div class="sim__top" aria-hidden="true">
+            <span class="sim__live"><i></i>LIVE</span>
+            <b>{copy.deck[0]}</b>
+            <span class="sim__page">{copy.deck[1]}</span>
+            <span class="sim__lan">{copy.deck[2]}</span>
+          </div>
+
+          <div class="sim__grid">
+            {/* 볼륨 — 넓은 타일 */}
+            <div class="sim__tile sim__tile--volume">
+              <div class="sim__tile-head">
+                <Icon name="volume" />
+                <span>{copy.volume}</span>
+                <em data-vol-value>46%</em>
+              </div>
+              <div class="sim__meter" aria-hidden="true">
+                {Array.from({ length: 14 }).map(() => <i data-vol-seg></i>)}
+              </div>
+              <div class="sim__row">
+                <button class="sim__btn sim__btn--icon" type="button" data-vol-mute aria-pressed="false" aria-label={copy.mute}>
+                  <Icon name="mute" />
+                </button>
+                <button class="sim__btn sim__btn--step" type="button" data-vol-down aria-label={copy.down}>−</button>
+                <button class="sim__btn sim__btn--step" type="button" data-vol-up aria-label={copy.up}>+</button>
+              </div>
+            </div>
+
+            {/* OBS 장면 */}
+            <div class="sim__tile">
+              <div class="sim__tile-head">
+                <Icon name="record" />
+                <span>{copy.obs}</span>
+                <em data-obs-value>{copy.scenes[0]}</em>
+              </div>
+              <div class="sim__scenes">
+                {copy.scenes.map((scene, index) => (
+                  <button
+                    class="sim__btn sim__btn--chip"
+                    type="button"
+                    data-obs-scene={index}
+                    data-obs-label={scene}
+                    aria-pressed={index === 0 ? 'true' : 'false'}
+                  >
+                    {scene}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 앱 실행 */}
+            <div class="sim__tile">
+              <div class="sim__tile-head">
+                <Icon name="app" />
+                <span>{copy.apps}</span>
+              </div>
+              <div class="sim__apps">
+                <button class="sim__btn sim__btn--app" type="button" data-app="discord" data-app-name={copy.appNames[0]}>
+                  <Icon name="gamepad" />
+                  <b>{copy.appNames[0]}</b>
+                  <span data-app-state>{copy.idle}</span>
+                </button>
+                <button class="sim__btn sim__btn--app" type="button" data-app="steam" data-app-name={copy.appNames[1]}>
+                  <Icon name="play" />
+                  <b>{copy.appNames[1]}</b>
+                  <span data-app-state>{copy.idle}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 사운드보드 */}
+            <div class="sim__tile">
+              <div class="sim__tile-head">
+                <Icon name="music" />
+                <span>{copy.soundboard}</span>
+              </div>
+              <div class="sim__pads">
+                {pads.map((pad, index) => (
+                  <button class="sim__pad" type="button" data-pad={index} data-pad-label={pad.label} aria-label={`${copy.soundboard}: ${pad.label}`}>
+                    <span>{pad.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* PC 계기판 */}
+            <div class="sim__tile sim__tile--gauges">
+              <div class="sim__tile-head">
+                <Icon name="activity" />
+                <span>{copy.gauges}</span>
+              </div>
+              <ul class="sim__gauges">
+                {gaugeOrder.map((gauge) => (
+                  <li>
+                    <span class="sim__gauge-name">{copy.gaugeLabels[gauge.key as keyof typeof copy.gaugeLabels]}</span>
+                    <span class="sim__track" aria-hidden="true">
+                      <i data-gauge={gauge.key}></i>
+                    </span>
+                    <em data-gauge-val={gauge.key}>{gauge.key === 'temp' ? `${gauge.value}°C` : `${gauge.value}%`}</em>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div class="sim__foot">
+            <p class="sim__status" data-sim-status role="status" aria-live="polite">{copy.status}</p>
+            <button class="sim__sound" type="button" data-sim-sound aria-pressed="false" aria-label={copy.soundOn}>
+              <Icon name="volume" />
+              <span data-sim-sound-label>{copy.soundOn}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="sim__caption">{copy.caption} <span class="sim__hint">{copy.soundHint}</span></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sim {
+    position: relative;
+    overflow: clip;
+    padding-block: clamp(72px, 9vw, 132px);
+  }
+
+  .sim__ambient {
+    position: absolute;
+    inset: -8% -10% auto;
+    z-index: -1;
+    height: 74%;
+    pointer-events: none;
+    background:
+      radial-gradient(46% 52% at 22% 4%, rgba(143, 176, 255, 0.13), transparent 70%),
+      radial-gradient(40% 46% at 78% 0%, rgba(183, 157, 255, 0.11), transparent 72%),
+      radial-gradient(30% 36% at 52% 30%, rgba(103, 232, 249, 0.07), transparent 74%);
+  }
+
+  .sim__head {
+    max-width: 760px;
+  }
+
+  .sim__head h2 span {
+    display: block;
+  }
+
+  .sim__stage {
+    position: relative;
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+
+  .sim__glow {
+    position: absolute;
+    inset: 12% 6% 18%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(76, 110, 255, 0.26), transparent 74%);
+    filter: blur(70px);
+    pointer-events: none;
+  }
+
+  /* ── 태블릿 프레임 ── */
+  .sim__device {
+    position: relative;
+    padding: clamp(12px, 1.6vw, 20px);
+    border-radius: clamp(26px, 3vw, 38px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background:
+      linear-gradient(155deg, #1d1f26 0%, #0a0b0e 52%, #16181e 100%);
+    box-shadow:
+      0 60px 120px -60px rgba(0, 0, 0, 0.95),
+      0 20px 50px -40px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .sim__camera {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateX(-50%);
+  }
+
+  .sim__screen {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: clamp(14px, 1.8vw, 22px);
+    border-radius: clamp(16px, 2.2vw, 26px);
+    background:
+      linear-gradient(178deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 42%),
+      radial-gradient(90% 60% at 82% -10%, rgba(143, 176, 255, 0.12), transparent 62%),
+      linear-gradient(180deg, #080a0e 0%, #06070a 100%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+    /* 화면은 항상 어두운 패널이다 — 라이트 페이지에서도 글자·선 토큰을 다크로 고정한다. */
+    --text: #f4f5f7;
+    --text-2: #a3a6ae;
+    --text-3: #82868f;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-soft: rgba(255, 255, 255, 0.05);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --sim-accent: #8fb0ff;
+    --sim-accent-2: #67e8f9;
+    --sim-level: 0.46;
+  }
+
+  .sim__top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .sim__top b {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .sim__page {
+    margin-left: auto;
+  }
+
+  .sim__lan {
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-3);
+    letter-spacing: 0.08em;
+  }
+
+  .sim__live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--sim-accent-2);
+  }
+
+  .sim__live i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+    animation: sim-live 2.6s ease-in-out infinite;
+  }
+
+  @keyframes sim-live {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  /* ── 타일 그리드 ── */
+  .sim__grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sim__tile {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 118px;
+    padding: 13px;
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 58%),
+      rgba(255, 255, 255, 0.018);
+    transition:
+      border-color 260ms var(--ease),
+      background 260ms var(--ease),
+      transform 260ms var(--ease);
+  }
+
+  .sim__tile--volume {
+    grid-column: span 3;
+  }
+
+  .sim__tile:first-child,
+  .sim__tile:nth-child(2) {
+    grid-column: span 3;
+  }
+
+  .sim__tile--gauges {
+    grid-column: span 2;
+  }
+
+  .sim__tile-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-3);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .sim__tile-head :global(svg) {
+    width: 13px;
+    height: 13px;
+    opacity: 0.9;
+  }
+
+  .sim__tile-head em {
+    margin-left: auto;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-style: normal;
+    letter-spacing: 0.02em;
+  }
+
+  /* 볼륨 미터 */
+  .sim__meter {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 26px;
+    margin-block: auto 2px;
+  }
+
+  .sim__meter i {
+    flex: 1;
+    height: 34%;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.1);
+    transition:
+      background 220ms var(--ease),
+      height 220ms var(--ease);
+  }
+
+  .sim__meter i:nth-child(3n + 1) {
+    height: 52%;
+  }
+
+  .sim__meter i:nth-child(3n + 2) {
+    height: 70%;
+  }
+
+  .sim__meter i.is-on {
+    background: linear-gradient(180deg, var(--sim-accent-2), var(--sim-accent));
+    box-shadow: 0 0 12px -3px color-mix(in srgb, var(--sim-accent) 70%, transparent);
+  }
+
+  .sim__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ── 버튼 공통 (리플·눌림의 기준) ── */
+  .sim__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-2);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition:
+      transform 120ms var(--ease),
+      border-color 200ms var(--ease),
+      background 200ms var(--ease),
+      color 200ms var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sim__btn:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.075);
+  }
+
+  .sim__btn:active {
+    transform: scale(0.965);
+  }
+
+  .sim__btn :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .sim__btn--icon {
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+
+  .sim__btn--icon.is-active {
+    border-color: color-mix(in srgb, #ff8f9a 55%, var(--line));
+    background: rgba(255, 143, 154, 0.16);
+    color: #ffc3c9;
+  }
+
+  .sim__btn--step {
+    min-width: 40px;
+    height: 34px;
+    font-size: 0.9rem;
+    font-family: var(--font-mono);
+  }
+
+  .sim__btn--chip {
+    flex: 1;
+    min-height: 32px;
+    border-radius: var(--r-pill);
+    font-size: 0.66rem;
+  }
+
+  .sim__btn--chip[aria-pressed='true'] {
+    border-color: color-mix(in srgb, var(--sim-accent) 62%, transparent);
+    background: color-mix(in srgb, var(--sim-accent) 20%, transparent);
+    color: #eef2ff;
+    box-shadow: 0 0 20px -8px color-mix(in srgb, var(--sim-accent) 80%, transparent);
+  }
+
+  .sim__scenes {
+    display: flex;
+    gap: 6px;
+    margin-block: auto;
+  }
+
+  .sim__apps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-block: auto;
+  }
+
+  .sim__btn--app {
+    justify-content: flex-start;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
+
+  .sim__btn--app b {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .sim__btn--app span {
+    margin-left: auto;
+    color: var(--text-3);
+    font-size: 0.62rem;
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+
+  .sim__btn--app.is-running {
+    border-color: color-mix(in srgb, var(--sim-accent) 45%, transparent);
+  }
+
+  .sim__btn--app.is-running span::after {
+    content: '…';
+  }
+
+  .sim__btn--app.is-done {
+    border-color: rgba(74, 222, 128, 0.5);
+    background: rgba(74, 222, 128, 0.12);
+  }
+
+  .sim__btn--app.is-done span {
+    color: #9cf0bc;
+  }
+
+  /* 사운드보드 */
+  .sim__pads {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-block: auto;
+  }
+
+  .sim__pad {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    min-height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+    color: var(--text-2);
+    font-size: 0.66rem;
+    font-weight: 600;
+    transition:
+      transform 120ms var(--ease),
+      border-color 200ms var(--ease),
+      color 200ms var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sim__pad:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .sim__pad:active {
+    transform: scale(0.94);
+  }
+
+  .sim__pad.is-hit {
+    border-color: color-mix(in srgb, var(--sim-accent-2) 65%, transparent);
+    color: #eafcff;
+    animation: sim-pad 360ms var(--ease);
+  }
+
+  @keyframes sim-pad {
+    40% {
+      transform: scale(1.06);
+      box-shadow: 0 0 24px -6px color-mix(in srgb, var(--sim-accent-2) 75%, transparent);
+    }
+  }
+
+  /* 계기판 */
+  .sim__gauges {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-block: auto;
+  }
+
+  .sim__gauges li {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 38px;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-3);
+    font-size: 0.62rem;
+  }
+
+  .sim__gauge-name {
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .sim__track {
+    position: relative;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+  }
+
+  .sim__track i {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--sim-accent), var(--sim-accent-2));
+    transform-origin: left center;
+    transform: scaleX(0.3);
+    transition: transform 900ms var(--ease);
+  }
+
+  .sim__gauges em {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-style: normal;
+    text-align: right;
+  }
+
+  /* ── 하단 상태줄 ── */
+  .sim__foot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .sim__status {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sim__sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    color: var(--text-2);
+    font-size: 0.66rem;
+    font-weight: 600;
+    transition:
+      border-color 200ms var(--ease),
+      background 200ms var(--ease),
+      color 200ms var(--ease);
+  }
+
+  .sim__sound :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .sim__sound:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .sim__sound.is-on {
+    border-color: color-mix(in srgb, var(--sim-accent-2) 60%, transparent);
+    background: color-mix(in srgb, var(--sim-accent-2) 14%, transparent);
+    color: #eafcff;
+  }
+
+  .sim__caption {
+    margin-top: 20px;
+    max-width: 780px;
+    margin-inline: auto;
+    color: var(--text-3);
+    font-size: 0.78rem;
+    line-height: 1.7;
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  .sim__hint {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  /* ── 리플 ── */
+  .sim :global(.sim__ripple) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--sim-accent) 62%, transparent), transparent 68%);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(var(--rx, 0), var(--ry, 0), 0) scale(0.2);
+    animation: sim-ripple 620ms var(--ease) forwards;
+    will-change: transform, opacity;
+  }
+
+  @keyframes sim-ripple {
+    0% {
+      opacity: 0.6;
+      transform: translate3d(var(--rx, 0), var(--ry, 0), 0) scale(0.2);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--rx, 0), var(--ry, 0), 0) scale(1);
+    }
+  }
+
+  /* ── 반응형 ── */
+  @media (max-width: 900px) {
+    .sim__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sim__tile,
+    .sim__tile--volume,
+    .sim__tile--gauges,
+    .sim__tile:first-child,
+    .sim__tile:nth-child(2) {
+      grid-column: span 2;
+    }
+
+    .sim__tile--gauges {
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .sim__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .sim__tile {
+      min-height: 0;
+      padding: 11px;
+      gap: 8px;
+    }
+
+    /* 폰에서는 세로 길이를 줄인다 — 앱은 나란히, 패드는 한 줄. */
+    .sim__apps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .sim__btn--app {
+      padding: 0 8px;
+    }
+
+    .sim__btn--app span {
+      font-size: 0.58rem;
+    }
+
+    .sim__pads {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .sim__pad {
+      min-height: 42px;
+    }
+
+    .sim__foot {
+      flex-wrap: wrap;
+    }
+
+    .sim__status {
+      order: 2;
+      flex-basis: 100%;
+    }
+
+    .sim__sound {
+      order: 1;
+      margin-left: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sim__live i,
+    .sim__pad.is-hit {
+      animation: none !important;
+    }
+
+    .sim :global(.sim__ripple) {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/deck-sim.ts';
+</script>

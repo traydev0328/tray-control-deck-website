@@ -1,6 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ThemeStorePage from '../../components/ThemeStorePage.astro';
+import Showroom from '../../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../../lib/showroom';
+const showroomItems = buildShowroomItems('themes', 'en', null);
+const showroomText = showroomCopy('themes', 'en');
+
 ---
 
 <Base
@@ -9,4 +14,6 @@ import ThemeStorePage from '../../components/ThemeStorePage.astro';
   description="Preview the 36 built-in TRAY Control Deck themes on the real themefx engine, download a .traytheme pack, or build and upload your own."
 >
   <ThemeStorePage lang="en" />
+
+  <Showroom lang="en" kind="themes" items={showroomItems} copy={showroomText} />
 </Base>

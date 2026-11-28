@@ -29,6 +29,7 @@ import {
   RELEASES_URL,
   REPO_URL,
   TARGET_ORDER,
+  WEB_RELEASE,
   assetUrl,
   bundleVersionOf,
   tagArchiveUrl,
@@ -559,7 +560,7 @@ export function otaInfo(entries: ArchiveRelease[]): OtaInfo {
   const bundle = entry?.bundle ?? null;
   const mine = bundle?.version === OTA_RELEASE.version ? bundle : null;
   const available = Boolean(mine && mine.url && mine.sha256);
-  const fact = PUBLISHED_RELEASE.bundle;
+  const fact = WEB_RELEASE.bundle;
 
   return {
     bundleVersion: mine?.version || OTA_RELEASE.version,

@@ -15,8 +15,15 @@ const jsonLd = {
   url: `${SITE_URL}/en/docs/`,
   author: { '@type': 'Organization', name: 'TRAY' },
 };
+import Showroom from '../../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../../lib/showroom';
+const showroomItems = buildShowroomItems('docs', 'zh-cn', null);
+const showroomText = showroomCopy('docs', 'zh-cn');
+
 ---
 
 <Base lang="zh-cn" title="文档" description="TRAY Control Deck 的安装、配对、编辑器、影像、架构、协议、安全与已知限制文档。" jsonLd={jsonLd} ogType="article">
   <DocsPage lang="zh-cn" doc={doc} source={{ href: DOC_LINKS.readmeEn, label: 'Full manual on GitHub' }} />
+
+  <Showroom lang="zh-cn" kind="docs" items={showroomItems} copy={showroomText} />
 </Base>

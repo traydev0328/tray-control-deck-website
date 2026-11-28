@@ -4,6 +4,11 @@ import DownloadPage from '../components/DownloadPage.astro';
 import { getReleases } from '../lib/releases';
 
 const releases = await getReleases();
+import Showroom from '../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../lib/showroom';
+const showroomItems = buildShowroomItems('download', 'ko', releases);
+const showroomText = showroomCopy('download', 'ko');
+
 ---
 
 <Base
@@ -12,4 +17,6 @@ const releases = await getReleases();
   description="Windows 11 설치 파일과 Android 태블릿·폰 APK를 한국어 기본판과 English 에디션으로. GitHub Releases 업로드 상태와 SHA-256 확인 방법, 앱 내 자동 업데이트를 함께 안내합니다."
 >
   <DownloadPage lang="ko" releases={releases} />
+
+  <Showroom lang="ko" kind="download" items={showroomItems} copy={showroomText} />
 </Base>

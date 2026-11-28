@@ -4,6 +4,11 @@ import DownloadPage from '../../components/DownloadPage.astro';
 import { getReleases } from '../../lib/releases';
 
 const releases = await getReleases();
+import Showroom from '../../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../../lib/showroom';
+const showroomItems = buildShowroomItems('download', 'ja', releases);
+const showroomText = showroomCopy('download', 'ja');
+
 ---
 
 <Base
@@ -12,4 +17,6 @@ const releases = await getReleases();
   description="Windows 11 のインストーラーと Android タブレット・スマートフォン APK を、韓国語の既定版と English 版で。GitHub Releases の公開状況と SHA-256 の確認方法、アプリ内自動更新も案内します。"
 >
   <DownloadPage lang="ja" releases={releases} />
+
+  <Showroom lang="ja" kind="download" items={showroomItems} copy={showroomText} />
 </Base>

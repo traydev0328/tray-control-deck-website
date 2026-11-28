@@ -326,14 +326,38 @@ export const IOS_PWA = {
  * v1.6.1 번들은 `minNativeVersion 1.6.1` 이다 — 첫 실행 언어 선택 수정이 네이티브(WebView) 쪽에도
  * 걸려 있어서, v1.6.0 네이티브에는 번들을 주지 않고 설치 파일 교체만 안내한다.
  */
+/**
+ * 최신 웹(OTA) 릴리스 — v1.7.0 은 웹 번들·소스 ZT만 있는 OTA 전용 릴리스다.
+ * 네이티브 설치 파일(APK·Setup·호스트)은 v1.6.1 그대로 두고, /api/version 은
+ * latestWebVersion 1.7.0 · minNativeVersion 1.6.0 으로 알린다.
+ */
+export const WEB_RELEASE = {
+  version: '1.7.0',
+  tag: 'v1.7.0',
+  releasedAt: '2026-11-29',
+  minNativeVersion: '1.6.0',
+  releaseUrl: `${REPO_URL}/releases/tag/v1.7.0`,
+  // 값은 v1.7.0 최종 재업로드본의 실측(자동 프로필 행 레이아웃 패치 포함, 2026-11-29 확인).
+  bundle: {
+    name: 'tray-deck-web-bundle-1.7.0.zip',
+    size: 739470,
+    sha256: 'c88d99ab886a9168170119d378aab0beba8329f498f43ae95d8f4ecc8977b5a5',
+  },
+  source: {
+    name: 'TRAY_Control_Deck_Source_v1.7.0.zip',
+    size: 2086058,
+    sha256: 'b234319764d7abc06172c4e006a325a843882433a193a3985e7ef5a20a9148d8',
+  },
+} as const;
+
 export const OTA_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '1.6.1',
-  tag: 'v1.6.1',
-  /** OTA 번들 자산 이름 — `scripts/build-web-bundle.py` 가 만드는 파일(2026-11-28 게시본). */
-  bundleName: 'tray-deck-web-bundle-1.6.1.zip',
-  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. 그보다 낮으면 APK 재설치를 안내한다. */
-  minNativeVersion: '1.6.1',
+  version: '1.7.0',
+  tag: 'v1.7.0',
+  /** OTA 번들 자산 이름 — v1.7.0 게시본. */
+  bundleName: 'tray-deck-web-bundle-1.7.0.zip',
+  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v1.7.0 번들은 v1.6.0 네이티브부터 받는다. */
+  minNativeVersion: '1.6.0',
   androidVersionCode: 8,
   status: 'published' as const,
   /** 번들이 바꾸는 범위 — 네이티브(소켓·햅틱·지문)는 APK 그대로 둔다. */
@@ -536,12 +560,12 @@ export const PRIOR_RELEASE = {
  * 별도 파일이라, 홈페이지·API 는 이 파일의 해시를 따로 표기한다.
  */
 export const SOURCE_ARCHIVE = {
-  name: 'TRAY_Control_Deck_Source_v1.6.1.zip',
-  size: 2637467,
-  sha256: 'f2d7b66686cd6d0e71ea88f4912dc0f2e5e5382c7c8320464eac703a3a2c1db9',
-  version: '1.6.1',
-  tag: 'v1.6.1',
-  url: assetUrl('TRAY_Control_Deck_Source_v1.6.1.zip', 'v1.6.1'),
+  name: WEB_RELEASE.source.name,
+  size: WEB_RELEASE.source.size,
+  sha256: WEB_RELEASE.source.sha256,
+  version: WEB_RELEASE.version,
+  tag: WEB_RELEASE.tag,
+  url: assetUrl(WEB_RELEASE.source.name, WEB_RELEASE.tag),
 } as const;
 
 /**

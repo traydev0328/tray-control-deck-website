@@ -4,8 +4,15 @@ import OpenSourcePage from '../../components/OpenSourcePage.astro';
 import { getOpenSource } from '../../lib/content/opensource';
 
 const content = getOpenSource('en');
+import Showroom from '../../components/Showroom.astro';
+import { buildShowroomItems, showroomCopy } from '../../lib/showroom';
+const showroomItems = buildShowroomItems('source', 'en', null);
+const showroomText = showroomCopy('source', 'en');
+
 ---
 
 <Base lang="en" title="Open source" description="TRAY Control Deck is MIT licensed. Repositories, third-party notices, security reporting and contribution guide.">
   <OpenSourcePage lang="en" content={content} />
+
+  <Showroom lang="en" kind="source" items={showroomItems} copy={showroomText} />
 </Base>
