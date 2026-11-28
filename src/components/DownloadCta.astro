@@ -13,9 +13,12 @@ interface Props {
 const { lang, releases = null } = Astro.props;
 const ko = lang === 'ko';
 const targets = resolveTargets(releases);
-const readyCount = targets.filter((entry) => entry.state === 'ready').length;
 const latest = (releases ?? []).slice().sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0] ?? null;
 const latestLabel = latest ? `v${latest.version}` : `v${NEXT_RELEASE.version}`;
+// 진행률은 최신 릴리스 기준(이전 릴리스 자산과 섞지 않는다).
+const readyCount = latest
+  ? targets.filter((entry) => entry.state === 'ready' && entry.release?.tag === latest.tag).length
+  : 0;
 const pendingText = ko
   ? `${latestLabel} 릴리스 · 설치 파일 ${readyCount}/3 업로드됨 — 없는 파일 링크는 만들지 않습니다.`
   : `${latestLabel} release · ${readyCount}/3 installers uploaded — we never link to files that do not exist.`;
