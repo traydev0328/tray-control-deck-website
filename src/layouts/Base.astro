@@ -148,11 +148,8 @@ const otherLocales = LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]);
         window.requestAnimationFrame(tick);
       };
 
-      for (const el of counters) {
-        finalText.set(el, el.textContent ?? '');
-        if (reduce) continue;
-        el.textContent = format(el, Number(el.dataset.countFrom ?? 0));
-      }
+      // 최종 값은 그대로 두고, 화면에 들어오는 순간에만 0부터 센다(스크린리더·크롤러가 0을 읽지 않게).
+      for (const el of counters) finalText.set(el, el.textContent ?? '');
 
       if (reduce || !('IntersectionObserver' in window)) {
         targets.forEach((el) => el.classList.add('is-in', 'is-done'));

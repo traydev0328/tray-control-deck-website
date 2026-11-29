@@ -343,7 +343,7 @@ for (const id of ['linux', 'macos']) {
     entry.status === 'available' &&
       entry.size === expected.size &&
       entry.sha256 === expected.sha256 &&
-      String(entry.downloadUrl).endsWith(`/v2.0.0/${expected.fileName}`),
+      String(entry.downloadUrl).endsWith(`/v2.1.0/${expected.fileName}`),
     `${entry.status} ${entry.size} ${String(entry.sha256).slice(0, 12)}`,
   );
 }

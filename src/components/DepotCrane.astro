@@ -586,19 +586,31 @@ const copy = {
     pointer-events: none;
   }
 
-  /* 제목·설명이 거대 스텐실 워드와 3D 카드 위에서도 읽히도록 왼쪽 아래에 옅은 스크림을 깐다. */
-  .deck-hero__copy::before {
+  /* 하단 페이드 — 제목·설명이 거대 스텐실 워드와 3D 카드 위에서도 읽히게, 화면 폭 전체에 부드럽게 깐다. */
+  .deck-hero::after {
     content: '';
     position: absolute;
-    inset: -54px -40px -26px -70px;
-    z-index: -1;
-    border-radius: 28px;
-    background: radial-gradient(120% 110% at 18% 100%, rgba(4, 5, 9, 0.82) 0%, rgba(4, 5, 9, 0.5) 46%, rgba(4, 5, 9, 0) 76%);
+    inset: auto 0 0 0;
+    height: 54%;
+    z-index: 3;
     pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(4, 5, 9, 0.9) 0%,
+      rgba(4, 5, 9, 0.62) 32%,
+      rgba(4, 5, 9, 0.24) 58%,
+      rgba(4, 5, 9, 0) 86%
+    );
   }
 
-  html[data-theme='light'] .deck-hero__copy::before {
-    background: radial-gradient(120% 110% at 18% 100%, rgba(255, 249, 240, 0.9) 0%, rgba(255, 249, 240, 0.55) 46%, rgba(255, 249, 240, 0) 76%);
+  html[data-theme='light'] .deck-hero::after {
+    background: linear-gradient(
+      to top,
+      rgba(255, 249, 240, 0.92) 0%,
+      rgba(255, 249, 240, 0.6) 32%,
+      rgba(255, 249, 240, 0.2) 58%,
+      rgba(255, 249, 240, 0) 86%
+    );
   }
 
   .deck-hero__title {
@@ -635,10 +647,13 @@ const copy = {
   .deck-hero__lead {
     max-width: 42ch;
     margin-top: clamp(8px, 1vw, 12px);
-    color: var(--text-2);
+    color: #e8eefb;
     font-size: clamp(0.86rem, 0.8rem + 0.22vw, 1rem);
     line-height: 1.6;
-    text-shadow: 0 1px 18px rgba(0, 0, 0, 0.5);
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.8),
+      0 2px 18px rgba(0, 0, 0, 0.65),
+      0 0 40px rgba(3, 5, 9, 0.6);
   }
 
   html[data-theme='light'] .deck-hero__lead {

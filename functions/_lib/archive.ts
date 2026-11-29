@@ -108,29 +108,29 @@ const RELEASES_URL_FALLBACK = RELEASES_URL || `${REPO_URL}/releases`;
 /** 사이트가 아는 버전 계보 — 요약·강조점만 사람이 쓴다. 파일·해시는 릴리스에서 읽는다. */
 const VERSIONS: VersionMeta[] = [
   {
-    version: V210_RELEASE.version,
-    tag: V210_RELEASE.tag,
-    publishedAt: V210_RELEASE.publishedAt,
-    releaseUrl: V210_RELEASE.releaseUrl,
-    tagged: true,
-    summary: {
-      ko: '웹 번들만 담은 OTA 릴리스입니다(설치 파일은 v2.0.0 그대로, 최소 네이티브 2.0.0). 말과 손짓·파일·방송을 잇는 9가지 화면을 더했습니다 — 음성 명령, 자이로 에어마우스·레이저 포인터, 원격 파일 탐색기·PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 데스크 대시보드, 게임 스킬 쿨다운 덱, OBS 컨트롤 센터, 1×1·2×1·1×2·2×2 버튼 병합 에디터, 충전·배터리 자동 트리거. 번들은 tray-deck-web-bundle-2.1.0.zip(89개 파일 · 862,514 B)입니다.',
-      en: 'An OTA web-bundle release (installers stay at v2.0.0, minimum native 2.0.0). Nine new surfaces connect speech, motion, files and broadcasting: voice commands, a gyro air mouse with a laser pointer, a remote file explorer with PC lock, the deck preset marketplace, a standby desk dashboard, game skill cooldown tiles, an OBS control centre, a 1×1/2×1/1×2/2×2 tile merge editor and charger/battery auto triggers. The bundle is tray-deck-web-bundle-2.1.0.zip (89 files, 862,514 B).',
-    },
-    highlights: {
-      ko: ['음성 명령 · 에어마우스', '파일 탐색기 · PC 잠금 · OBS', '프리셋 마켓 · 병합 에디터', '번들만 (설치 파일 v2.0.0)'],
-      en: ['Voice · air mouse', 'Files · PC lock · OBS', 'Preset market · merge editor', 'Bundle only (installers v2.0.0)'],
-    },
-  },
-  {
     version: PUBLISHED_RELEASE.version,
     tag: PUBLISHED_RELEASE.tag,
     publishedAt: PUBLISHED_RELEASE.publishedAt,
     releaseUrl: PUBLISHED_RELEASE.releaseUrl,
     tagged: true,
     summary: {
-      ko: 'PC를 손안으로 가져오는 릴리스입니다. PC에서 실행 중인 앱으로 자동 전환, 클립보드·이미지 양방향, 앱별 실시간 볼륨 믹서, 트랙패드·무선 키보드, PC 화면 미니뷰, 원탭 굿나잇, Wake-on-LAN, 게이밍 계기판, 플러그인 SDK를 더했고 페어링 전에 화면 업데이트를 확인하는 OTA 카드를 넣었습니다. versionCode는 11, OTA 번들은 tray-deck-web-bundle-2.0.0.zip(82개 파일 · minimum native 2.0.0)입니다.',
-      en: 'The release that puts the PC in your hand: automatic switching to the app in front, clipboard and images both ways, a live per-app volume mixer, a trackpad with a wireless keyboard, a PC screen mini-view, one-tap goodnight, Wake-on-LAN, a gaming dashboard and the plugin SDK — plus an OTA card that checks for a newer screen bundle before you pair. versionCode is 11 and the OTA bundle is tray-deck-web-bundle-2.0.0.zip (82 files, minimum native 2.0.0).',
+      ko: '설치 파일 8종·OTA 번들·전체 소스를 함께 낸 릴리스입니다. 말과 손짓, 파일, 방송을 잇는 9가지 화면(음성 명령, 자이로 에어마우스·레이저 포인터, 원격 파일 탐색기·PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 대시보드, 게임 스킬 쿨다운, OBS 컨트롤 센터, 2×1·2×2 병합 에디터, 충전·배터리 자동 트리거)에 더해, PC가 자기 소스를 빌드·교체·재시작하는 SelfBuildUpdater, 빠진 .NET SDK·JDK 17·Android SDK 자동 설치, 폰 인앱 APK 업데이터, OTA 다운로드 파일 잠금 수정이 들어갔습니다. versionCode 12, 번들은 tray-deck-web-bundle-2.1.0.zip(89개 파일 · 878,343 B · 최소 네이티브 2.1.0)입니다.',
+      en: 'A full release: eight installers, the OTA bundle and the complete source. Nine surfaces connect speech, motion, files and broadcasting (voice commands, gyro air mouse with laser, remote file explorer with PC lock, preset marketplace, standby dashboard, game cooldowns, OBS control centre, 2×1/2×2 merge editor, charger/battery triggers), plus SelfBuildUpdater (the PC rebuilds its own source and restarts), automatic install of the missing .NET SDK, JDK 17 and Android SDK, the phone’s in-app APK updater and the OTA download file-lock fix. versionCode 12; the bundle is tray-deck-web-bundle-2.1.0.zip (89 files, 878,343 B, minimum native 2.1.0).',
+    },
+    highlights: {
+      ko: ['설치 8종 + OTA 번들 + 소스', '음성 · 에어마우스 · 파일 · OBS', 'PC 자체 소스 빌드 · 폰 APK 업데이터', 'versionCode 12 · 최소 네이티브 2.1.0'],
+      en: ['8 installers + OTA bundle + source', 'Voice · air mouse · files · OBS', 'PC self-build · phone APK updater', 'versionCode 12 · minimum native 2.1.0'],
+    },
+  },
+  {
+    version: '2.0.0',
+    tag: 'v2.0.0',
+    publishedAt: '2026-11-29T01:06:06Z',
+    releaseUrl: `${REPO_URL}/releases/tag/v2.0.0`,
+    tagged: true,
+    summary: {
+      ko: 'PC를 손안으로 가져온 릴리스입니다. 전경 앱 자동 전환, 클립보드·이미지 양방향, 앱별 볼륨 믹서, 트랙패드·무선 키보드, PC 화면 미니뷰, 원탭 굿나잇, Wake-on-LAN, 게이밍 계기판, 플러그인 SDK를 더했고 페어링 전에 화면 업데이트를 확인하는 OTA 카드를 넣었습니다. versionCode 11, OTA 번들은 tray-deck-web-bundle-2.0.0.zip(82개 파일)입니다.',
+      en: 'The release that put the PC in your hand: automatic switching to the app in front, clipboard and images both ways, a live per-app volume mixer, a trackpad with a wireless keyboard, a PC screen mini-view, one-tap goodnight, Wake-on-LAN, a gaming dashboard and the plugin SDK — plus an OTA card that checks for a newer screen bundle before you pair. versionCode 11; the OTA bundle is tray-deck-web-bundle-2.0.0.zip (82 files).',
     },
     highlights: {
       ko: ['PC 라이브 화면 9종', '트랙패드 · 클립보드 · 믹서', '굿나잇 · Wake-on-LAN · 게이밍 계기판', 'versionCode 11 · 번들 2.0.0'],
@@ -319,6 +319,24 @@ function pinned150(): ArchiveAsset[] {
 function pinnedLatest(): ArchiveAsset[] {
   return pinnedFrom(PUBLISHED_RELEASE);
 }
+
+/**
+ * 확인된 v2.0.0 자산 사실(11종) — v2.1.0 이 PUBLISHED_RELEASE 가 되면서 v2.0.0 은 아카이브에서
+ * 고정값이 필요하다. 값은 v2.0.0 릴리스 자산의 실측 크기·SHA-256 이다.
+ */
+const PINNED_200: ArchiveAsset[] = [
+  { name: 'TRAY_Control_Deck_Setup.exe', size: 66343587, sha256: 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7', url: assetUrl('TRAY_Control_Deck_Setup.exe', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_Setup_EN.exe', size: 66373304, sha256: '37365d50c747906fb8450bfda68e54a75a00593f7330be0018752d4afea16468', url: assetUrl('TRAY_Control_Deck_Setup_EN.exe', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_Tablet.apk', size: 3640490, sha256: '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a', url: assetUrl('TRAY_Control_Deck_Tablet.apk', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_Tablet_EN.apk', size: 3640490, sha256: 'a8350a7c7a954eb68ed2ade34e2bc6b6648679d0ec9ccddf0b5808ed34da6414', url: assetUrl('TRAY_Control_Deck_Tablet_EN.apk', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_Phone.apk', size: 3640534, sha256: 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5', url: assetUrl('TRAY_Control_Deck_Phone.apk', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_Phone_EN.apk', size: 3640534, sha256: 'db9d93ee06636947225fb104a11f6edbad78c7842f71f70240cf691fe2cad1d5', url: assetUrl('TRAY_Control_Deck_Phone_EN.apk', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', size: 49737802, sha256: '4d0eef19208a455f072273d7b39611b0163a259b25fb1afed580b80a6141d3de', url: assetUrl('TRAY_Control_Deck_Linux_x64.tar.gz', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', size: 46123928, sha256: 'd15ef4b2386f0c9c61e98bb89796a10563cdec620448f22e5394c35bea0e41f3', url: assetUrl('TRAY_Control_Deck_macOS_arm64.tar.gz', 'v2.0.0') },
+  { name: 'tray-deck-web-bundle-2.0.0.zip', size: 793384, sha256: '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0', url: assetUrl('tray-deck-web-bundle-2.0.0.zip', 'v2.0.0') },
+  { name: 'TRAY_Control_Deck_Source_v2.0.0.zip', size: 2171957, sha256: 'b01b8c9a46a0f45d30c1013c1577aaf7bf235606f72a4c5b56f833e262881e6d', url: assetUrl('TRAY_Control_Deck_Source_v2.0.0.zip', 'v2.0.0') },
+  { name: 'SHA256SUMS.txt', size: 876, sha256: '2aedfd4d6e01acd12849f51877d1559e6ab3e024b4d7ca0af128e087916b84d4', url: assetUrl('SHA256SUMS.txt', 'v2.0.0') },
+];
 
 /** 확인된 v1.6.1 자산 사실 — 8종 + 번들 + 소스 + 체크섬(11종). */
 function pinned161(): ArchiveAsset[] {
@@ -567,6 +585,7 @@ export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined)
   const pinned: Record<string, ArchiveAsset[]> = {
     // v2.1.0 은 PUBLISHED_RELEASE 와 같은 태그다 — 설치 파일·번들·소스를 모두 담은 pinnedLatest() 하나로 만든다.
     [PUBLISHED_RELEASE.tag]: pinnedLatest(),
+    'v2.0.0': PINNED_200,
     [V170_RELEASE.tag]: pinned170(),
     [V161_RELEASE.tag]: pinned161(),
     [PREVIOUS_RELEASE.tag]: pinned160(),

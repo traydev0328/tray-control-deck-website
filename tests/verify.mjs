@@ -201,17 +201,17 @@ for (const viewport of [
     const tocTop = await page.evaluate(() => Math.round(document.getElementById('protocol')?.getBoundingClientRect().top ?? -999));
     results.checks.push({ name: 'docs TOC scrolls to section', pass: scrolled && hash === '#protocol', detail: `${hash} top=${tocTop}` });
 
-    // 버전 아카이브: v2.0.0 → v1.3.0 전환 (기본 선택은 최신 안정판 v2.0.0)
+    // 버전 아카이브: v2.1.0 → v1.3.0 전환 (기본 선택은 최신 안정판 v2.1.0)
     await page.goto(BASE + '/downloads', { waitUntil: 'networkidle' });
     const beforeSwitch = await page.evaluate(() => ({
       hidden: document.querySelector('[data-ver-panel="1.3.0"]')?.hasAttribute('hidden') ?? null,
-      selected: document.querySelector('[data-ver-tab="2.0.0"]')?.getAttribute('aria-selected') ?? null,
+      selected: document.querySelector('[data-ver-tab="2.1.0"]')?.getAttribute('aria-selected') ?? null,
     }));
     await page.locator('[data-ver-tab="1.3.0"]').click();
     await page.waitForTimeout(900);
     const afterSwitch = await page.evaluate(() => {
       const panel = document.querySelector('[data-ver-panel="1.3.0"]');
-      const other = document.querySelector('[data-ver-panel="2.0.0"]');
+      const other = document.querySelector('[data-ver-panel="2.1.0"]');
       const tt = panel?.textContent ?? '';
       return {
         selected: document.querySelector('[data-ver-tab="1.3.0"]')?.getAttribute('aria-selected') ?? '',
@@ -225,7 +225,7 @@ for (const viewport of [
       };
     });
     results.checks.push({
-      name: 'version archive v2.0.0 → v1.3.0',
+      name: 'version archive v2.1.0 → v1.3.0',
       pass:
         beforeSwitch.hidden === true &&
         beforeSwitch.selected === 'true' &&
