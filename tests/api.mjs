@@ -240,14 +240,14 @@ check('버전 API CORS 허용', versionResponse.headers.get('access-control-allo
 check('버전 API JSON', (versionResponse.headers.get('content-type') ?? '').includes('application/json'), versionResponse.headers.get('content-type') ?? '');
 check('스키마 4', versionBody.schemaVersion === 4, String(versionBody.schemaVersion));
 check(
-  '제품 버전 1.6.1',
-  versionBody.productVersion?.version === '1.6.1' &&
+  '제품 버전 2.0.0',
+  versionBody.productVersion?.version === '2.0.0' &&
     ['published', 'partial', 'pending_upload'].includes(versionBody.productVersion?.status),
   `${versionBody.productVersion?.version} / ${versionBody.productVersion?.status}`,
 );
 check(
   '내려받을 수 있는 최신 배포본',
-  /^1\.\d+\.\d+$/.test(versionBody.version ?? '') &&
+  /^\d+\.\d+\.\d+$/.test(versionBody.version ?? '') &&
     versionBody.tag === `v${versionBody.version}` &&
     ['published', 'partial', 'pending_upload'].includes(versionBody.releaseStatus),
   `${versionBody.version} / ${versionBody.releaseStatus}`,
@@ -288,29 +288,29 @@ check(
   versionTargets.filter((entry) => entry.status === 'pending').map((entry) => entry.id).join(','),
 );
 check(
-  '한국어 v1.6.1 실측 해시(Setup·태블릿·폰)',
-  byId.windows?.sha256 === '9db13d15c4dda0ef61c8c672795b5829ab22c650d369e8eb467357f99dcd5821' &&
-    byId.tablet?.sha256 === '2e9cf9ce856fa69c78658dc054ed8fcca5c092bbd37ecfee70cab3f642eead22' &&
-    byId.phone?.sha256 === '9a20318ed2e9037d2d8f5ee63d2a33138f4a740faa0a5affd0015318220fc26b',
+  '한국어 v2.0.0 실측 해시(Setup·태블릿·폰)',
+  byId.windows?.sha256 === 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7' &&
+    byId.tablet?.sha256 === '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a' &&
+    byId.phone?.sha256 === 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5',
   `${String(byId.windows?.sha256).slice(0, 8)} / ${String(byId.tablet?.sha256).slice(0, 8)}`,
 );
 
 check(
   'latestStable',
-  versionBody.latestStable?.version === '1.6.1' && versionBody.latestStable?.tag === 'v1.6.1',
+  versionBody.latestStable?.version === '2.0.0' && versionBody.latestStable?.tag === 'v2.0.0',
   JSON.stringify(versionBody.latestStable ?? null),
 );
 
-/* 6-b ─ OTA 블록 (v1.6.1 풀 소스 번들) */
+/* 6-b ─ OTA 블록 (v2.0.0 풀 소스 번들) */
 const ota = versionBody.ota ?? {};
 check('ota 있음', typeof ota === 'object' && ota !== null, Object.keys(ota).join(','));
-check('ota.bundleVersion 1.6.1', ota.bundleVersion === '1.6.1', String(ota.bundleVersion));
-check('ota.minNativeVersion 1.6.1', ota.minNativeVersion === '1.6.1', String(ota.minNativeVersion));
+check('ota.bundleVersion 2.0.0', ota.bundleVersion === '2.0.0', String(ota.bundleVersion));
+check('ota.minNativeVersion 2.0.0', ota.minNativeVersion === '2.0.0', String(ota.minNativeVersion));
 check(
   'ota.fileName·크기·해시(게시본)',
-  ota.fileName === 'tray-deck-web-bundle-1.6.1.zip' &&
-    ota.size === 651007 &&
-    ota.sha256 === '04b8957772a39697b52941a1b9ab67c45f9740edf310b4de7a7f51824e98e75a',
+  ota.fileName === 'tray-deck-web-bundle-2.0.0.zip' &&
+    ota.size === 793384 &&
+    ota.sha256 === '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0',
   `${ota.fileName} ${ota.size} ${String(ota.sha256 ?? '').slice(0, 12)}`,
 );
 check('ota.status available', ota.status === 'available', String(ota.status));

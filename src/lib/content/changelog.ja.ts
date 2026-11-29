@@ -8,6 +8,52 @@ export const ja: ChangelogContent = {
   artifactsLabel: 'SHA-256 チェックサム',
   releases: [
     {
+      version: '2.0.0',
+      date: '2026-11-29',
+      title: 'PC を手の中へ — PC ライブ画面 9 種とペアリング前の OTA 確認',
+      status: '公開済み · アセット 11 種（インストーラー 8・OTA バンドル 2.0.0・全ソース ZIP・SHA256SUMS.txt）· versionCode 11',
+      summary:
+        'PC で使う画面を大きく増やしたリリースです。前面アプリへの自動切り替え、クリップボードと画像の双方向、アプリ別のリアルタイム音量ミキサー、トラックパッドとワイヤレスキーボード、PC 画面のミニビュー、ワンタップおやすみ、Wake-on-LAN、ゲーミング計器、プラグイン SDK を追加し、ペアリング画面には PC なしでも画面更新を確認できる OTA カードを入れました。v1.7.0 のウェブバンドル 12 機能（Adaptive FX・自動プロファイル・タイピング記録マクロ・オーディオデック・リモートデック・PPT リモートなど）も同じ画面に含まれます。versionCode は 11、OTA バンドルは tray-deck-web-bundle-2.0.0.zip（82 ファイル・最小ネイティブ 2.0.0）です。',
+      groups: [
+        {
+          title: '新しい画面（エンジンが PC 上で実行）',
+          items: [
+            '**前面アプリへの自動切り替え** — エンジンが 400ms ごとにアクティブウィンドウを読み `foreground.state` を送り、デックはキーワード規則に合うページへスライドします。固定（PIN）したページは変わりません。',
+            '**クリップボードと画像の双方向** — テキスト 64KB・画像 4MB まで双方向に。受け取ったテキストは端末のクリップボードにも入ります。他のアプリがクリップボードを使用中なら最大 6 回再試行し、失敗理由を表示します。',
+            '**アプリ別ミキサー · トラックパッドとキーボード · 画面ミニビュー** — Windows から読み直した実際の音量、1 本指の移動と 2 本指のスクロール・右クリック・ドラッグ、1〜15fps の画面プレビュー。ロック画面ではピクセルを送りません。',
+            '**ワンタップおやすみ · Wake-on-LAN · ゲーミング計器 · プラグイン SDK** — ミュート・モニター電源オフ・ロック・終了予約を一度に、マジックパケットで PC を起動（起動確認は認証再接続のみ）、6 計器とフレームタイムグラフ、`plugins/<id>/plugin.json` 1 フォルダでボタン追加。',
+          ],
+        },
+        {
+          title: 'ペアリング前の OTA 確認',
+          items: [
+            'ペアリング画面にアプリ・画面のバージョン、確認ボタン、受け取れるバンドルのバージョンとサイズ、進行状況付きの「今すぐ適用」、ウェブサイトとリリースノートへのリンクを追加しました。PC がなくても最新画面を先に取得できます。',
+            'バンドルは SHA-256 が一致したときだけ適用され、新しい画面が 3 秒以内に表示されない場合は以前の画面へ自動でロールバックします。`minNativeVersion 2.0.0` より古いアプリにはバンドルの代わりに新しいインストーラーを案内します。',
+          ],
+        },
+        {
+          title: 'ビルドと検証（正直な区分）',
+          items: [
+            'GitHub Actions `release-build` #18（実行 46208202270）がコミット `9e9b849` から Windows NSIS 2 種・Linux・macOS・Android APK 4 種・OTA バンドルをビルドし、i18n ゲート・C# テスト・ヘッドレス Chromium 24 画面・Android lint/テスト・バンドル `--check` がすべて通りました。',
+            'ローカルでも Roslyn でコンパイルし **C# テスト 173 件すべて合格**、Playwright の v2.0.0 18+6 画面と v1.6.0 回帰 16 画面で JS エラー 0 を確認しました。',
+            '**実機（Windows PC・タブレット）での試験はしていません** — クリップボード・キャプチャ・SendInput・Core Audio は実機での確認が必要です。APK はリリースキーの秘密値がないため **debug キーでテスト署名**され、Windows インストーラーは未署名のため SmartScreen の警告が出る場合があります。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '37365d50c747906fb8450bfda68e54a75a00593f7330be0018752d4afea16468' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4d0eef19208a455f072273d7b39611b0163a259b25fb1afed580b80a6141d3de' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd15ef4b2386f0c9c61e98bb89796a10563cdec620448f22e5394c35bea0e41f3' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'a8350a7c7a954eb68ed2ade34e2bc6b6648679d0ec9ccddf0b5808ed34da6414' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'db9d93ee06636947225fb104a11f6edbad78c7842f71f70240cf691fe2cad1d5' },
+        { name: 'tray-deck-web-bundle-2.0.0.zip', sha: '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0' },
+        { name: 'TRAY_Control_Deck_Source_v2.0.0.zip', sha: 'b01b8c9a46a0f45d30c1013c1577aaf7bf235606f72a4c5b56f833e262881e6d' },
+      ],
+    },
+    {
       version: '1.6.1',
       date: '2026-11-28',
       title: '初回起動の言語選択を修正 · WebView の内部再読み込みを許可（パッチ）',

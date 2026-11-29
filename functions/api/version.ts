@@ -65,6 +65,7 @@ import {
   type Edition,
   type HostId,
   type TargetId,
+  V170_RELEASE,
   WEB_RELEASE,
 } from '../_lib/release';
 import { archivePayload, buildArchive, latestStable, otaInfo } from '../_lib/archive';
@@ -218,24 +219,25 @@ function fallbackReleases(): ReleaseFact[] {
     sha256: PUBLISHED_RELEASE.bundle.sha256,
   });
   // v1.7.0 — 웹 번들·소스만 있는 OTA 전용 릴리스(설치 파일 없음).
+  // 주의: 여기서 WEB_RELEASE(2.0.0)를 쓰면 tag 가 겹쳐 v2.0.0 항목이 이 3개짜리로 덮인다 — 별도 상수를 쓴다.
   const webAssets = [
     {
-      name: WEB_RELEASE.bundle.name,
-      size: WEB_RELEASE.bundle.size,
-      url: assetUrl(WEB_RELEASE.bundle.name, WEB_RELEASE.tag),
-      sha256: WEB_RELEASE.bundle.sha256,
+      name: V170_RELEASE.bundle.name,
+      size: V170_RELEASE.bundle.size,
+      url: assetUrl(V170_RELEASE.bundle.name, V170_RELEASE.tag),
+      sha256: V170_RELEASE.bundle.sha256,
     },
     {
-      name: WEB_RELEASE.source.name,
-      size: WEB_RELEASE.source.size,
-      url: assetUrl(WEB_RELEASE.source.name, WEB_RELEASE.tag),
-      sha256: WEB_RELEASE.source.sha256,
+      name: V170_RELEASE.source.name,
+      size: V170_RELEASE.source.size,
+      url: assetUrl(V170_RELEASE.source.name, V170_RELEASE.tag),
+      sha256: V170_RELEASE.source.sha256,
     },
     {
-      name: 'SHA256SUMS.txt',
-      size: null,
-      url: assetUrl('SHA256SUMS.txt', WEB_RELEASE.tag),
-      sha256: null,
+      name: V170_RELEASE.checksums.name,
+      size: V170_RELEASE.checksums.size,
+      url: assetUrl(V170_RELEASE.checksums.name, V170_RELEASE.tag),
+      sha256: V170_RELEASE.checksums.sha256,
     },
   ];
   return [
@@ -247,10 +249,10 @@ function fallbackReleases(): ReleaseFact[] {
       assets,
     },
     {
-      tag: WEB_RELEASE.tag,
-      version: WEB_RELEASE.version,
-      publishedAt: `${WEB_RELEASE.releasedAt}T00:00:00Z`,
-      url: WEB_RELEASE.releaseUrl,
+      tag: V170_RELEASE.tag,
+      version: V170_RELEASE.version,
+      publishedAt: `${V170_RELEASE.releasedAt}T16:04:57Z`,
+      url: V170_RELEASE.releaseUrl,
       assets: webAssets,
     },
   ];
@@ -482,7 +484,8 @@ async function body(request: Request): Promise<string> {
             fileName: ota.fileName,
             downloadUrl: ota.bundleUrl,
             size: ota.size ?? 0,
-            fileCount: 79,
+            // v2.0.0 번들은 82개 파일이다(화면·테마·언어팩·프리셋·동작 카탈로그·플러그인).
+            fileCount: 82,
             notesUrl: ota.patchNotes?.url ?? WEB_RELEASE.releaseUrl,
           }
         : null,

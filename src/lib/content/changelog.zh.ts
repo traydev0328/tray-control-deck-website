@@ -8,6 +8,52 @@ export const zh: ChangelogContent = {
   artifactsLabel: 'SHA-256 校验和',
   releases: [
     {
+      version: '2.0.0',
+      date: '2026-11-29',
+      title: '把 PC 握在手中 —— 九项 PC 实时画面与配对前 OTA 检查',
+      status: '已发布 · 11 种资源（8 个安装程序、OTA 包 2.0.0、完整源码 ZIP、SHA256SUMS.txt）· versionCode 11',
+      summary:
+        '这一版大幅扩充了在 PC 上使用面板的能力：自动切换到前台应用、剪贴板与图片双向传输、逐应用实时音量混音器、触控板与无线键盘、PC 画面小窗、一键晚安、Wake-on-LAN、游戏仪表盘以及插件 SDK；配对界面新增 OTA 卡片，即使没有 PC 也能先检查并取得最新的面板。v1.7.0 的 12 项网页包功能（Adaptive FX、自动配置、打字记录宏、音频面板、远程面板、PPT 遥控等）也包含在同一套画面中。versionCode 为 11，OTA 包为 tray-deck-web-bundle-2.0.0.zip（82 个文件、最低原生版本 2.0.0）。',
+      groups: [
+        {
+          title: '新增画面（由 PC 上的引擎执行）',
+          items: [
+            '**前台应用自动切换** —— 引擎每 400ms 读取活动窗口并推送 `foreground.state`，面板按关键词规则滑到对应页面；固定（PIN）的页面不会切换。',
+            '**剪贴板与图片双向** —— 文本最多 64KB、图片最多 4MB 双向传输，收到的文本也会进入设备剪贴板；若其他程序占用剪贴板，最多重试 6 次并显示失败原因。',
+            '**逐应用混音器 · 触控板与键盘 · 画面小窗** —— 从 Windows 重新读取的真实音量、单指移动与双指滚动/右键/拖拽、1~15fps 画面预览；锁屏时不发送任何像素。',
+            '**一键晚安 · Wake-on-LAN · 游戏仪表盘 · 插件 SDK** —— 一次完成静音、关闭显示器、锁定与定时关机；以魔术包唤醒（是否启动只以认证重连确认）；六个仪表与帧时间曲线；用 `plugins/<id>/plugin.json` 一个目录添加按钮。',
+          ],
+        },
+        {
+          title: '配对前的 OTA 检查',
+          items: [
+            '配对界面显示应用与画面版本、检查按钮、可获取包的版本与大小、带进度的立即应用，以及网站与发行说明链接 —— 全新安装在没有 PC 的情况下也能先取得最新画面。',
+            '包只在 SHA-256 一致时才会应用，新画面若 3 秒内未显示则自动回滚到上一画面；低于 `minNativeVersion 2.0.0` 的应用会改为收到新安装程序提示。',
+          ],
+        },
+        {
+          title: '构建与验证（如实区分）',
+          items: [
+            'GitHub Actions `release-build` #18（运行 46208202270）从提交 `9e9b849` 一次性构建了 Windows NSIS 两种、Linux、macOS、四种 Android APK 与 OTA 包，i18n 关卡、C# 测试、无头 Chromium 24 个画面、Android lint/测试与包 `--check` 全部通过。',
+            '本地也用 Roslyn 编译，**173 个 C# 测试全部通过**，Playwright 的 v2.0.0 18+6 个画面与 v1.6.0 回归 16 个画面均无 JS 错误。',
+            '**未在真机（Windows PC、平板）上测试** —— 剪贴板、截屏、SendInput 与 Core Audio 仍需实机确认。APK 因未配置发布密钥而**使用 debug 密钥测试签名**，Windows 安装程序未签名，可能出现 SmartScreen 警告。',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '37365d50c747906fb8450bfda68e54a75a00593f7330be0018752d4afea16468' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4d0eef19208a455f072273d7b39611b0163a259b25fb1afed580b80a6141d3de' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd15ef4b2386f0c9c61e98bb89796a10563cdec620448f22e5394c35bea0e41f3' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'a8350a7c7a954eb68ed2ade34e2bc6b6648679d0ec9ccddf0b5808ed34da6414' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'db9d93ee06636947225fb104a11f6edbad78c7842f71f70240cf691fe2cad1d5' },
+        { name: 'tray-deck-web-bundle-2.0.0.zip', sha: '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0' },
+        { name: 'TRAY_Control_Deck_Source_v2.0.0.zip', sha: 'b01b8c9a46a0f45d30c1013c1577aaf7bf235606f72a4c5b56f833e262881e6d' },
+      ],
+    },
+    {
       version: '1.6.1',
       date: '2026-11-28',
       title: '修复首次启动语言选择 · 允许 WebView 内部刷新（补丁）',

@@ -1,7 +1,7 @@
 /**
  * 다운로드 대상 정의와 릴리스 자산 해석.
  *
- * 원칙(지시서 8장 · v1.6.1 지시서 1-A)
+ * 원칙(지시서 8장 · v2.0.0 지시서 1-A)
  * - 없는 파일로 가는 링크를 만들지 않는다. 어떤 릴리스의 설치 파일이 GitHub Releases 에 아직
  *   업로드되지 않았다면 "업로드 대기(Pending upload)" 상태를 그대로 보여 주고 Releases 페이지만
  *   연결한다. 크기·SHA-256 도 모르면 비워 둔다(추정값 금지).
@@ -10,7 +10,7 @@
  *   버튼이 된다. 자산이 일부만 올라온 릴리스에서는 있는 카드만 활성화된다.
  * - 한국어 기본판과 English 에디션은 같은 앱(같은 패키지·서명 키)이고 파일 이름만 다르다.
  *   그래서 카드는 세 플랫폼 × 두 에디션 = 6개 설치 파일을 각각 보여 준다.
- * - v1.6.1·v1.6.0·v1.5.0·v1.3.0 은 이미 게시된 릴리스다. 빌드 시 GitHub API 가 실패해도 카드가 "업로드 대기"로
+ * - v2.0.0·v1.7.0·v1.6.1·v1.6.0·v1.5.0·v1.3.0 은 이미 게시된 릴리스다. 빌드 시 GitHub API 가 실패해도 카드가 "업로드 대기"로
  *   되돌아가지 않도록, `functions/_lib/release.ts` 의 확인된 자산 사실(크기·SHA-256)로 대체한다.
  */
 import { RELEASES_URL } from './site';
@@ -58,13 +58,13 @@ export interface PlatformTarget {
   summary: { ko: string; en: string; ja?: string; 'zh-cn'?: string };
 }
 
-/** 홈페이지가 말하는 제품 버전(v1.6.1). */
+/** 홈페이지가 말하는 제품 버전(v2.0.0). */
 export const CURRENT_RELEASE = {
   version: PRODUCT_RELEASE.version,
   tag: PRODUCT_RELEASE.tag,
 } as const;
 
-/** 지금 실제로 내려받을 수 있는 배포본(v1.6.1). GitHub API 실패 시의 기준선. */
+/** 지금 실제로 내려받을 수 있는 배포본(v2.0.0). GitHub API 실패 시의 기준선. */
 export const AVAILABLE_RELEASE = {
   version: PUBLISHED_RELEASE.version,
   tag: PUBLISHED_RELEASE.tag,
@@ -109,10 +109,10 @@ export const DOWNLOAD_TARGETS: PlatformTarget[] = [
     icon: 'tablet',
     requirement: { ko: 'Android 10+ (API 29~36) 태블릿', en: 'Android 10+ (API 29–36) tablet', ja: 'Android 10+（API 29〜36）タブレット', 'zh-cn': 'Android 10+（API 29–36）平板' },
     build: {
-      ko: '패키지 com.tray.controldeck · APK v2 서명 · versionCode 8',
-      en: 'Package com.tray.controldeck · APK v2 signed · versionCode 8',
-      ja: 'パッケージ com.tray.controldeck · APK v2 署名 · versionCode 8',
-      'zh-cn': '包名 com.tray.controldeck · APK v2 签名 · versionCode 8',
+      ko: '패키지 com.tray.controldeck · APK v2 서명 · versionCode 11',
+      en: 'Package com.tray.controldeck · APK v2 signed · versionCode 11',
+      ja: 'パッケージ com.tray.controldeck · APK v2 署名 · versionCode 11',
+      'zh-cn': '包名 com.tray.controldeck · APK v2 签名 · versionCode 11',
     },
     preview: {
       src: '/images/screens/ko/deck-main.webp',
@@ -244,7 +244,7 @@ function findAsset(release: ReleaseInfo, platform: TargetId, edition: Edition): 
 }
 
 /**
- * 이미 게시된 최신 릴리스(v1.6.1)의 사실(크기·SHA-256·URL). GitHub API 가 없거나 digest 를 주지 않아도
+ * 이미 게시된 최신 릴리스(v2.0.0)의 사실(크기·SHA-256·URL). GitHub API 가 없거나 digest 를 주지 않아도
  * 확인된 값을 그대로 쓴다. 게시된 파일과 다른 이름이면 손대지 않는다.
  */
 function withVerifiedFacts(
@@ -487,7 +487,7 @@ export function releaseAssetCount(release: ReleaseInfo | null): number {
   return deck + hosts;
 }
 
-/** 제품 릴리스(v1.6.1)가 GitHub 에 있으면 그 릴리스, 조회가 실패하면 확인된 v1.6.1 스냅샷. */
+/** 제품 릴리스(v2.0.0)가 GitHub 에 있으면 그 릴리스, 조회가 실패하면 확인된 v2.0.0 스냅샷. */
 export function productReleaseIn(releases: ReleaseInfo[] | null): ReleaseInfo | null {
   if (!releases || releases.length === 0) return pinnedRelease();
   return releases.find((release) => release.tag === PRODUCT_RELEASE.tag) ?? null;

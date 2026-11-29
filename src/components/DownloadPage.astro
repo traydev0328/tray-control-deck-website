@@ -27,9 +27,9 @@ const ko = lang === 'ko';
 /** 3 플랫폼 × 2 에디션 + 호스트 2종(Linux·macOS) = 8개 설치 파일의 해석 결과. */
 const resolved = resolveTargets(releases);
 const hosts = resolveHosts(releases);
-/** 지금 실제로 내려받을 수 있는 배포본(자산이 있는 가장 높은 버전). GitHub 조회 실패 시 v1.6.1. */
+/** 지금 실제로 내려받을 수 있는 배포본(자산이 있는 가장 높은 버전). GitHub 조회 실패 시 v2.0.0. */
 const available = availableRelease(releases);
-/** GitHub 에 v1.6.1 릴리스가 있으면 그 릴리스. */
+/** GitHub 에 v2.0.0 릴리스가 있으면 그 릴리스. */
 const product = productReleaseIn(releases);
 const productCount = product ? releaseAssetCount(product) : 0;
 const deckReady = resolved.reduce(
@@ -81,49 +81,61 @@ const historyCopy = pick(lang, {
   ko: {
     pendingFiles: `0/${INSTALLER_COUNT} (업로드 대기)`,
     notShipped: '배포 안 함',
+    bundleOnly: '번들만',
     sourceOnly: '없음 (소스만)',
     notes: [
+      'PC 라이브 화면 9종(전경 앱 전환·클립보드·믹서·트랙패드·미니뷰·굿나잇·Wake-on-LAN·게이밍 계기판·플러그인 SDK) · 페어링 전 OTA 확인 · Android versionCode 11 · OTA 번들 2.0.0',
+      'OTA 웹 번들 핫 업데이트 · Adaptive FX · 자동 프로필 · 타자 기록 매크로 · 오디오 덱 · 원격 덱 · PPT 리모트 (번들만, 설치 파일은 v2.0.0)',
       '첫 실행 언어 선택 수정 · WebView 내부 새로고침 허용 · Android versionCode 8 · OTA 번들 1.6.1 (패치)',
-      'OTA 웹 번들 핫 업데이트 · S23 Ultra 60fps · 앱 안 편집 · 덱 백업·복원 · 제스처 멀티 액션 · 슬라이더·다이얼 · PC 계기판 · 지문/PIN 잠금 · 프리셋 스토어',
+      'OTA 번들 도입 · S23 Ultra 60fps · 앱 안 편집 · 덱 백업·복원 · 제스처 멀티 액션 · 슬라이더·다이얼 · PC 계기판 · 지문/PIN 잠금 · 프리셋 스토어',
       '앱 내 자동 업데이트 · 4개 언어 100% · OBS·디스코드·미디어 실시간 연동 · 사운드 반응형 테마와 햅틱 · Linux/macOS 호스트 · iOS PWA',
       '한국어·English·日本語·中文 4개 언어와 첫 실행 언어 선택 — 소스로 완성, 설치 파일은 v1.5.0에서 함께 배포',
-      '테마 스튜디오 · 위젯 5종 · 매크로 비주얼 편집기 (한국어 기본 3종만, 지금은 v1.6.1 8종 사용)',
+      '테마 스튜디오 · 위젯 5종 · 매크로 비주얼 편집기 (한국어 기본 3종만, 지금은 v2.0.0 8종 사용)',
     ],
   },
   en: {
     pendingFiles: `0/${INSTALLER_COUNT} (pending upload)`,
     notShipped: 'Not shipped',
+    bundleOnly: 'Bundle only',
     sourceOnly: 'None (source only)',
     notes: [
+      'Nine live-PC surfaces (foreground switching, clipboard, mixer, trackpad, mini-view, goodnight, Wake-on-LAN, gaming dashboard, plugin SDK) · OTA check before pairing · Android versionCode 11 · OTA bundle 2.0.0',
+      'OTA web-bundle hot update · Adaptive FX · auto profiles · typing-aware macro recorder · audio deck · remote deck · presentation remote (bundle only; installers stay at v2.0.0)',
       'First-run language picker fixed · WebView may reload its own origin · Android versionCode 8 · OTA bundle 1.6.1 (patch)',
-      'OTA web-bundle hot update · S23 Ultra 60fps · in-app editing · deck backup/restore · gesture multi-actions · sliders and dials · PC gauges · biometric/PIN gate · preset store',
+      'OTA bundle introduced · S23 Ultra 60fps · in-app editing · deck backup/restore · gesture multi-actions · sliders and dials · PC gauges · biometric/PIN gate · preset store',
       'In-app auto-update · 100% four languages · live OBS, Discord and media · sound-reactive themes and haptics · Linux/macOS hosts · iOS PWA',
       'Korean, English, Japanese and Chinese plus a first-run language picker — finished in source; installers ship with v1.5.0',
-      'Theme studio · five widgets · visual macro editor (three Korean installers only; use the v1.6.1 eight today)',
+      'Theme studio · five widgets · visual macro editor (three Korean installers only; use the v2.0.0 eight today)',
     ],
   },
   ja: {
     pendingFiles: `0/${INSTALLER_COUNT}（アップロード待ち）`,
     notShipped: '配布なし',
+    bundleOnly: 'バンドルのみ',
     sourceOnly: 'なし（ソースのみ）',
     notes: [
+      'PC ライブ画面 9 種（前景アプリ切り替え・クリップボード・ミキサー・トラックパッド・ミニビュー・おやすみ・Wake-on-LAN・ゲーミング計器・プラグイン SDK） · ペアリング前の OTA 確認 · Android versionCode 11 · OTA バンドル 2.0.0',
+      'OTA ウェブバンドルのホットアップデート · Adaptive FX · 自動プロファイル · タイピング記録マクロ · オーディオデック · リモートデック · PPT リモート（バンドルのみ、インストーラーは v2.0.0）',
       '初回起動の言語選択を修正 · WebView 自身のオリジン再読み込みを許可 · Android versionCode 8 · OTA バンドル 1.6.1（パッチ）',
-      'OTA ウェブバンドルのホットアップデート · S23 Ultra 60fps · アプリ内編集 · デックのバックアップ/復元 · ジェスチャーのマルチアクション · スライダーとダイヤル · PC ゲージ · 生体認証/PIN ロック · プリセットストア',
+      'OTA バンドル導入 · S23 Ultra 60fps · アプリ内編集 · デックのバックアップ/復元 · ジェスチャーのマルチアクション · スライダーとダイヤル · PC ゲージ · 生体認証/PIN ロック · プリセットストア',
       'アプリ内自動アップデート · 4 言語 100% · OBS・Discord・メディアのリアルタイム連携 · 音に反応するテーマとハプティクス · Linux/macOS ホスト · iOS PWA',
       '韓国語・English・日本語・中文の 4 言語と初回起動の言語選択 — ソースで完成、インストーラーは v1.5.0 でまとめて配布',
-      'テーマスタジオ · ウィジェット 5 種 · マクロのビジュアルエディター（韓国語の 3 種のみ、現在は v1.6.1 の 8 種を使用）',
+      'テーマスタジオ · ウィジェット 5 種 · マクロのビジュアルエディター（韓国語の 3 種のみ、現在は v2.0.0 の 8 種を使用）',
     ],
   },
   'zh-cn': {
     pendingFiles: `0/${INSTALLER_COUNT}（等待上传）`,
     notShipped: '未发布',
+    bundleOnly: '仅包',
     sourceOnly: '无（仅源码）',
     notes: [
+      'PC 实时画面 9 项（前台应用切换、剪贴板、混音器、触控板、小窗、晚安、Wake-on-LAN、游戏仪表盘、插件 SDK） · 配对前 OTA 检查 · Android versionCode 11 · OTA 包 2.0.0',
+      'OTA 网页包热更新 · Adaptive FX · 自动配置 · 打字记录宏 · 音频面板 · 远程面板 · PPT 遥控（仅包，安装程序仍为 v2.0.0）',
       '修复首次启动的语言选择 · 允许 WebView 刷新自身源 · Android versionCode 8 · OTA 包 1.6.1（补丁）',
-      'OTA 网页包热更新 · S23 Ultra 60fps · 应用内编辑 · 面板备份/恢复 · 手势多动作 · 滑块与旋钮 · PC 仪表盘 · 生物识别/PIN 锁 · 预设商店',
+      '引入 OTA 包 · S23 Ultra 60fps · 应用内编辑 · 面板备份/恢复 · 手势多动作 · 滑块与旋钮 · PC 仪表盘 · 生物识别/PIN 锁 · 预设商店',
       '应用内自动更新 · 四种语言 100% · OBS、Discord 与媒体实时联动 · 声音响应主题与触感 · Linux/macOS 主机 · iOS PWA',
       '韩语、English、日本語、中文四种语言与首次启动语言选择 —— 源码已完成，安装程序随 v1.5.0 一起发布',
-      '主题工作台 · 5 种小部件 · 宏可视化编辑器（仅 3 种韩语安装包，目前请使用 v1.6.1 的 8 种）',
+      '主题工作台 · 5 种小部件 · 宏可视化编辑器（仅 3 种韩语安装包，目前请使用 v2.0.0 的 8 种）',
     ],
   },
 });
@@ -146,11 +158,27 @@ const history = [
     state: productCount > 0 ? 'ready' : 'pending',
   },
   {
+    version: '1.7.0',
+    tag: 'v1.7.0',
+    when: formatDate('2026-11-28T16:04:57Z', lang),
+    files: historyCopy.bundleOnly,
+    note: historyCopy.notes[1],
+    state: 'ready',
+  },
+  {
+    version: '1.6.1',
+    tag: 'v1.6.1',
+    when: formatDate('2026-11-28T14:38:37Z', lang),
+    files: '8/8',
+    note: historyCopy.notes[2],
+    state: 'ready',
+  },
+  {
     version: PREVIOUS_RELEASE.version,
     tag: PREVIOUS_RELEASE.tag,
     when: formatDate(PREVIOUS_RELEASE.publishedAt, lang),
     files: '8/8',
-    note: historyCopy.notes[1],
+    note: historyCopy.notes[3],
     state: 'ready',
   },
   {
@@ -158,7 +186,7 @@ const history = [
     tag: PRIOR_RELEASE.tag,
     when: formatDate(PRIOR_RELEASE.publishedAt, lang),
     files: '8/8',
-    note: historyCopy.notes[2],
+    note: historyCopy.notes[4],
     state: 'ready',
   },
   {
@@ -166,7 +194,7 @@ const history = [
     tag: 'v1.4.0',
     when: historyCopy.notShipped,
     files: historyCopy.sourceOnly,
-    note: historyCopy.notes[3],
+    note: historyCopy.notes[5],
     state: 'none',
   },
   {
@@ -174,7 +202,7 @@ const history = [
     tag: 'v1.3.0',
     when: formatDate('2026-11-28T00:00:00Z', lang),
     files: '3/8',
-    note: historyCopy.notes[4],
+    note: historyCopy.notes[6],
     state: 'ready',
   },
 ];
@@ -203,7 +231,7 @@ const copy = ko
       leadReady: '여덟 파일이 모두 릴리스에 있습니다. 각 파일의 SHA-256을 SHA256SUMS.txt 또는 아래 표와 대조한 뒤 설치하세요.',
       leadPartial: '이 릴리스에 아직 올라오지 않은 파일이 있습니다. 없는 파일로 가는 다운로드 버튼은 만들지 않습니다.',
       leadPending:
-        'v1.6.1 설치 파일이 아직 GitHub Release에 게시되지 않았습니다. 아래 카드에서 지금 받을 수 있는 파일과 준비 중인 항목을 구분해 보여 드립니다.',
+        'v2.0.0 설치 파일이 아직 GitHub Release에 게시되지 않았습니다. 아래 카드에서 지금 받을 수 있는 파일과 준비 중인 항목을 구분해 보여 드립니다.',
       pendingBody:
         'GitHub Releases에 아래 이름으로 파일을 올리면 다음 빌드부터 각 에디션 버튼이 실제 다운로드로 바뀌고, 앱의 자동 업데이트도 /api/version에서 같은 사실을 받습니다.',
       releasesLink: 'GitHub Releases 열기',
@@ -238,7 +266,7 @@ const copy = ko
       updateEyebrow: '업데이트',
       updateHeading: '앱이 새 버전을 확인하고, 파일만 덮어쓰기',
       updateLead:
-        'v1.3.0을 쓰고 있다면 앱을 지우지 말고 새 파일을 그대로 설치하세요. Windows는 설정·프로필이, 태블릿은 페어링이 그대로 남습니다. v1.5.0부터 앱이 직접 새 버전을 확인했고, v1.6.1은 화면·테마·언어팩을 OTA 번들로 갱신합니다.',
+        'v1.3.0을 쓰고 있다면 앱을 지우지 말고 새 파일을 그대로 설치하세요. Windows는 설정·프로필이, 태블릿은 페어링이 그대로 남습니다. v1.5.0부터 앱이 직접 새 버전을 확인했고, v2.0.0은 화면·테마·언어팩을 OTA 번들로 갱신합니다.',
       updateSteps: [
         {
           tag: 'Windows · 덮어쓰기',
@@ -256,7 +284,7 @@ const copy = ko
           body: 'TRAY Deck Phone은 패키지가 다른 별도 앱(com.tray.controldeck.phone)입니다. 태블릿 앱과 함께 설치해도 되고, 페어링은 폰에서 따로 합니다.',
         },
       ],
-      autoTitle: '앱 내 자동 업데이트 (v1.6.1)',
+      autoTitle: '앱 내 자동 업데이트 (v2.0.0)',
       autoBody:
         'Studio와 태블릿·폰 앱이 /api/version을 조회해 새 버전을 확인합니다. 응답에는 에디션·플랫폼별 downloadUrl·size·sha256·status가 들어 있어, 파일을 받은 뒤 해시를 대조하고 설치 안내를 띄울 수 있습니다. 오프라인이거나 API가 응답하지 않으면 아무 것도 띄우지 않고 조용히 넘어갑니다.',
       apiEyebrow: '버전 확인 API',
@@ -264,7 +292,7 @@ const copy = ko
       apiLead: '앱이 최신 버전과 자기 에디션의 파일을 스스로 찾을 수 있도록 경량 JSON을 제공합니다.',
       apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
       apiNote:
-        'targets에는 windows·tablet·phone(한국어)과 windows-en·tablet-en·phone-en(English), Linux·macOS 호스트까지 8개가 들어 있고, 각 항목은 status(available/pending)·version·fileName·size·sha256·downloadUrl·updateMode를 가집니다. 여기에 v1.6.1 OTA 번들의 ota 블록(status·bundleUrl·size·sha256·rollout)과 버전 아카이브 releases가 더해집니다. 파일이 아직 없으면 status=pending, downloadUrl은 릴리스 페이지, size·sha256은 null입니다. CORS는 모든 출처를 허용합니다.',
+        'targets에는 windows·tablet·phone(한국어)과 windows-en·tablet-en·phone-en(English), Linux·macOS 호스트까지 8개가 들어 있고, 각 항목은 status(available/pending)·version·fileName·size·sha256·downloadUrl·updateMode를 가집니다. 여기에 v2.0.0 OTA 번들의 ota 블록(status·bundleUrl·size·sha256·rollout)과 버전 아카이브 releases가 더해집니다. 파일이 아직 없으면 status=pending, downloadUrl은 릴리스 페이지, size·sha256은 null입니다. CORS는 모든 출처를 허용합니다.',
       verifyHeading: '파일 해시 확인',
       verifyBody: '각 에디션의 SHA-256 복사 버튼으로 값을 복사해 아래 명령의 결과와 비교하세요. 값이 같으면 같은 파일입니다.',
       verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -313,19 +341,19 @@ const copy = ko
       detectLabel: '이 기기 감지',
       detectJump: '카드로 이동',
       platformsHeading: '지원 플랫폼',
-      platformsLead: 'v1.6.1 릴리스에 8종 설치 파일과 OTA 번들이 모두 있습니다. 설치 파일이 없는 iOS/iPadOS는 웹 덱 PWA로 설치합니다.',
+      platformsLead: 'v2.0.0 릴리스에 8종 설치 파일과 OTA 번들이 모두 있습니다. 설치 파일이 없는 iOS/iPadOS는 웹 덱 PWA로 설치합니다.',
       colPlatform: '플랫폼',
-      colNow: 'v1.6.1 다운로드',
+      colNow: 'v2.0.0 다운로드',
       colNext: '내용',
       platformRows: [
-        ['Windows 11 x64 (10 1903+)', 'v1.6.1 Setup.exe 2종 (한국어·English)', '앱 내 자동 업데이트 · OTA 번들 · 4개 언어'],
-        ['Android 10+ (태블릿·폰)', 'v1.6.1 Tablet / Phone APK 4종', '60fps 최적화 · 계기판 · 덮어쓰기 업데이트'],
-        ['Linux (x64)', 'v1.6.1 Linux 호스트 tar.gz', '자체 포함 콘솔 호스트 + 브라우저 Studio — 실기기 미검증'],
-        ['macOS (Apple Silicon)', 'v1.6.1 macOS arm64 호스트 tar.gz', '자체 포함 콘솔 호스트 + 브라우저 Studio — 실기기 미검증'],
+        ['Windows 11 x64 (10 1903+)', 'v2.0.0 Setup.exe 2종 (한국어·English)', '앱 내 자동 업데이트 · OTA 번들 · 4개 언어'],
+        ['Android 10+ (태블릿·폰)', 'v2.0.0 Tablet / Phone APK 4종', '60fps 최적화 · 계기판 · 덮어쓰기 업데이트'],
+        ['Linux (x64)', 'v2.0.0 Linux 호스트 tar.gz', '자체 포함 콘솔 호스트 + 브라우저 Studio — 실기기 미검증'],
+        ['macOS (Apple Silicon)', 'v2.0.0 macOS arm64 호스트 tar.gz', '자체 포함 콘솔 호스트 + 브라우저 Studio — 실기기 미검증'],
         ['iOS · iPadOS', '없음 (.ipa 없음)', 'Safari에서 /deck/을 홈 화면에 추가하는 PWA 웹 덱 — 미검증'],
       ],
       platformsNote:
-        '설치 파일 8종이 모두 v1.6.1 릴리스에 있습니다. Linux·macOS 지원은 소스에 들어 있고 실기기 시험은 아직이며, Apple 개발자 인증서가 없어 iOS는 .ipa 대신 PWA로 설치합니다.',
+        '설치 파일 8종이 모두 v2.0.0 릴리스에 있습니다. Linux·macOS 지원은 소스에 들어 있고 실기기 시험은 아직이며, Apple 개발자 인증서가 없어 iOS는 .ipa 대신 PWA로 설치합니다.',
       osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: '이 기기' },
       osReady: '지금 받을 수 있는 파일이 있습니다',
       detectDownload: '내 기기용 파일 내려받기',
@@ -351,7 +379,7 @@ const copy = ko
       leadReady: 'All eight files are on the release. Compare each SHA-256 with SHA256SUMS.txt or the table below before installing.',
       leadPartial: 'Some files are missing from this release. We never build a download button for a file that does not exist.',
       leadPending:
-        'The v1.6.1 installers are not on GitHub Releases yet. The cards below separate the files you can download today from the items still being prepared.',
+        'The v2.0.0 installers are not on GitHub Releases yet. The cards below separate the files you can download today from the items still being prepared.',
       pendingBody:
         'Publish files with the names below on GitHub Releases and the next build turns every edition button into a real download — the app’s auto-update reads the same facts from /api/version.',
       releasesLink: 'Open GitHub Releases',
@@ -386,7 +414,7 @@ const copy = ko
       updateEyebrow: 'Update',
       updateHeading: 'The app checks for a new version; you replace the files',
       updateLead:
-        'Coming from v1.3.0, do not uninstall — install the new build over the old one. Windows keeps its settings and profiles, and the tablet keeps its pairing. Since v1.5.0 the app checks for updates itself; v1.6.1 updates the UI, themes and language packs from an OTA bundle.',
+        'Coming from v1.3.0, do not uninstall — install the new build over the old one. Windows keeps its settings and profiles, and the tablet keeps its pairing. Since v1.5.0 the app checks for updates itself; v2.0.0 updates the UI, themes and language packs from an OTA bundle.',
       updateSteps: [
         {
           tag: 'Windows · in place',
@@ -404,7 +432,7 @@ const copy = ko
           body: 'TRAY Deck Phone has its own package (com.tray.controldeck.phone). Keep it next to the tablet app and pair the phone separately.',
         },
       ],
-      autoTitle: 'In-app auto-update (v1.6.1)',
+      autoTitle: 'In-app auto-update (v2.0.0)',
       autoBody:
         'Studio and the tablet and phone apps ask /api/version for the newest version. The answer carries downloadUrl, size, sha256 and status per edition and platform, so the app can verify the file and show install guidance. Offline, or when the API does not answer, it stays quiet.',
       apiEyebrow: 'Version API',
@@ -412,7 +440,7 @@ const copy = ko
       apiLead: 'A lightweight JSON endpoint lets the app find the newest version and the file for its own edition.',
       apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
       apiNote:
-        'targets carries windows, tablet and phone (Korean), windows-en, tablet-en and phone-en (English), and the Linux and macOS hosts — eight entries — each with status (available/pending), version, fileName, size, sha256, downloadUrl and updateMode. The v1.6.1 ota block (status, bundleUrl, size, sha256, rollout) and the releases archive are added alongside. A file that does not exist yet reports status=pending, downloadUrl on the releases page, and size/sha256 null. CORS is open to every origin.',
+        'targets carries windows, tablet and phone (Korean), windows-en, tablet-en and phone-en (English), and the Linux and macOS hosts — eight entries — each with status (available/pending), version, fileName, size, sha256, downloadUrl and updateMode. The v2.0.0 ota block (status, bundleUrl, size, sha256, rollout) and the releases archive are added alongside. A file that does not exist yet reports status=pending, downloadUrl on the releases page, and size/sha256 null. CORS is open to every origin.',
       verifyHeading: 'Verify the hash',
       verifyBody: 'Copy an edition’s SHA-256 and compare it with the command below. Matching values mean the same file.',
       verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -461,19 +489,19 @@ const copy = ko
       detectLabel: 'Detected',
       detectJump: 'Jump to card',
       platformsHeading: 'Supported platforms',
-      platformsLead: 'All eight installers and the OTA bundle are in the v1.6.1 release. iOS and iPadOS have no installer and use the web deck PWA instead.',
+      platformsLead: 'All eight installers and the OTA bundle are in the v2.0.0 release. iOS and iPadOS have no installer and use the web deck PWA instead.',
       colPlatform: 'Platform',
-      colNow: 'v1.6.1 download',
+      colNow: 'v2.0.0 download',
       colNext: 'Details',
       platformRows: [
-        ['Windows 11 x64 (10 1903+)', 'v1.6.1 Setup.exe × 2 (Korean, English)', 'In-app auto-update · OTA bundle · four languages'],
-        ['Android 10+ (tablet · phone)', 'v1.6.1 Tablet / Phone APK × 4', '60fps tuning · gauges · in-place update'],
-        ['Linux (x64)', 'v1.6.1 Linux host tar.gz', 'Self-contained console host + browser Studio — not yet verified on a device'],
-        ['macOS (Apple Silicon)', 'v1.6.1 macOS arm64 host tar.gz', 'Self-contained console host + browser Studio — not yet verified on a device'],
+        ['Windows 11 x64 (10 1903+)', 'v2.0.0 Setup.exe × 2 (Korean, English)', 'In-app auto-update · OTA bundle · four languages'],
+        ['Android 10+ (tablet · phone)', 'v2.0.0 Tablet / Phone APK × 4', '60fps tuning · gauges · in-place update'],
+        ['Linux (x64)', 'v2.0.0 Linux host tar.gz', 'Self-contained console host + browser Studio — not yet verified on a device'],
+        ['macOS (Apple Silicon)', 'v2.0.0 macOS arm64 host tar.gz', 'Self-contained console host + browser Studio — not yet verified on a device'],
         ['iOS · iPadOS', 'None (no .ipa)', 'PWA web deck added to the Safari home screen from /deck/ — not yet verified'],
       ],
       platformsNote:
-        'All eight installers are on the v1.6.1 release. The Linux and macOS support is in the source but has not been tested on real hardware, and without an Apple developer certificate iOS installs as a PWA, not an .ipa.',
+        'All eight installers are on the v2.0.0 release. The Linux and macOS support is in the source but has not been tested on real hardware, and without an Apple developer certificate iOS installs as a PWA, not an .ipa.',
       osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: 'This device' },
       osReady: 'A file for this device is ready',
       detectDownload: 'Download for this device',

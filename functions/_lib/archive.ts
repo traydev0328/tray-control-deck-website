@@ -29,6 +29,8 @@ import {
   RELEASES_URL,
   REPO_URL,
   TARGET_ORDER,
+  V161_RELEASE,
+  V170_RELEASE,
   WEB_RELEASE,
   assetUrl,
   bundleVersionOf,
@@ -110,6 +112,36 @@ const VERSIONS: VersionMeta[] = [
     tag: PUBLISHED_RELEASE.tag,
     publishedAt: PUBLISHED_RELEASE.publishedAt,
     releaseUrl: PUBLISHED_RELEASE.releaseUrl,
+    tagged: true,
+    summary: {
+      ko: 'PC를 손안으로 가져오는 릴리스입니다. PC에서 실행 중인 앱으로 자동 전환, 클립보드·이미지 양방향, 앱별 실시간 볼륨 믹서, 트랙패드·무선 키보드, PC 화면 미니뷰, 원탭 굿나잇, Wake-on-LAN, 게이밍 계기판, 플러그인 SDK를 더했고 페어링 전에 화면 업데이트를 확인하는 OTA 카드를 넣었습니다. versionCode는 11, OTA 번들은 tray-deck-web-bundle-2.0.0.zip(82개 파일 · minimum native 2.0.0)입니다.',
+      en: 'The release that puts the PC in your hand: automatic switching to the app in front, clipboard and images both ways, a live per-app volume mixer, a trackpad with a wireless keyboard, a PC screen mini-view, one-tap goodnight, Wake-on-LAN, a gaming dashboard and the plugin SDK — plus an OTA card that checks for a newer screen bundle before you pair. versionCode is 11 and the OTA bundle is tray-deck-web-bundle-2.0.0.zip (82 files, minimum native 2.0.0).',
+    },
+    highlights: {
+      ko: ['PC 라이브 화면 9종', '트랙패드 · 클립보드 · 믹서', '굿나잇 · Wake-on-LAN · 게이밍 계기판', 'versionCode 11 · 번들 2.0.0'],
+      en: ['Nine live-PC surfaces', 'Trackpad · clipboard · mixer', 'Goodnight · Wake-on-LAN · gaming dashboard', 'versionCode 11 · bundle 2.0.0'],
+    },
+  },
+  {
+    version: '1.7.0',
+    tag: 'v1.7.0',
+    publishedAt: '2026-11-28T16:04:57Z',
+    releaseUrl: `${REPO_URL}/releases/tag/v1.7.0`,
+    tagged: true,
+    summary: {
+      ko: 'OTA 웹 번들만 담은 릴리스입니다(네이티브 설치 파일은 v1.6.1 그대로). Adaptive FX(고화질·균형·렉 제로), 실행 앱별 자동 프로필, 타자를 기록하는 매크로 녹화기, 오디오 비주얼라이저 덱, 웹 원격 덱, 멀티 콤보, 버튼 타이머, 합성 키 사운드, OLED 트루 블랙, QR 덱 공유, 클릭 통계, PPT 프레젠테이션 리모트 12가지를 더했습니다.',
+      en: 'An OTA web-bundle release (native installers stayed at v1.6.1). Twelve new deck features: Adaptive FX (high, balanced, zero-jank), per-app auto profiles, a typing-aware macro recorder, an audio visualiser deck, the web remote deck, combos, button timers, synthesised key sounds, OLED true black, QR deck sharing, click stats and a presentation remote.',
+    },
+    highlights: {
+      ko: ['Adaptive FX · 렉 제로', '자동 프로필 · 매크로 녹화', '원격 덱 · PPT 리모트', '번들만 (설치 파일 v1.6.1)'],
+      en: ['Adaptive FX · zero-jank', 'Auto profiles · macro recorder', 'Remote deck · presentation remote', 'Bundle only (installers v1.6.1)'],
+    },
+  },
+  {
+    version: '1.6.1',
+    tag: 'v1.6.1',
+    publishedAt: '2026-11-28T14:38:37Z',
+    releaseUrl: `${REPO_URL}/releases/tag/v1.6.1`,
     tagged: true,
     summary: {
       ko: 'v1.6.0의 첫 실행 언어 선택을 고친 패치입니다. 태블릿·폰에서 언어를 고르면 저장하고 바로 앱을 시작하며, Android WebView가 내부 주소의 새로고침을 막지 않습니다. versionCode는 8, OTA 번들은 tray-deck-web-bundle-1.6.1.zip(minimum native 1.6.1)입니다.',
@@ -271,6 +303,36 @@ function pinned150(): ArchiveAsset[] {
  */
 function pinnedLatest(): ArchiveAsset[] {
   return pinnedFrom(PUBLISHED_RELEASE);
+}
+
+/** 확인된 v1.6.1 자산 사실 — 8종 + 번들 + 소스 + 체크섬(11종). */
+function pinned161(): ArchiveAsset[] {
+  const fact = V161_RELEASE;
+  const assets: ArchiveAsset[] = [];
+  for (const platform of TARGET_ORDER) {
+    for (const edition of EDITION_ORDER) {
+      const entry = fact.assets[platform][edition];
+      assets.push({ name: entry.name, size: entry.size, sha256: entry.sha256, url: assetUrl(entry.name, fact.tag) });
+    }
+  }
+  for (const host of HOST_ORDER) {
+    const entry = fact.hosts[host];
+    assets.push({ name: entry.name, size: entry.size, sha256: entry.sha256, url: assetUrl(entry.name, fact.tag) });
+  }
+  assets.push({ name: fact.checksums.name, size: fact.checksums.size, sha256: fact.checksums.sha256, url: assetUrl(fact.checksums.name, fact.tag) });
+  assets.push({ name: fact.bundle.name, size: fact.bundle.size, sha256: fact.bundle.sha256, url: assetUrl(fact.bundle.name, fact.tag) });
+  assets.push({ name: fact.source.name, size: fact.source.size, sha256: fact.source.sha256, url: assetUrl(fact.source.name, fact.tag) });
+  return assets;
+}
+
+/** 확인된 v1.7.0 자산 사실 — 웹 번들·소스·체크섬만(설치 파일 없음). */
+function pinned170(): ArchiveAsset[] {
+  const fact = V170_RELEASE;
+  return [
+    { name: fact.bundle.name, size: fact.bundle.size, sha256: fact.bundle.sha256, url: assetUrl(fact.bundle.name, fact.tag) },
+    { name: fact.source.name, size: fact.source.size, sha256: fact.source.sha256, url: assetUrl(fact.source.name, fact.tag) },
+    { name: fact.checksums.name, size: fact.checksums.size, sha256: fact.checksums.sha256, url: assetUrl(fact.checksums.name, fact.tag) },
+  ];
 }
 
 /** 확인된 v1.6.0 자산 사실 — `PREVIOUS_RELEASE`(8종 + 번들 + 소스 + 체크섬)에서 만든다. */
@@ -480,6 +542,8 @@ export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined)
 
   const pinned: Record<string, ArchiveAsset[]> = {
     [PUBLISHED_RELEASE.tag]: pinnedLatest(),
+    [V170_RELEASE.tag]: pinned170(),
+    [V161_RELEASE.tag]: pinned161(),
     [PREVIOUS_RELEASE.tag]: pinned160(),
     [PRIOR_RELEASE.tag]: pinned150(),
     'v1.3.0': PINNED_130,

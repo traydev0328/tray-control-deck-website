@@ -24,7 +24,7 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
     leadReady: '8 ファイルすべてがリリースにあります。各ファイルの SHA-256 を SHA256SUMS.txt または下の表と照合してからインストールしてください。',
     leadPartial: 'このリリースにはまだアップロードされていないファイルがあります。存在しないファイルへのダウンロードボタンは作りません。',
     leadPending:
-      'v1.6.1 のインストーラーはまだ GitHub Releases に公開されていません。下のカードで、いま入手できるファイルと準備中の項目を分けて表示します。',
+      'v2.0.0 のインストーラーはまだ GitHub Releases に公開されていません。下のカードで、いま入手できるファイルと準備中の項目を分けて表示します。',
     pendingBody:
       'GitHub Releases に下の名前でファイルを公開すると、次のビルドから各エディションのボタンが実際のダウンロードに変わり、アプリの自動アップデートも /api/version から同じ情報を受け取ります。',
     releasesLink: 'GitHub Releases を開く',
@@ -59,7 +59,7 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
     updateEyebrow: 'アップデート',
     updateHeading: 'アプリが新バージョンを確認し、ファイルを差し替えます',
     updateLead:
-      'v1.3.0 から来る場合はアンインストールせず、新しいビルドを上書きしてください。Windows は設定とプロファイルを、タブレットはペアリングを保ちます。v1.5.0 からアプリ自身が更新を確認し、v1.6.1 は UI・テーマ・言語パックを OTA バンドルで更新します。',
+      'v1.3.0 から来る場合はアンインストールせず、新しいビルドを上書きしてください。Windows は設定とプロファイルを、タブレットはペアリングを保ちます。v1.5.0 からアプリ自身が更新を確認し、v2.0.0 は UI・テーマ・言語パックを OTA バンドルで更新します。',
     updateSteps: [
       {
         tag: 'Windows · 上書き',
@@ -77,7 +77,7 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
         body: 'TRAY Deck Phone は独自のパッケージ（com.tray.controldeck.phone）です。タブレットアプリと並べて置き、スマホは別にペアリングします。',
       },
     ],
-    autoTitle: 'アプリ内自動アップデート（v1.6.1）',
+    autoTitle: 'アプリ内自動アップデート（v2.0.0）',
     autoBody:
       'Studio とタブレット・スマホのアプリが /api/version に最新バージョンを問い合わせます。応答にはエディション・プラットフォームごとの downloadUrl・size・sha256・status が入っており、ファイルを検証してインストール案内を表示できます。オフラインや API が応答しないときは何も表示しません。',
     apiEyebrow: 'バージョン確認 API',
@@ -85,7 +85,7 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
     apiLead: 'アプリが最新バージョンと自分のエディションのファイルを自力で見つけられる軽量 JSON を提供します。',
     apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
     apiNote:
-      'targets には windows・tablet・phone（韓国語）、windows-en・tablet-en・phone-en（English）、Linux・macOS ホストまで 8 件が入り、各項目は status（available/pending）・version・fileName・size・sha256・downloadUrl・updateMode を持ちます。さらに v1.6.1 OTA バンドルの ota ブロック（status・bundleUrl・size・sha256・rollout）とバージョンアーカイブ releases が加わります。ファイルがまだ無い場合は status=pending、downloadUrl はリリースページ、size・sha256 は null です。CORS はすべてのオリジンを許可します。',
+      'targets には windows・tablet・phone（韓国語）、windows-en・tablet-en・phone-en（English）、Linux・macOS ホストまで 8 件が入り、各項目は status（available/pending）・version・fileName・size・sha256・downloadUrl・updateMode を持ちます。さらに v2.0.0 OTA バンドルの ota ブロック（status・bundleUrl・size・sha256・rollout）とバージョンアーカイブ releases が加わります。ファイルがまだ無い場合は status=pending、downloadUrl はリリースページ、size・sha256 は null です。CORS はすべてのオリジンを許可します。',
     verifyHeading: 'ファイルハッシュを確認',
     verifyBody: '各エディションの SHA-256 をコピーし、下のコマンドの結果と比べてください。値が同じなら同じファイルです。',
     verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -135,19 +135,19 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
     detectLabel: 'この端末を検出',
     detectJump: 'カードへ移動',
     platformsHeading: '対応プラットフォーム',
-    platformsLead: 'v1.6.1 リリースに 8 種のインストーラーと OTA バンドルがすべてあります。インストーラーのない iOS/iPadOS はウェブデッキ PWA で導入します。',
+    platformsLead: 'v2.0.0 リリースに 8 種のインストーラーと OTA バンドルがすべてあります。インストーラーのない iOS/iPadOS はウェブデッキ PWA で導入します。',
     colPlatform: 'プラットフォーム',
-    colNow: 'v1.6.1 ダウンロード',
+    colNow: 'v2.0.0 ダウンロード',
     colNext: '内容',
     platformRows: [
-      ['Windows 11 x64 (10 1903+)', 'v1.6.1 Setup.exe × 2（韓国語・English）', 'アプリ内自動アップデート · OTA バンドル · 4 言語'],
-      ['Android 10+（タブレット・スマホ）', 'v1.6.1 Tablet / Phone APK × 4', '60fps 最適化 · ゲージ · 上書き更新'],
-      ['Linux (x64)', 'v1.6.1 Linux ホスト tar.gz', '自己完結型コンソールホスト + ブラウザ Studio — 実機未検証'],
-      ['macOS (Apple Silicon)', 'v1.6.1 macOS arm64 ホスト tar.gz', '自己完結型コンソールホスト + ブラウザ Studio — 実機未検証'],
+      ['Windows 11 x64 (10 1903+)', 'v2.0.0 Setup.exe × 2（韓国語・English）', 'アプリ内自動アップデート · OTA バンドル · 4 言語'],
+      ['Android 10+（タブレット・スマホ）', 'v2.0.0 Tablet / Phone APK × 4', '60fps 最適化 · ゲージ · 上書き更新'],
+      ['Linux (x64)', 'v2.0.0 Linux ホスト tar.gz', '自己完結型コンソールホスト + ブラウザ Studio — 実機未検証'],
+      ['macOS (Apple Silicon)', 'v2.0.0 macOS arm64 ホスト tar.gz', '自己完結型コンソールホスト + ブラウザ Studio — 実機未検証'],
       ['iOS · iPadOS', 'なし（.ipa なし）', 'Safari で /deck/ をホーム画面に追加する PWA ウェブデッキ — 未検証'],
     ],
     platformsNote:
-      '8 種のインストーラーはすべて v1.6.1 リリースにあります。Linux・macOS 対応はソースに含まれますが実機試験は未完了で、Apple 開発者証明書がないため iOS は .ipa ではなく PWA でインストールします。',
+      '8 種のインストーラーはすべて v2.0.0 リリースにあります。Linux・macOS 対応はソースに含まれますが実機試験は未完了で、Apple 開発者証明書がないため iOS は .ipa ではなく PWA でインストールします。',
     osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: 'この端末' },
     osReady: 'この端末用のファイルがあります',
     detectDownload: 'この端末用ファイルをダウンロード',
@@ -172,7 +172,7 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
     headlinePending: `${latestLabel} 准备中 · 目前提供 ${availableLabel} 韩语默认 3 种`,
     leadReady: '八个文件都在发布中。安装前请用 SHA256SUMS.txt 或下表核对每个文件的 SHA-256。',
     leadPartial: '此版本仍有文件尚未上传。我们不会为不存在的文件生成下载按钮。',
-    leadPending: 'v1.6.1 安装程序尚未发布到 GitHub Releases。下方卡片会区分现在可下载的文件与仍在准备的项目。',
+    leadPending: 'v2.0.0 安装程序尚未发布到 GitHub Releases。下方卡片会区分现在可下载的文件与仍在准备的项目。',
     pendingBody:
       '在 GitHub Releases 以上述名称发布文件后，下一次构建就会把每个版本的按钮变成真实下载，应用自动更新也会从 /api/version 读取同样的信息。',
     releasesLink: '打开 GitHub Releases',
@@ -207,7 +207,7 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
     updateEyebrow: '更新',
     updateHeading: '应用自行检查新版本，你只需替换文件',
     updateLead:
-      '从 v1.3.0 升级时不要卸载，直接覆盖安装新构建。Windows 保留设置与配置，平板保留配对。自 v1.5.0 起应用自行检查更新，v1.6.1 通过 OTA 包更新界面、主题与语言包。',
+      '从 v1.3.0 升级时不要卸载，直接覆盖安装新构建。Windows 保留设置与配置，平板保留配对。自 v1.5.0 起应用自行检查更新，v2.0.0 通过 OTA 包更新界面、主题与语言包。',
     updateSteps: [
       {
         tag: 'Windows · 覆盖',
@@ -225,7 +225,7 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
         body: 'TRAY Deck Phone 使用独立包名（com.tray.controldeck.phone）。它与平板应用并存，手机需单独配对。',
       },
     ],
-    autoTitle: '应用内自动更新（v1.6.1）',
+    autoTitle: '应用内自动更新（v2.0.0）',
     autoBody:
       'Studio 与平板、手机应用会向 /api/version 查询最新版本。响应包含各版本、各平台的 downloadUrl、size、sha256 与 status，应用可校验文件并显示安装指引。离线或 API 无响应时不会显示任何内容。',
     apiEyebrow: '版本检查 API',
@@ -233,7 +233,7 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
     apiLead: '提供轻量 JSON，让应用自行找到最新版本与自己版本对应的文件。',
     apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
     apiNote:
-      'targets 包含 windows、tablet、phone（韩语），windows-en、tablet-en、phone-en（English），以及 Linux、macOS 主机，共 8 项；每项都有 status（available/pending）、version、fileName、size、sha256、downloadUrl、updateMode。此外还附带 v1.6.1 OTA 包的 ota 块（status、bundleUrl、size、sha256、rollout）与版本归档 releases。尚不存在的文件返回 status=pending，downloadUrl 指向发布页，size/sha256 为 null。CORS 对所有来源开放。',
+      'targets 包含 windows、tablet、phone（韩语），windows-en、tablet-en、phone-en（English），以及 Linux、macOS 主机，共 8 项；每项都有 status（available/pending）、version、fileName、size、sha256、downloadUrl、updateMode。此外还附带 v2.0.0 OTA 包的 ota 块（status、bundleUrl、size、sha256、rollout）与版本归档 releases。尚不存在的文件返回 status=pending，downloadUrl 指向发布页，size/sha256 为 null。CORS 对所有来源开放。',
     verifyHeading: '校验文件哈希',
     verifyBody: '复制各版本的 SHA-256，与下方命令的结果比较。值相同即为同一个文件。',
     verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -282,19 +282,19 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
     detectLabel: '检测到此设备',
     detectJump: '跳到卡片',
     platformsHeading: '支持的平台',
-    platformsLead: 'v1.6.1 发布中包含全部 8 种安装程序与 OTA 包。没有安装程序的 iOS/iPadOS 使用网页面板 PWA 安装。',
+    platformsLead: 'v2.0.0 发布中包含全部 8 种安装程序与 OTA 包。没有安装程序的 iOS/iPadOS 使用网页面板 PWA 安装。',
     colPlatform: '平台',
-    colNow: 'v1.6.1 下载',
+    colNow: 'v2.0.0 下载',
     colNext: '内容',
     platformRows: [
-      ['Windows 11 x64 (10 1903+)', 'v1.6.1 Setup.exe × 2（韩语、English）', '应用内自动更新 · OTA 包 · 四种语言'],
-      ['Android 10+（平板、手机）', 'v1.6.1 Tablet / Phone APK × 4', '60fps 优化 · 仪表盘 · 覆盖更新'],
-      ['Linux (x64)', 'v1.6.1 Linux 主机 tar.gz', '自包含控制台主机 + 浏览器 Studio —— 尚未真机验证'],
-      ['macOS (Apple Silicon)', 'v1.6.1 macOS arm64 主机 tar.gz', '自包含控制台主机 + 浏览器 Studio —— 尚未真机验证'],
+      ['Windows 11 x64 (10 1903+)', 'v2.0.0 Setup.exe × 2（韩语、English）', '应用内自动更新 · OTA 包 · 四种语言'],
+      ['Android 10+（平板、手机）', 'v2.0.0 Tablet / Phone APK × 4', '60fps 优化 · 仪表盘 · 覆盖更新'],
+      ['Linux (x64)', 'v2.0.0 Linux 主机 tar.gz', '自包含控制台主机 + 浏览器 Studio —— 尚未真机验证'],
+      ['macOS (Apple Silicon)', 'v2.0.0 macOS arm64 主机 tar.gz', '自包含控制台主机 + 浏览器 Studio —— 尚未真机验证'],
       ['iOS · iPadOS', '无（无 .ipa）', '在 Safari 中把 /deck/ 添加到主屏幕的 PWA 网页面板 —— 尚未验证'],
     ],
     platformsNote:
-      '全部 8 种安装程序都在 v1.6.1 发布中。Linux、macOS 支持包含在源码中但尚未完成真机测试；由于没有 Apple 开发者证书，iOS 以 PWA 而非 .ipa 安装。',
+      '全部 8 种安装程序都在 v2.0.0 发布中。Linux、macOS 支持包含在源码中但尚未完成真机测试；由于没有 Apple 开发者证书，iOS 以 PWA 而非 .ipa 安装。',
     osName: { windows: 'Windows', android: 'Android', ios: 'iPhone / iPad', macos: 'macOS', linux: 'Linux', other: '此设备' },
     osReady: '此设备有可用的文件',
     detectDownload: '下载此设备的文件',

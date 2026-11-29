@@ -38,6 +38,52 @@ const ko: ChangelogContent = {
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
     {
+      version: '2.0.0',
+      date: '2026-11-29',
+      title: 'PC를 손안으로 — 라이브 PC 화면 9종 · 페어링 전 OTA 확인',
+      status: '배포 완료 · 자산 11종(설치 파일 8 · OTA 번들 2.0.0 · 전체 소스 ZIP · SHA256SUMS.txt) · versionCode 11',
+      summary:
+        'PC에서 쓰는 화면을 크게 늘린 릴리스입니다. 실행 중인 앱으로 자동 전환, 클립보드·이미지 양방향, 앱별 실시간 볼륨 믹서, 트랙패드·무선 키보드, PC 화면 미니뷰, 원탭 굿나잇, Wake-on-LAN, 게이밍 계기판, 플러그인 SDK를 더했고, PC 없이도 처음 켤 때 화면 업데이트를 확인하는 OTA 카드를 페어링 화면에 넣었습니다. v1.7.0의 웹 번들 12가지 기능(Adaptive FX·자동 프로필·타자 기록 매크로·오디오 덱·원격 덱·PPT 리모트 등)도 함께 들어갑니다. 앱 versionCode는 11, OTA 번들은 tray-deck-web-bundle-2.0.0.zip(82개 파일 · 최소 네이티브 2.0.0)입니다.',
+      groups: [
+        {
+          title: '새 화면 (엔진이 PC에서 실행)',
+          items: [
+            '**전경 앱 자동 전환** — 엔진이 400ms 주기로 활성 창을 읽어 `foreground.state`를 푸시하고, 덱은 규칙(키워드→페이지)으로 슬라이드 전환합니다. 페이지를 고정(PIN)한 동안에는 바꾸지 않습니다.',
+            '**클립보드·이미지 양방향** — 텍스트는 64KB, 이미지는 4MB까지 PC와 주고받고, 받은 텍스트는 기기 클립보드에도 들어갑니다. 클립보드를 다른 앱이 점유하면 최대 6회 재시도 후 실패 이유를 표시합니다.',
+            '**앱별 볼륨 믹서 · 트랙패드·무선 키보드 · 화면 미니뷰** — Windows에서 다시 읽은 실제 볼륨 값, 한 손가락 이동·두 손가락 스크롤/우클릭/드래그, 1~15fps 화면 미리보기. 잠금 화면에서는 픽셀을 보내지 않습니다.',
+            '**원탭 굿나잇 · Wake-on-LAN · 게이밍 계기판 · 플러그인 SDK** — 음소거·모니터 끄기·잠금·종료 예약을 한 번에, 매직 패킷으로 PC 켜기(부팅 확인은 인증 재연결로만), 6게이지와 프레임타임 그래프, `plugins/<id>/plugin.json` 한 폴더로 버튼 추가.',
+          ],
+        },
+        {
+          title: '접속 전 OTA 확인',
+          items: [
+            '페어링 화면에 앱·화면 버전, 확인 버튼, 받을 수 있는 번들의 버전·크기, 진행률이 있는 지금 적용, 웹사이트·릴리스 노트 링크가 들어갔습니다. PC 없이도 최신 화면을 먼저 받아 둘 수 있습니다.',
+            '번들은 SHA-256이 맞을 때만 적용되고, 새 화면이 3초 안에 뜨지 않으면 이전 화면으로 자동 롤백됩니다. `minNativeVersion 2.0.0`보다 낮은 앱에는 번들 대신 새 설치 파일을 안내합니다.',
+          ],
+        },
+        {
+          title: '빌드·검증 (정직한 구분)',
+          items: [
+            'GitHub Actions `release-build` #18(실행 46208202270)에서 Windows NSIS 2종·Linux·macOS·Android APK 4종·OTA 번들을 커밋 `9e9b849` 하나로 빌드했고, i18n 게이트·C# 테스트·헤드리스 Chromium 24화면·Android lint/테스트·번들 `--check`가 모두 통과했습니다.',
+            '로컬에서도 Roslyn 컴파일과 **C# 테스트 173건 전부 통과**, Playwright v2.0.0 18+6화면 + v1.6.0 회귀 16화면 JS 오류 0을 확인했습니다.',
+            '**실기기(Windows PC·태블릿) 시험은 하지 않았습니다** — 클립보드·캡처·SendInput·Core Audio는 실제 PC에서 확인이 필요합니다. APK는 릴리스 키 비밀값이 없어 **debug 키로 테스트 서명**되었고, Windows 설치 파일은 코드 서명이 없어 SmartScreen 경고가 날 수 있습니다.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '37365d50c747906fb8450bfda68e54a75a00593f7330be0018752d4afea16468' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4d0eef19208a455f072273d7b39611b0163a259b25fb1afed580b80a6141d3de' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd15ef4b2386f0c9c61e98bb89796a10563cdec620448f22e5394c35bea0e41f3' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'a8350a7c7a954eb68ed2ade34e2bc6b6648679d0ec9ccddf0b5808ed34da6414' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'db9d93ee06636947225fb104a11f6edbad78c7842f71f70240cf691fe2cad1d5' },
+        { name: 'tray-deck-web-bundle-2.0.0.zip', sha: '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0' },
+        { name: 'TRAY_Control_Deck_Source_v2.0.0.zip', sha: 'b01b8c9a46a0f45d30c1013c1577aaf7bf235606f72a4c5b56f833e262881e6d' },
+      ],
+    },
+    {
       version: '1.6.1',
       date: '2026-11-28',
       title: '첫 실행 언어 선택 수정 · WebView 내부 새로고침 허용 (패치)',
@@ -407,6 +453,52 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '2.0.0',
+      date: '2026-11-29',
+      title: 'The PC in your hand — nine live-PC surfaces and an OTA check before pairing',
+      status: 'Published · 11 assets (8 installers, OTA bundle 2.0.0, full source ZIP, SHA256SUMS.txt) · versionCode 11',
+      summary:
+        'This release turns the deck into a remote for the whole PC: automatic switching to the app in front, clipboard and images both ways, a live per-app volume mixer, a trackpad with a wireless keyboard, a PC screen mini-view, one-tap goodnight, Wake-on-LAN, a gaming dashboard and a plugin SDK — plus an OTA card on the pairing screen that fetches a newer deck UI before you ever connect to a PC. The twelve v1.7.0 web-bundle features (Adaptive FX, auto profiles, the typing-aware macro recorder, audio deck, remote deck, presentation remote and more) ship in the same screens. versionCode is 11 and the OTA bundle is tray-deck-web-bundle-2.0.0.zip (82 files, minimum native 2.0.0).',
+      groups: [
+        {
+          title: 'New screens (the engine runs them on the PC)',
+          items: [
+            '**Automatic switching to the app in front** — the engine reads the active window every 400 ms and pushes `foreground.state`; the deck slides to the page that matches your keyword rules. A pinned page stays put.',
+            '**Clipboard and images both ways** — text up to 64 KB and images up to 4 MB in either direction, with received text also placed on the device clipboard. If another app holds the clipboard the deck retries up to six times and then reports why.',
+            '**Per-app volume mixer · trackpad and wireless keyboard · screen mini-view** — real volumes re-read from Windows, one-finger move with two-finger scroll, right-click and drag, and a 1–15 fps screen preview that sends no pixels while the PC is locked.',
+            '**One-tap goodnight · Wake-on-LAN · gaming dashboard · plugin SDK** — mute, monitors off, lock and a scheduled shutdown in one tap; magic-packet wake with confirmation only through an authenticated reconnect; six gauges with a frame-time graph; buttons from a single `plugins/<id>/plugin.json` folder.',
+          ],
+        },
+        {
+          title: 'OTA check before you pair',
+          items: [
+            'The pairing screen now shows the app and screen versions, a check button, the version and size of the bundle on offer, apply-now with progress, and links to the website and release notes — so a fresh install can fetch the newest screens with no PC.',
+            'A bundle is applied only when its SHA-256 matches, and the app rolls back to the previous screen if the new one does not render within three seconds. An app older than `minNativeVersion 2.0.0` is offered a new installer instead.',
+          ],
+        },
+        {
+          title: 'Build and verification (stated honestly)',
+          items: [
+            'GitHub Actions `release-build` #18 (run 46208202270) built both Windows NSIS installers, Linux, macOS, four Android APKs and the OTA bundle from the single commit `9e9b849`; the i18n gate, C# tests, 24 headless-Chromium screens, Android lint/tests and the bundle `--check` all passed.',
+            'Locally the source also compiled with Roslyn, **all 173 C# tests passed**, and Playwright ran the 18 desktop + 6 mobile v2.0.0 screens plus the 16 v1.6.0 regression screens with zero JS errors.',
+            '**Nothing was tested on real hardware** (Windows PC or tablet): clipboard, capture, SendInput and Core Audio still need a real machine. The APKs are **test-signed with the debug key** because no release keystore secret is configured, and the Windows installers are unsigned, so SmartScreen may warn.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'TRAY_Control_Deck_Setup.exe', sha: 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7' },
+        { name: 'TRAY_Control_Deck_Setup_EN.exe', sha: '37365d50c747906fb8450bfda68e54a75a00593f7330be0018752d4afea16468' },
+        { name: 'TRAY_Control_Deck_Linux_x64.tar.gz', sha: '4d0eef19208a455f072273d7b39611b0163a259b25fb1afed580b80a6141d3de' },
+        { name: 'TRAY_Control_Deck_macOS_arm64.tar.gz', sha: 'd15ef4b2386f0c9c61e98bb89796a10563cdec620448f22e5394c35bea0e41f3' },
+        { name: 'TRAY_Control_Deck_Tablet.apk', sha: '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a' },
+        { name: 'TRAY_Control_Deck_Tablet_EN.apk', sha: 'a8350a7c7a954eb68ed2ade34e2bc6b6648679d0ec9ccddf0b5808ed34da6414' },
+        { name: 'TRAY_Control_Deck_Phone.apk', sha: 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5' },
+        { name: 'TRAY_Control_Deck_Phone_EN.apk', sha: 'db9d93ee06636947225fb104a11f6edbad78c7842f71f70240cf691fe2cad1d5' },
+        { name: 'tray-deck-web-bundle-2.0.0.zip', sha: '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0' },
+        { name: 'TRAY_Control_Deck_Source_v2.0.0.zip', sha: 'b01b8c9a46a0f45d30c1013c1577aaf7bf235606f72a4c5b56f833e262881e6d' },
+      ],
+    },
     {
       version: '1.6.1',
       date: '2026-11-28',
