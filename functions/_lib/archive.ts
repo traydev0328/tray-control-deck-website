@@ -31,6 +31,7 @@ import {
   TARGET_ORDER,
   V161_RELEASE,
   V170_RELEASE,
+  V210_RELEASE,
   WEB_RELEASE,
   assetUrl,
   bundleVersionOf,
@@ -107,6 +108,21 @@ const RELEASES_URL_FALLBACK = RELEASES_URL || `${REPO_URL}/releases`;
 
 /** 사이트가 아는 버전 계보 — 요약·강조점만 사람이 쓴다. 파일·해시는 릴리스에서 읽는다. */
 const VERSIONS: VersionMeta[] = [
+  {
+    version: V210_RELEASE.version,
+    tag: V210_RELEASE.tag,
+    publishedAt: V210_RELEASE.publishedAt,
+    releaseUrl: V210_RELEASE.releaseUrl,
+    tagged: true,
+    summary: {
+      ko: '웹 번들만 담은 OTA 릴리스입니다(설치 파일은 v2.0.0 그대로, 최소 네이티브 2.0.0). 말과 손짓·파일·방송을 잇는 9가지 화면을 더했습니다 — 음성 명령, 자이로 에어마우스·레이저 포인터, 원격 파일 탐색기·PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 데스크 대시보드, 게임 스킬 쿨다운 덱, OBS 컨트롤 센터, 1×1·2×1·1×2·2×2 버튼 병합 에디터, 충전·배터리 자동 트리거. 번들은 tray-deck-web-bundle-2.1.0.zip(89개 파일 · 862,514 B)입니다.',
+      en: 'An OTA web-bundle release (installers stay at v2.0.0, minimum native 2.0.0). Nine new surfaces connect speech, motion, files and broadcasting: voice commands, a gyro air mouse with a laser pointer, a remote file explorer with PC lock, the deck preset marketplace, a standby desk dashboard, game skill cooldown tiles, an OBS control centre, a 1×1/2×1/1×2/2×2 tile merge editor and charger/battery auto triggers. The bundle is tray-deck-web-bundle-2.1.0.zip (89 files, 862,514 B).',
+    },
+    highlights: {
+      ko: ['음성 명령 · 에어마우스', '파일 탐색기 · PC 잠금 · OBS', '프리셋 마켓 · 병합 에디터', '번들만 (설치 파일 v2.0.0)'],
+      en: ['Voice · air mouse', 'Files · PC lock · OBS', 'Preset market · merge editor', 'Bundle only (installers v2.0.0)'],
+    },
+  },
   {
     version: PUBLISHED_RELEASE.version,
     tag: PUBLISHED_RELEASE.tag,
@@ -325,6 +341,15 @@ function pinned161(): ArchiveAsset[] {
   return assets;
 }
 
+/** 확인된 v2.1.0 자산 사실 — 웹 번들·체크섬만(설치 파일 없음, 네이티브는 v2.0.0). */
+function pinned210(): ArchiveAsset[] {
+  const fact = V210_RELEASE;
+  return [
+    { name: fact.bundle.name, size: fact.bundle.size, sha256: fact.bundle.sha256, url: assetUrl(fact.bundle.name, fact.tag) },
+    { name: fact.checksums.name, size: fact.checksums.size, sha256: fact.checksums.sha256, url: assetUrl(fact.checksums.name, fact.tag) },
+  ];
+}
+
 /** 확인된 v1.7.0 자산 사실 — 웹 번들·소스·체크섬만(설치 파일 없음). */
 function pinned170(): ArchiveAsset[] {
   const fact = V170_RELEASE;
@@ -541,6 +566,7 @@ export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined)
   }
 
   const pinned: Record<string, ArchiveAsset[]> = {
+    [V210_RELEASE.tag]: pinned210(),
     [PUBLISHED_RELEASE.tag]: pinnedLatest(),
     [V170_RELEASE.tag]: pinned170(),
     [V161_RELEASE.tag]: pinned161(),

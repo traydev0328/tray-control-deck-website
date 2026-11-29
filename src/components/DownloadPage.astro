@@ -3,7 +3,7 @@ import Icon from './Icon.astro';
 import VersionArchive from './VersionArchive.astro';
 import OtaFlow from './OtaFlow.astro';
 import { RELEASES_URL, REPO_URL, formatBytes, formatDate } from '../lib/site';
-import { PRODUCT_RELEASE, PUBLISHED_RELEASE, PREVIOUS_RELEASE, PRIOR_RELEASE, INSTALLER_COUNT, IOS_PWA, SOURCE_ARCHIVE, assetUrl, tagArchiveUrl } from '../../functions/_lib/release';
+import { PRODUCT_RELEASE, PUBLISHED_RELEASE, PREVIOUS_RELEASE, PRIOR_RELEASE, V210_RELEASE, INSTALLER_COUNT, IOS_PWA, SOURCE_ARCHIVE, assetUrl, tagArchiveUrl } from '../../functions/_lib/release';
 import {
   AVAILABLE_RELEASE,
   availableRelease,
@@ -84,6 +84,7 @@ const historyCopy = pick(lang, {
     bundleOnly: '번들만',
     sourceOnly: '없음 (소스만)',
     notes: [
+      '웹 번들 OTA — 음성 명령 · 자이로 에어마우스/레이저 · 원격 파일 탐색기/PC 잠금 · 프리셋 마켓플레이스 · 스탠바이 대시보드 · 게임 쿨다운 · OBS 컨트롤 · 2×1·2×2 병합 에디터 · 충전/배터리 트리거 (번들만, 설치 파일은 v2.0.0 · 최소 네이티브 2.0.0)',
       'PC 라이브 화면 9종(전경 앱 전환·클립보드·믹서·트랙패드·미니뷰·굿나잇·Wake-on-LAN·게이밍 계기판·플러그인 SDK) · 페어링 전 OTA 확인 · Android versionCode 11 · OTA 번들 2.0.0',
       'OTA 웹 번들 핫 업데이트 · Adaptive FX · 자동 프로필 · 타자 기록 매크로 · 오디오 덱 · 원격 덱 · PPT 리모트 (번들만, 설치 파일은 v2.0.0)',
       '첫 실행 언어 선택 수정 · WebView 내부 새로고침 허용 · Android versionCode 8 · OTA 번들 1.6.1 (패치)',
@@ -99,6 +100,7 @@ const historyCopy = pick(lang, {
     bundleOnly: 'Bundle only',
     sourceOnly: 'None (source only)',
     notes: [
+      'Web-bundle OTA — voice commands · gyro air mouse and laser · remote file explorer with PC lock · preset marketplace · standby dashboard · game cooldowns · OBS control · 2×1/2×2 merge editor · charger/battery triggers (bundle only; installers stay at v2.0.0, minimum native 2.0.0)',
       'Nine live-PC surfaces (foreground switching, clipboard, mixer, trackpad, mini-view, goodnight, Wake-on-LAN, gaming dashboard, plugin SDK) · OTA check before pairing · Android versionCode 11 · OTA bundle 2.0.0',
       'OTA web-bundle hot update · Adaptive FX · auto profiles · typing-aware macro recorder · audio deck · remote deck · presentation remote (bundle only; installers stay at v2.0.0)',
       'First-run language picker fixed · WebView may reload its own origin · Android versionCode 8 · OTA bundle 1.6.1 (patch)',
@@ -114,6 +116,7 @@ const historyCopy = pick(lang, {
     bundleOnly: 'バンドルのみ',
     sourceOnly: 'なし（ソースのみ）',
     notes: [
+      'ウェブバンドル OTA — 音声コマンド · ジャイロエアマウス/レーザー · リモートファイルエクスプローラー/PC ロック · プリセットマーケット · スタンバイダッシュボード · ゲームクールダウン · OBS コントロール · 2×1/2×2 結合エディター · 充電/バッテリートリガー（バンドルのみ、インストーラーは v2.0.0・最小ネイティブ 2.0.0）',
       'PC ライブ画面 9 種（前景アプリ切り替え・クリップボード・ミキサー・トラックパッド・ミニビュー・おやすみ・Wake-on-LAN・ゲーミング計器・プラグイン SDK） · ペアリング前の OTA 確認 · Android versionCode 11 · OTA バンドル 2.0.0',
       'OTA ウェブバンドルのホットアップデート · Adaptive FX · 自動プロファイル · タイピング記録マクロ · オーディオデック · リモートデック · PPT リモート（バンドルのみ、インストーラーは v2.0.0）',
       '初回起動の言語選択を修正 · WebView 自身のオリジン再読み込みを許可 · Android versionCode 8 · OTA バンドル 1.6.1（パッチ）',
@@ -129,6 +132,7 @@ const historyCopy = pick(lang, {
     bundleOnly: '仅包',
     sourceOnly: '无（仅源码）',
     notes: [
+      '网页包 OTA —— 语音命令 · 陀螺仪空中鼠标/激光 · 远程文件浏览器/PC 锁定 · 预设市场 · 待机仪表盘 · 游戏冷却 · OBS 控制 · 2×1/2×2 合并编辑器 · 充电/电池触发（仅包，安装程序仍为 v2.0.0，最低原生 2.0.0）',
       'PC 实时画面 9 项（前台应用切换、剪贴板、混音器、触控板、小窗、晚安、Wake-on-LAN、游戏仪表盘、插件 SDK） · 配对前 OTA 检查 · Android versionCode 11 · OTA 包 2.0.0',
       'OTA 网页包热更新 · Adaptive FX · 自动配置 · 打字记录宏 · 音频面板 · 远程面板 · PPT 遥控（仅包，安装程序仍为 v2.0.0）',
       '修复首次启动的语言选择 · 允许 WebView 刷新自身源 · Android versionCode 8 · OTA 包 1.6.1（补丁）',
@@ -150,11 +154,19 @@ const historyLabels = pick(lang, {
 
 const history = [
   {
+    version: V210_RELEASE.version,
+    tag: V210_RELEASE.tag,
+    when: formatDate(V210_RELEASE.publishedAt, lang),
+    files: historyCopy.bundleOnly,
+    note: historyCopy.notes[0],
+    state: 'ready',
+  },
+  {
     version: PRODUCT_RELEASE.version,
     tag: PRODUCT_RELEASE.tag,
     when: formatDate(PUBLISHED_RELEASE.publishedAt, lang),
     files: productCount > 0 ? `${productCount}/${totalCount}` : historyCopy.pendingFiles,
-    note: historyCopy.notes[0],
+    note: historyCopy.notes[1],
     state: productCount > 0 ? 'ready' : 'pending',
   },
   {
@@ -162,7 +174,7 @@ const history = [
     tag: 'v1.7.0',
     when: formatDate('2026-11-28T16:04:57Z', lang),
     files: historyCopy.bundleOnly,
-    note: historyCopy.notes[1],
+    note: historyCopy.notes[2],
     state: 'ready',
   },
   {
@@ -170,7 +182,7 @@ const history = [
     tag: 'v1.6.1',
     when: formatDate('2026-11-28T14:38:37Z', lang),
     files: '8/8',
-    note: historyCopy.notes[2],
+    note: historyCopy.notes[3],
     state: 'ready',
   },
   {
@@ -178,7 +190,7 @@ const history = [
     tag: PREVIOUS_RELEASE.tag,
     when: formatDate(PREVIOUS_RELEASE.publishedAt, lang),
     files: '8/8',
-    note: historyCopy.notes[3],
+    note: historyCopy.notes[4],
     state: 'ready',
   },
   {
@@ -186,7 +198,7 @@ const history = [
     tag: PRIOR_RELEASE.tag,
     when: formatDate(PRIOR_RELEASE.publishedAt, lang),
     files: '8/8',
-    note: historyCopy.notes[4],
+    note: historyCopy.notes[5],
     state: 'ready',
   },
   {
@@ -194,7 +206,7 @@ const history = [
     tag: 'v1.4.0',
     when: historyCopy.notShipped,
     files: historyCopy.sourceOnly,
-    note: historyCopy.notes[5],
+    note: historyCopy.notes[6],
     state: 'none',
   },
   {
@@ -202,7 +214,7 @@ const history = [
     tag: 'v1.3.0',
     when: formatDate('2026-11-28T00:00:00Z', lang),
     files: '3/8',
-    note: historyCopy.notes[6],
+    note: historyCopy.notes[7],
     state: 'ready',
   },
 ];
@@ -266,7 +278,7 @@ const copy = ko
       updateEyebrow: '업데이트',
       updateHeading: '앱이 새 버전을 확인하고, 파일만 덮어쓰기',
       updateLead:
-        'v1.3.0을 쓰고 있다면 앱을 지우지 말고 새 파일을 그대로 설치하세요. Windows는 설정·프로필이, 태블릿은 페어링이 그대로 남습니다. v1.5.0부터 앱이 직접 새 버전을 확인했고, v2.0.0은 화면·테마·언어팩을 OTA 번들로 갱신합니다.',
+        'v1.3.0을 쓰고 있다면 앱을 지우지 말고 새 파일을 그대로 설치하세요. Windows는 설정·프로필이, 태블릿은 페어링이 그대로 남습니다. v1.5.0부터 앱이 직접 새 버전을 확인했고, v2.0.0은 화면·테마·언어팩을 OTA 번들로 갱신합니다. v2.1.0은 설치 파일 없이 화면 번들만 올라가며(최소 앱 2.0.0), 음성 명령·에어마우스·파일 탐색기·OBS 등 9가지 화면을 더합니다.',
       updateSteps: [
         {
           tag: 'Windows · 덮어쓰기',
@@ -292,7 +304,7 @@ const copy = ko
       apiLead: '앱이 최신 버전과 자기 에디션의 파일을 스스로 찾을 수 있도록 경량 JSON을 제공합니다.',
       apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
       apiNote:
-        'targets에는 windows·tablet·phone(한국어)과 windows-en·tablet-en·phone-en(English), Linux·macOS 호스트까지 8개가 들어 있고, 각 항목은 status(available/pending)·version·fileName·size·sha256·downloadUrl·updateMode를 가집니다. 여기에 v2.0.0 OTA 번들의 ota 블록(status·bundleUrl·size·sha256·rollout)과 버전 아카이브 releases가 더해집니다. 파일이 아직 없으면 status=pending, downloadUrl은 릴리스 페이지, size·sha256은 null입니다. CORS는 모든 출처를 허용합니다.',
+        'targets에는 windows·tablet·phone(한국어)과 windows-en·tablet-en·phone-en(English), Linux·macOS 호스트까지 8개가 들어 있고, 각 항목은 status(available/pending)·version·fileName·size·sha256·downloadUrl·updateMode를 가집니다. 여기에 v2.1.0 OTA 번들의 ota 블록(status·bundleUrl·size·sha256·rollout)과 버전 아카이브 releases가 더해집니다. 파일이 아직 없으면 status=pending, downloadUrl은 릴리스 페이지, size·sha256은 null입니다. CORS는 모든 출처를 허용합니다.',
       verifyHeading: '파일 해시 확인',
       verifyBody: '각 에디션의 SHA-256 복사 버튼으로 값을 복사해 아래 명령의 결과와 비교하세요. 값이 같으면 같은 파일입니다.',
       verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -341,7 +353,7 @@ const copy = ko
       detectLabel: '이 기기 감지',
       detectJump: '카드로 이동',
       platformsHeading: '지원 플랫폼',
-      platformsLead: 'v2.0.0 릴리스에 8종 설치 파일과 OTA 번들이 모두 있습니다. 설치 파일이 없는 iOS/iPadOS는 웹 덱 PWA로 설치합니다.',
+      platformsLead: 'v2.0.0 릴리스에 8종 설치 파일이, v2.1.0 릴리스에 OTA 화면 번들이 있습니다. v2.1.0 번들은 앱 2.0.0 이상이면 받고, 설치 파일이 없는 iOS/iPadOS는 웹 덱 PWA로 설치합니다.',
       colPlatform: '플랫폼',
       colNow: 'v2.0.0 다운로드',
       colNext: '내용',
@@ -414,7 +426,7 @@ const copy = ko
       updateEyebrow: 'Update',
       updateHeading: 'The app checks for a new version; you replace the files',
       updateLead:
-        'Coming from v1.3.0, do not uninstall — install the new build over the old one. Windows keeps its settings and profiles, and the tablet keeps its pairing. Since v1.5.0 the app checks for updates itself; v2.0.0 updates the UI, themes and language packs from an OTA bundle.',
+        'Coming from v1.3.0, do not uninstall — install the new build over the old one. Windows keeps its settings and profiles, and the tablet keeps its pairing. Since v1.5.0 the app checks for updates itself; v2.0.0 updates the UI, themes and language packs from an OTA bundle. v2.1.0 is a screen bundle only (minimum app 2.0.0) that adds nine surfaces — voice commands, the air mouse, the file explorer, OBS and more.',
       updateSteps: [
         {
           tag: 'Windows · in place',
@@ -440,7 +452,7 @@ const copy = ko
       apiLead: 'A lightweight JSON endpoint lets the app find the newest version and the file for its own edition.',
       apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
       apiNote:
-        'targets carries windows, tablet and phone (Korean), windows-en, tablet-en and phone-en (English), and the Linux and macOS hosts — eight entries — each with status (available/pending), version, fileName, size, sha256, downloadUrl and updateMode. The v2.0.0 ota block (status, bundleUrl, size, sha256, rollout) and the releases archive are added alongside. A file that does not exist yet reports status=pending, downloadUrl on the releases page, and size/sha256 null. CORS is open to every origin.',
+        'targets carries windows, tablet and phone (Korean), windows-en, tablet-en and phone-en (English), and the Linux and macOS hosts — eight entries — each with status (available/pending), version, fileName, size, sha256, downloadUrl and updateMode. The v2.1.0 ota block (status, bundleUrl, size, sha256, rollout) and the releases archive are added alongside. A file that does not exist yet reports status=pending, downloadUrl on the releases page, and size/sha256 null. CORS is open to every origin.',
       verifyHeading: 'Verify the hash',
       verifyBody: 'Copy an edition’s SHA-256 and compare it with the command below. Matching values mean the same file.',
       verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -489,7 +501,7 @@ const copy = ko
       detectLabel: 'Detected',
       detectJump: 'Jump to card',
       platformsHeading: 'Supported platforms',
-      platformsLead: 'All eight installers and the OTA bundle are in the v2.0.0 release. iOS and iPadOS have no installer and use the web deck PWA instead.',
+      platformsLead: 'All eight installers are in the v2.0.0 release, and the v2.1.0 release carries the OTA screen bundle — an app at 2.0.0 or newer takes it. iOS and iPadOS have no installer and use the web deck PWA instead.',
       colPlatform: 'Platform',
       colNow: 'v2.0.0 download',
       colNext: 'Details',

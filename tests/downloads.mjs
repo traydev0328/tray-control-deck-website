@@ -168,21 +168,44 @@ check(
   `${rel160.status} / ${rel160.installerCount} / ${(rel160.files ?? []).length}`,
 );
 check(
-  'ota 블록(v2.0.0 번들 게시 · 최소 네이티브 2.0.0)',
-  version.ota?.bundleVersion === '2.0.0' &&
+  'ota 블록(v2.1.0 번들 게시 · 최소 네이티브 2.0.0)',
+  version.ota?.bundleVersion === '2.1.0' &&
     version.ota?.minNativeVersion === '2.0.0' &&
-    version.ota?.fileName === 'tray-deck-web-bundle-2.0.0.zip' &&
+    version.ota?.fileName === 'tray-deck-web-bundle-2.1.0.zip' &&
     version.ota?.status === 'available' &&
-    version.ota?.size === 793384 &&
-    version.ota?.sha256 === '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0' &&
-    String(version.ota?.bundleUrl ?? '').endsWith('/v2.0.0/tray-deck-web-bundle-2.0.0.zip') &&
+    version.ota?.size === 862514 &&
+    version.ota?.sha256 === '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' &&
+    String(version.ota?.bundleUrl ?? '').endsWith('/v2.1.0/tray-deck-web-bundle-2.1.0.zip') &&
     version.ota?.rollback?.watchMs === 3000,
   `${version.ota?.status} ${version.ota?.size} ${version.ota?.rollback?.watchMs}ms`,
 );
 check(
-  'latestWebVersion 2.0.0 / 설치 파일도 2.0.0',
-  version.latestWebVersion === '2.0.0' && version.minNativeVersion === '2.0.0' && version.productVersion?.version === '2.0.0',
+  'bundle 블록(v2.1.0 · 89 files · 최소 네이티브 2.0.0)',
+  version.bundle?.version === '2.1.0' &&
+    version.bundle?.minNativeVersion === '2.0.0' &&
+    version.bundle?.sha256 === '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' &&
+    version.bundle?.size === 862514 &&
+    version.bundle?.fileCount === 89 &&
+    String(version.bundle?.downloadUrl ?? '').endsWith('/v2.1.0/tray-deck-web-bundle-2.1.0.zip'),
+  `${version.bundle?.version} / ${version.bundle?.fileCount} files / ${version.bundle?.size}`,
+);
+check(
+  'latestWebVersion 2.1.0 / 설치 파일은 2.0.0',
+  version.latestWebVersion === '2.1.0' && version.minNativeVersion === '2.0.0' && version.productVersion?.version === '2.0.0',
   `${version.latestWebVersion} / ${version.productVersion?.version}`,
+);
+const rel210 = relByVersion['2.1.0'] ?? {};
+check(
+  'v2.1.0 아카이브(웹 번들·체크섬만, 설치 파일 없음)',
+  rel210.tag === 'v2.1.0' &&
+    rel210.status === 'bundle_only' &&
+    rel210.installerCount === 0 &&
+    rel210.bundle?.fileName === 'tray-deck-web-bundle-2.1.0.zip' &&
+    rel210.bundle?.size === 862514 &&
+    rel210.bundle?.sha256 === '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' &&
+    rel210.checksums?.fileName === 'SHA256SUMS.txt' &&
+    rel210.checksums?.size === 97,
+  `${rel210.status} / ${rel210.bundle?.fileName ?? 'no bundle'} / ${rel210.checksums?.fileName ?? 'no checksum'}`,
 );
 
 /* 2 ─ 페이지 표기 */
@@ -205,6 +228,8 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
   const ok =
     page.status === 200 &&
     html.includes('v2.0.0') &&
+    html.includes('v2.1.0') &&
+    html.includes('tray-deck-web-bundle-2.1.0.zip') &&
     codes.every((code) => html.includes(code)) &&
     links.every((name) => html.includes(name)) &&
     html.includes('/api/version');
@@ -217,6 +242,8 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
       html.includes('data-ver-tab="1.3.0"') &&
       html.includes('data-ver-panel="1.3.0"') &&
       html.includes('v2.0.0') &&
+      html.includes('v2.1.0') &&
+      html.includes('tray-deck-web-bundle-2.1.0.zip') &&
       html.includes('tray-deck-web-bundle-2.0.0.zip') &&
       html.includes('TRAY_Control_Deck_Source_v2.0.0.zip') &&
       html.includes('archive/refs/tags/v1.3.0.zip'),
@@ -231,9 +258,15 @@ for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/download
 
 const changelog = await (await fetch(`${BASE}/changelog/`)).text();
 check(
-  '변경 기록 v2.0.0·v1.6.1·v1.6.0·v1.5.0·v1.4.0·v1.3.0',
-  ['v2.0.0', 'v1.6.1', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].every((tag) => changelog.includes(tag)),
-  ['v2.0.0', 'v1.6.1', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].map((tag) => `${tag}:${changelog.includes(tag)}`).join(' '),
+  '변경 기록 v2.1.0·v2.0.0·v1.6.1·v1.6.0·v1.5.0·v1.4.0·v1.3.0',
+  ['v2.1.0', 'v2.0.0', 'v1.6.1', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].every((tag) => changelog.includes(tag)),
+  ['v2.1.0', 'v2.0.0', 'v1.6.1', 'v1.6.0', 'v1.5.0', 'v1.4.0', 'v1.3.0'].map((tag) => `${tag}:${changelog.includes(tag)}`).join(' '),
+);
+check(
+  '변경 기록 v2.1.0 번들 이름·해시',
+  ['tray-deck-web-bundle-2.1.0.zip', '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c'].every((value) =>
+    changelog.includes(value),
+  ),
 );
 check(
   '변경 기록 v2.0.0 자산 이름·해시',

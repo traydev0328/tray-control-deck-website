@@ -59,7 +59,7 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
     updateEyebrow: 'アップデート',
     updateHeading: 'アプリが新バージョンを確認し、ファイルを差し替えます',
     updateLead:
-      'v1.3.0 から来る場合はアンインストールせず、新しいビルドを上書きしてください。Windows は設定とプロファイルを、タブレットはペアリングを保ちます。v1.5.0 からアプリ自身が更新を確認し、v2.0.0 は UI・テーマ・言語パックを OTA バンドルで更新します。',
+      'v1.3.0 から来る場合はアンインストールせず、新しいビルドを上書きしてください。Windows は設定とプロファイルを、タブレットはペアリングを保ちます。v1.5.0 からアプリ自身が更新を確認し、v2.0.0 は UI・テーマ・言語パックを OTA バンドルで更新します。v2.1.0 はインストーラーなしの画面バンドルのみ（最小アプリ 2.0.0）で、音声コマンド・エアマウス・ファイルエクスプローラー・OBS など 9 つの画面を追加します。',
     updateSteps: [
       {
         tag: 'Windows · 上書き',
@@ -85,7 +85,7 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
     apiLead: 'アプリが最新バージョンと自分のエディションのファイルを自力で見つけられる軽量 JSON を提供します。',
     apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
     apiNote:
-      'targets には windows・tablet・phone（韓国語）、windows-en・tablet-en・phone-en（English）、Linux・macOS ホストまで 8 件が入り、各項目は status（available/pending）・version・fileName・size・sha256・downloadUrl・updateMode を持ちます。さらに v2.0.0 OTA バンドルの ota ブロック（status・bundleUrl・size・sha256・rollout）とバージョンアーカイブ releases が加わります。ファイルがまだ無い場合は status=pending、downloadUrl はリリースページ、size・sha256 は null です。CORS はすべてのオリジンを許可します。',
+      'targets には windows・tablet・phone（韓国語）、windows-en・tablet-en・phone-en（English）、Linux・macOS ホストまで 8 件が入り、各項目は status（available/pending）・version・fileName・size・sha256・downloadUrl・updateMode を持ちます。さらに v2.1.0 OTA バンドルの ota ブロック（status・bundleUrl・size・sha256・rollout）とバージョンアーカイブ releases が加わります。ファイルがまだ無い場合は status=pending、downloadUrl はリリースページ、size・sha256 は null です。CORS はすべてのオリジンを許可します。',
     verifyHeading: 'ファイルハッシュを確認',
     verifyBody: '各エディションの SHA-256 をコピーし、下のコマンドの結果と比べてください。値が同じなら同じファイルです。',
     verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -135,7 +135,7 @@ export function downloadCopyJa(ctx: DownloadCopyContext): Record<string, any> {
     detectLabel: 'この端末を検出',
     detectJump: 'カードへ移動',
     platformsHeading: '対応プラットフォーム',
-    platformsLead: 'v2.0.0 リリースに 8 種のインストーラーと OTA バンドルがすべてあります。インストーラーのない iOS/iPadOS はウェブデッキ PWA で導入します。',
+    platformsLead: 'v2.0.0 リリースに 8 種のインストーラーが、v2.1.0 リリースに OTA 画面バンドルがあります。v2.1.0 バンドルはアプリ 2.0.0 以上が受け取り、インストーラーのない iOS/iPadOS はウェブデッキ PWA で導入します。',
     colPlatform: 'プラットフォーム',
     colNow: 'v2.0.0 ダウンロード',
     colNext: '内容',
@@ -207,7 +207,7 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
     updateEyebrow: '更新',
     updateHeading: '应用自行检查新版本，你只需替换文件',
     updateLead:
-      '从 v1.3.0 升级时不要卸载，直接覆盖安装新构建。Windows 保留设置与配置，平板保留配对。自 v1.5.0 起应用自行检查更新，v2.0.0 通过 OTA 包更新界面、主题与语言包。',
+      '从 v1.3.0 升级时不要卸载，直接覆盖安装新构建。Windows 保留设置与配置，平板保留配对。自 v1.5.0 起应用自行检查更新，v2.0.0 通过 OTA 包更新界面、主题与语言包。v2.1.0 是仅包含画面包的版本（最低应用 2.0.0），新增语音命令、空中鼠标、文件浏览器、OBS 等 9 个界面。',
     updateSteps: [
       {
         tag: 'Windows · 覆盖',
@@ -233,7 +233,7 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
     apiLead: '提供轻量 JSON，让应用自行找到最新版本与自己版本对应的文件。',
     apiCmd: 'curl -s https://tray-control-deck.pages.dev/api/version',
     apiNote:
-      'targets 包含 windows、tablet、phone（韩语），windows-en、tablet-en、phone-en（English），以及 Linux、macOS 主机，共 8 项；每项都有 status（available/pending）、version、fileName、size、sha256、downloadUrl、updateMode。此外还附带 v2.0.0 OTA 包的 ota 块（status、bundleUrl、size、sha256、rollout）与版本归档 releases。尚不存在的文件返回 status=pending，downloadUrl 指向发布页，size/sha256 为 null。CORS 对所有来源开放。',
+      'targets 包含 windows、tablet、phone（韩语），windows-en、tablet-en、phone-en（English），以及 Linux、macOS 主机，共 8 项；每项都有 status（available/pending）、version、fileName、size、sha256、downloadUrl、updateMode。此外还附带 v2.1.0 OTA 包的 ota 块（status、bundleUrl、size、sha256、rollout）与版本归档 releases。尚不存在的文件返回 status=pending，downloadUrl 指向发布页，size/sha256 为 null。CORS 对所有来源开放。',
     verifyHeading: '校验文件哈希',
     verifyBody: '复制各版本的 SHA-256，与下方命令的结果比较。值相同即为同一个文件。',
     verifyWin: 'Get-FileHash .\\\\TRAY_Control_Deck_Setup.exe -Algorithm SHA256',
@@ -282,7 +282,7 @@ export function downloadCopyZh(ctx: DownloadCopyContext): Record<string, any> {
     detectLabel: '检测到此设备',
     detectJump: '跳到卡片',
     platformsHeading: '支持的平台',
-    platformsLead: 'v2.0.0 发布中包含全部 8 种安装程序与 OTA 包。没有安装程序的 iOS/iPadOS 使用网页面板 PWA 安装。',
+    platformsLead: 'v2.0.0 发布包含全部 8 种安装程序，v2.1.0 发布提供 OTA 画面包 —— 应用 2.0.0 以上即可接收。没有安装程序的 iOS/iPadOS 使用网页面板 PWA 安装。',
     colPlatform: '平台',
     colNow: 'v2.0.0 下载',
     colNext: '内容',

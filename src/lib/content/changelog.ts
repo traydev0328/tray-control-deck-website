@@ -38,6 +38,39 @@ const ko: ChangelogContent = {
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
     {
+      version: '2.1.0',
+      date: '2026-11-29',
+      title: '말과 손짓, 파일, 방송까지 — 웹 번들 OTA · 9가지 화면',
+      status: '웹 번들 OTA · 자산 2종(tray-deck-web-bundle-2.1.0.zip · SHA256SUMS.txt) · 설치 파일 없음(네이티브 v2.0.0 유지) · 최소 네이티브 2.0.0',
+      summary:
+        'APK·Setup 재설치 없이 화면 번들만 올린 릴리스입니다. 음성 명령, 자이로 에어마우스·레이저 포인터, 원격 파일 탐색기·PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 데스크 대시보드, 게임 스킬 쿨다운 덱, OBS 컨트롤 센터, 1×1·2×1·1×2·2×2 버튼 병합 에디터, 충전·배터리 자동 트리거 9가지를 더했습니다. 번들은 tray-deck-web-bundle-2.1.0.zip(89개 파일 · 862,514 바이트 · 최소 네이티브 2.0.0)이라 v2.0.0 앱도 그대로 받고, 네이티브 설치 파일은 v2.0.0 그대로입니다.',
+      groups: [
+        {
+          title: '새 화면 9가지',
+          items: [
+            '**음성 명령** — 푸시투톡·연속 듣기로 "녹화 시작"·"음소거"·"다음 슬라이드"를 말하면 연결된 버튼·매크로가 실행됩니다. 문장은 프로필에 저장되고 마이크는 기기 안에서만 씁니다.',
+            '**자이로 에어마우스 · 레이저** — 폰을 기울여 PC 포인터를 옮기고(감도·데드존·영점 리셋), 발표용 빨간 레이저 점을 PC 화면 위에 띄웁니다(클릭 통과).',
+            '**원격 파일 탐색기 · PC 잠금** — PC의 홈·문서·다운로드·드라이브를 폴더째 둘러보고 PC에서 열거나 폰으로 저장(24MB 청크 전송), 원탭 잠금. `..` 경로 탈출은 거부합니다.',
+            '**덱 프리셋 마켓플레이스** — 게임·방송·영상 편집·코딩·발표·공부·음악·스마트홈 8종을 검색·미리보기 후 병합 또는 덮어쓰기로 적용하고, 내 덱은 `TRD1.` 공유 코드·QR로 내보냅니다.',
+            '**스탠바이 대시보드 · 게임 쿨다운 · OBS · 병합 에디터 · 충전 트리거** — 플립/모던 시계와 포모도로, 스킬 쿨다운 링(끝나기 5초 전 진동·소리), OBS 28+ WebSocket 방송·녹화·장면·음소거, 1×1·2×1·1×2·2×2 병합·드래그 배치, 충전기·배터리·화면 상태 규칙.',
+          ],
+        },
+        {
+          title: '동작 범위 (정직한 구분)',
+          items: [
+            'PC와 통신하는 5개 화면(음성 실행·에어마우스/레이저·파일 탐색기/PC 잠금·프리셋 가져오기/내보내기·OBS)은 v2.1 네이티브 `live` 브리지를 씁니다. 앱·엔진이 v2.0.0이면 화면은 열리되 "앱 v2.1 이상 필요"를 안내합니다.',
+            '기기 안에서 도는 화면 — 스탠바이 시계·포모도로, 게임 쿨다운 로컬 타이머, 2×1·2×2 병합 에디터, 충전·배터리 규칙, 기기 내 음성 매칭 — 은 v2.0.0 앱에서도 지금 동작합니다.',
+            '번들 `build-web-bundle.py --check`가 v2.1.0 소스와 일치(89개 파일)하고 `bundle.json`은 version 2.1.0 · minNativeVersion 2.0.0입니다. GitHub 자산 digest가 로컬 SHA-256과 같고, 공개 URL에서 다시 내려받아 `sha256sum`으로 재확인했습니다.',
+            '**실기기(Windows PC·태블릿) 검증은 하지 않았습니다** — 음성 인식 품질, 자이로 감도, 레이저 오버레이, OBS 실연결, 파일 저장은 실제 기기에서 확인이 필요합니다.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'tray-deck-web-bundle-2.1.0.zip', sha: '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' },
+        { name: 'SHA256SUMS.txt', sha: 'fa2c0763897b3ee20e4b650f691f134d0ed5d7e6b545b1d6a695a8534793d788' },
+      ],
+    },
+    {
       version: '2.0.0',
       date: '2026-11-29',
       title: 'PC를 손안으로 — 라이브 PC 화면 9종 · 페어링 전 OTA 확인',
@@ -453,6 +486,39 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '2.1.0',
+      date: '2026-11-29',
+      title: 'Speech, motion, files and broadcasting — web-bundle OTA with nine surfaces',
+      status: 'Web-bundle OTA · 2 assets (tray-deck-web-bundle-2.1.0.zip, SHA256SUMS.txt) · no installers (native stays v2.0.0) · minimum native 2.0.0',
+      summary:
+        'A screen-bundle-only release — no APK or Setup to reinstall. It adds nine features: voice commands, a gyro air mouse with a laser pointer, a remote file explorer with PC lock, the deck preset marketplace, a standby desk dashboard, game-skill cooldown tiles, an OBS control centre, a 1×1/2×1/1×2/2×2 tile merge editor and charger/battery auto triggers. The bundle is tray-deck-web-bundle-2.1.0.zip (89 files · 862,514 bytes · minimum native 2.0.0), so a v2.0.0 app takes it as-is and the native installers stay at v2.0.0.',
+      groups: [
+        {
+          title: 'The nine new surfaces',
+          items: [
+            '**Voice commands** — push-to-talk or continuous listening; say "start recording", "mute" or "next slide" and the mapped button or macro runs. Phrases live in the profile and the microphone stays on the device.',
+            '**Gyro air mouse and laser** — tilt the phone to move the PC pointer (sensitivity, dead-zone, re-centre) and drop a click-through red laser dot on the PC screen for slides.',
+            '**Remote file explorer with PC lock** — browse the PC\'s home, documents, downloads and drives, open a file on the PC or save it to the phone (24 MB chunked), and lock the PC in one tap. `..` path escapes are refused.',
+            '**Deck preset marketplace** — eight presets (gaming, streaming, video editing, coding, presentation, study, music, smart home) with search and preview, applied as merge or overwrite, and your own deck exported as a `TRD1.` share code or QR.',
+            '**Standby dashboard · game cooldowns · OBS · merge editor · charger triggers** — flip or modern clock with pomodoro, skill cooldown rings (vibration and beep five seconds before ready), OBS 28+ WebSocket stream/record/scene/mute control, 1×1/2×1/1×2/2×2 merge-and-drag layout, and charger/battery/screen-state rules.',
+          ],
+        },
+        {
+          title: 'What runs where (stated honestly)',
+          items: [
+            'The five surfaces that talk to the PC (voice execution, air pointer and laser, file explorer with PC lock, preset import/export, OBS) use the v2.1 native `live` bridge. On an app or engine at v2.0.0 they open and say "this feature needs app v2.1 or newer".',
+            'The surfaces that run on the device — the standby clock and pomodoro, local cooldown timers, the merge editor, charger/battery rules and on-device voice matching — work on a v2.0.0 app today.',
+            '`build-web-bundle.py --check` matches the v2.1.0 source (89 files) and `bundle.json` reports version 2.1.0 with minNativeVersion 2.0.0. The GitHub asset digest equals the local SHA-256, and the file was downloaded again from the public URL and re-checked with `sha256sum`.',
+            '**No verification on real hardware (Windows PC, tablet)** — speech recognition quality, gyro sensitivity, the laser overlay, a live OBS connection and file saving still need a real device.',
+          ],
+        },
+      ],
+      artifacts: [
+        { name: 'tray-deck-web-bundle-2.1.0.zip', sha: '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' },
+        { name: 'SHA256SUMS.txt', sha: 'fa2c0763897b3ee20e4b650f691f134d0ed5d7e6b545b1d6a695a8534793d788' },
+      ],
+    },
     {
       version: '2.0.0',
       date: '2026-11-29',

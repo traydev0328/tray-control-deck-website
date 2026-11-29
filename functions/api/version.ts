@@ -65,7 +65,9 @@ import {
   type Edition,
   type HostId,
   type TargetId,
+  OTA_RELEASE,
   V170_RELEASE,
+  V210_RELEASE,
   WEB_RELEASE,
 } from '../_lib/release';
 import { archivePayload, buildArchive, latestStable, otaInfo } from '../_lib/archive';
@@ -218,6 +220,13 @@ function fallbackReleases(): ReleaseFact[] {
     url: assetUrl(PUBLISHED_RELEASE.bundle.name, PUBLISHED_RELEASE.tag),
     sha256: PUBLISHED_RELEASE.bundle.sha256,
   });
+  // v2.0.0 의 전체 소스 ZIP — 게시된 릴리스에는 11종이 있으므로 기준선도 11종으로 맞춘다.
+  assets.push({
+    name: PUBLISHED_RELEASE.source.name,
+    size: PUBLISHED_RELEASE.source.size,
+    url: assetUrl(PUBLISHED_RELEASE.source.name, PUBLISHED_RELEASE.tag),
+    sha256: PUBLISHED_RELEASE.source.sha256,
+  });
   // v1.7.0 — 웹 번들·소스만 있는 OTA 전용 릴리스(설치 파일 없음).
   // 주의: 여기서 WEB_RELEASE(2.0.0)를 쓰면 tag 가 겹쳐 v2.0.0 항목이 이 3개짜리로 덮인다 — 별도 상수를 쓴다.
   const webAssets = [
@@ -240,7 +249,29 @@ function fallbackReleases(): ReleaseFact[] {
       sha256: V170_RELEASE.checksums.sha256,
     },
   ];
+  // v2.1.0 — 웹 번들·체크섬만 있는 OTA 릴리스(설치 파일 없음, 네이티브 v2.0.0).
+  const web210Assets = [
+    {
+      name: V210_RELEASE.bundle.name,
+      size: V210_RELEASE.bundle.size,
+      url: assetUrl(V210_RELEASE.bundle.name, V210_RELEASE.tag),
+      sha256: V210_RELEASE.bundle.sha256,
+    },
+    {
+      name: V210_RELEASE.checksums.name,
+      size: V210_RELEASE.checksums.size,
+      url: assetUrl(V210_RELEASE.checksums.name, V210_RELEASE.tag),
+      sha256: V210_RELEASE.checksums.sha256,
+    },
+  ];
   return [
+    {
+      tag: V210_RELEASE.tag,
+      version: V210_RELEASE.version,
+      publishedAt: V210_RELEASE.publishedAt,
+      url: V210_RELEASE.releaseUrl,
+      assets: web210Assets,
+    },
     {
       tag: PUBLISHED_RELEASE.tag,
       version: PUBLISHED_RELEASE.version,
@@ -429,10 +460,10 @@ async function body(request: Request): Promise<string> {
     repositoryUrl: REPO_URL,
     languages: PRODUCT_RELEASE.languages,
     source,
-    /** 최신 웹(OTA) 릴리스 — 설치 파일은 v1.6.1 그대로, 번들·소스만 v1.7.0. */
-    latestWebVersion: WEB_RELEASE.version,
-    latestWebTag: WEB_RELEASE.tag,
-    minNativeVersion: WEB_RELEASE.minNativeVersion,
+    /** 최신 웹(OTA) 릴리스 — 설치 파일은 v2.0.0 그대로, 번들만 v2.1.0. */
+    latestWebVersion: OTA_RELEASE.version,
+    latestWebTag: OTA_RELEASE.tag,
+    minNativeVersion: OTA_RELEASE.minNativeVersion,
     /** 사이트가 문서화한 제품 버전 — 릴리스 게시 전이면 pending_upload. */
     productVersion: {
       version: PRODUCT_RELEASE.version,
@@ -484,8 +515,8 @@ async function body(request: Request): Promise<string> {
             fileName: ota.fileName,
             downloadUrl: ota.bundleUrl,
             size: ota.size ?? 0,
-            // v2.0.0 번들은 82개 파일이다(화면·테마·언어팩·프리셋·동작 카탈로그·플러그인).
-            fileCount: 82,
+            // v2.1.0 번들은 89개 파일이다(화면·테마·언어팩·프리셋·동작 카탈로그·플러그인 + v2.1 화면).
+            fileCount: V210_RELEASE.bundle.files,
             notesUrl: ota.patchNotes?.url ?? WEB_RELEASE.releaseUrl,
           }
         : null,

@@ -417,14 +417,45 @@ export const V161_RELEASE = {
   },
 } as const;
 
+/**
+ * v2.1.0 — 웹 번들 OTA 릴리스의 확인된 사실(오프라인 대체용).
+ *
+ * v2.1.0 은 **웹 번들만** 게시한 릴리스다(설치 파일 없음, 네이티브는 v2.0.0 유지).
+ * 값은 2026-11-29 11:28 KST GitHub Release `v2.1.0` 자산의 실측 크기·SHA-256 이고,
+ * 공개 URL 에서 다시 내려받아 `sha256sum` 으로 재검증했다.
+ */
+export const V210_RELEASE = {
+  version: '2.1.0',
+  tag: 'v2.1.0',
+  releasedAt: '2026-11-29',
+  publishedAt: '2026-11-29T02:28:32Z',
+  /** v2.1.0 번들을 받아들이는 최소 네이티브(APK·Setup) 버전 — v2.0.0 앱도 그대로 받는다. */
+  minNativeVersion: '2.0.0',
+  releaseUrl: `${REPO_URL}/releases/tag/v2.1.0`,
+  bundle: {
+    name: 'tray-deck-web-bundle-2.1.0.zip',
+    size: 862514,
+    sha256: '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c',
+    version: '2.1.0',
+    /** bundle.json 이 나열하는 파일 수(매니페스트 자신 bundle.json 은 제외). */
+    files: 89,
+  },
+  checksums: {
+    name: 'SHA256SUMS.txt',
+    size: 97,
+    sha256: 'fa2c0763897b3ee20e4b650f691f134d0ed5d7e6b545b1d6a695a8534793d788',
+  },
+} as const;
+
 export const OTA_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '2.0.0',
-  tag: 'v2.0.0',
-  /** OTA 번들 자산 이름 — v2.0.0 게시본. */
-  bundleName: 'tray-deck-web-bundle-2.0.0.zip',
-  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.0.0 번들은 v2.0.0 네이티브부터 받는다. */
-  minNativeVersion: '2.0.0',
+  version: V210_RELEASE.version,
+  tag: V210_RELEASE.tag,
+  /** OTA 번들 자산 이름 — v2.1.0 게시본. */
+  bundleName: V210_RELEASE.bundle.name,
+  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.1.0 번들은 v2.0.0 부터 받는다. */
+  minNativeVersion: V210_RELEASE.minNativeVersion,
+  /** 네이티브는 v2.0.0 그대로 — versionCode 11. */
   androidVersionCode: 11,
   status: 'published' as const,
   /** 번들이 바꾸는 범위 — 네이티브(소켓·햅틱·지문)는 APK 그대로 둔다. */
@@ -432,27 +463,33 @@ export const OTA_RELEASE = {
   /** 롤백 워치독이 새 번들을 지켜보는 시간(지시서: 3~5초, 여기서는 3초). */
   rollbackWatchMs: 3000,
   summary: {
-    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.0.0 번들은 PC 라이브 화면 9종(전경 앱 전환·클립보드·믹서·트랙패드·미니뷰·굿나잇·Wake-on-LAN·게이밍 계기판·플러그인)을 담았고, 이 화면들은 앱 2.0.0 이상에서만 켜집니다.',
-    en: 'UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.0.0 bundle carries the nine live-PC surfaces (foreground switching, clipboard, mixer, trackpad, mini-view, goodnight, Wake-on-LAN, gaming dashboard, plugins), which need app 2.0.0 or newer.',
+    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.1.0 번들은 말과 손짓, 파일, 방송까지 잇는 9가지 화면(음성 명령·자이로 에어마우스/레이저·원격 파일 탐색기/PC 잠금·프리셋 마켓플레이스·스탠바이 대시보드·게임 쿨다운 덱·OBS 컨트롤 센터·2×1·2×2 병합 에디터·충전/배터리 자동 트리거)을 담았습니다. 최소 네이티브는 2.0.0이라 v2.0.0 앱도 그대로 받고, 새 네이티브 브리지가 필요한 화면은 앱 업데이트를 안내합니다.',
+    en: 'UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.1.0 bundle carries nine surfaces that connect speech, motion, files and broadcasting (voice commands, gyro air mouse and laser, remote file explorer with PC lock, the deck preset marketplace, the standby dashboard, game cooldown tiles, the OBS control centre, the mergeable 2×1/2×2 grid editor and charger/battery triggers). Its minimum native version is 2.0.0, so a v2.0.0 app takes it as-is; screens that need a newer native bridge say so.',
   },
   features: {
     ko: [
-      'PC 실행 앱 자동 전환 — 창이 바뀌는 순간 엔진이 알려 주고, 규칙(키워드→페이지)으로 덱이 슬라이드 전환',
-      '클립보드·이미지 양방향(텍스트 64KB · 이미지 4MB)과 PC 화면 미니뷰(1~15fps)',
-      '앱별 실시간 볼륨 믹서와 트랙패드·무선 키보드(한글 그대로 입력, 초당 400 이벤트 상한)',
-      '원탭 굿나잇(음소거·모니터 끄기·잠금·종료 예약)과 Wake-on-LAN',
-      'PC 게이밍 계기판 6게이지 + 프레임타임 그래프, 플러그인 SDK',
-      '페어링 전에 화면 업데이트를 확인하는 OTA 카드와 웹사이트·릴리스 노트 링크',
-      'v1.7.0의 12가지 덱 기능(Adaptive FX·자동 프로필·타자 기록 매크로·오디오 덱·원격 덱·PPT 리모트 등) 포함',
+      '음성 명령 — 등록한 문장("녹화 시작"·"음소거"·"다음 슬라이드")을 말하면 연결된 버튼·매크로가 실행되고, 마이크는 기기 안에서만 씁니다',
+      '자이로 에어마우스 · 레이저 — 기울여 포인터를 옮기고, PC 화면 위에 클릭을 통과하는 빨간 레이저 점을 띄웁니다',
+      '원격 파일 탐색기 · PC 잠금 — PC의 홈·문서·다운로드를 폴더째 둘러보고 PC에서 열거나 폰으로 저장(24MB), 원탭 잠금',
+      '덱 프리셋 마켓플레이스 — 게임·방송·영상 편집·코딩·발표·공부·음악·스마트홈 8종, 검색 후 병합 또는 덮어쓰기 적용, 공유 코드·QR',
+      '스탠바이 대시보드 — 플립/모던 시계, 포모도로, PC CPU/RAM 게이지, 번인 방지 미세 이동',
+      '게임 스킬 쿨다운 — 점멸·순간이동·점화·회복·궁/연막·수류탄과 커스텀 타이머, 끝나기 5초 전 진동·소리',
+      'OBS 컨트롤 센터 — OBS 28+ WebSocket으로 방송·녹화·장면·음소거, 경과 시간·드롭 프레임·전송량 배지',
+      '버튼 병합 에디터 — 1×1·2×1·1×2·2×2로 병합하고 끌어 배치, 겹치면 가까운 빈 칸으로 자동 이동',
+      '충전·배터리 자동 트리거 — 충전기 연결·분리, 배터리 기준, 화면 켜짐/꺼짐에 규칙(스탠바이·저전력·페이지 이동)을 걸고 PC가 꺼져 있어도 동작',
+      'v2.0.0의 9가지 PC 라이브 기능과 v1.7.0의 12가지 덱 기능 포함',
     ],
     en: [
-      'Automatic switching to the app in front — the engine pushes the moment the window changes and the deck slides to the page that matches your rules',
-      'Clipboard and images both ways (64 KB text, 4 MB images) plus a PC screen mini-view at 1–15 fps',
-      'Live per-app volume mixer and a trackpad with a wireless keyboard (any script, 400 events per second)',
-      'One-tap goodnight (mute, monitors off, lock, scheduled shutdown) and Wake-on-LAN',
-      'A six-gauge gaming dashboard with a frame-time graph, and the plugin SDK',
-      'An OTA card that checks for a newer screen bundle before pairing, with website and release-note links',
-      'The twelve v1.7.0 deck features (Adaptive FX, auto profiles, the typing-aware macro recorder, audio deck, remote deck, presentation remote and more)',
+      'Voice commands — say a registered phrase ("start recording", "mute", "next slide") and the mapped button or macro runs; the mic stays on the device',
+      'Gyro air mouse and laser — tilt to move the pointer, and drop a click-through red laser dot on the PC screen for slides',
+      'Remote file explorer with PC lock — browse the PC\'s home, documents and downloads folder by folder, open a file on the PC or save it to the phone (24 MB), and lock the PC in one tap',
+      'Deck preset marketplace — eight official presets (gaming, streaming, video editing, coding, presentation, study, music, smart home) with search and merge-or-overwrite apply, plus share codes and QR',
+      'Standby dashboard — flip or modern clock, pomodoro, PC CPU/RAM gauges and a burn-in-safe shift',
+      'Game skill cooldowns — flash, teleport, ignite, heal, ultimates, smokes, grenades and custom timers, with a vibration and beep five seconds before ready',
+      'OBS control centre — stream, record, scenes and mute over OBS 28+ WebSocket, with elapsed time, dropped frames and bitrate badges',
+      'Tile merge editor — merge tiles as 1×1, 2×1, 1×2 or 2×2 and drag them into place, with overlaps moved to the nearest free cell',
+      'Charger and battery triggers — rules on charger connect/disconnect, battery level and screen on/off (standby, low power, page change) that run even when the PC is off',
+      'Includes the nine v2.0.0 live-PC surfaces and the twelve v1.7.0 deck features',
     ],
   },
 } as const;

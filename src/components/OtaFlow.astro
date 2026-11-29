@@ -1,6 +1,6 @@
 ---
 /**
- * v2.0.0 OTA 풀 소스 업데이트 원리 — 버전 체크 → 승인 → SHA-256 검증 → 폴더 스왑 → 3초 자동 롤백.
+ * OTA 풀 소스 업데이트 원리(v2.1.0 번들 기준, 버전은 /api/version 의 ota 값에서 읽는다) — 버전 체크 → 승인 → SHA-256 검증 → 폴더 스왑 → 3초 자동 롤백.
  *
  * - 5단계를 자동 재생으로 한 바퀴 돌며, 각 단계를 직접 눌러 설명·코드를 볼 수 있다.
  * - `prefers-reduced-motion` 이면 자동 재생을 멈추고 정적 5단계로 보여 준다.
@@ -27,7 +27,7 @@ const available = ota.status === 'available';
 
 const copy = ko
   ? {
-      eyebrow: 'v2.0.0 OTA 풀 소스 업데이트',
+      eyebrow: `OTA 풀 소스 업데이트 · v${ota.bundleVersion}`,
       title: '앱은 그대로, 소스만 갈아 끼웁니다',
       lead: 'APK·Setup 은 소켓·햅틱·지문·파일 입출력만 맡고, 화면·테마·언어팩·프리셋·동작 카탈로그는 서버의 번들 ZIP 으로 갱신됩니다. 버전을 확인하고, 승인을 받고, 해시를 검증하고, 폴더를 원자적으로 바꾸고, 3초 안에 뜨지 않으면 스스로 되돌립니다.',
       live: '지금 상태',
@@ -39,7 +39,7 @@ const copy = ko
       statusAvailable: '사용 가능',
       statusPending: '업로드 대기',
       statusMissing: '번들 없음',
-      pendingNote: 'v2.0.0 번들이 릴리스에 없을 때의 표시입니다. 번들이 올라오면 /api/version 의 ota.status 가 available 로 바뀌고 다운로드 링크가 나타납니다.',
+      pendingNote: `v${ota.bundleVersion} 번들이 릴리스에 없을 때의 표시입니다. 번들이 올라오면 /api/version 의 ota.status 가 available 로 바뀌고 다운로드 링크가 나타납니다.`,
       availableNote: '번들이 릴리스에 올라와 /api/version 의 ota 블록이 실제 bundleUrl·sha256 을 돌려줍니다.',
       play: '자동 재생',
       pause: '일시정지',
@@ -48,11 +48,11 @@ const copy = ko
       step: '단계',
       tree: '기기 안 폴더',
       treeNote: '스테이징 폴더에서 검증이 끝난 뒤에만 active-bundle.json 이 새 버전을 가리킵니다.',
-      specNote: '이 다이어그램은 v2.0.0 릴리스의 동작을 설명합니다. 아직 실기기에서 검증되지 않은 항목은 완료로 적지 않습니다.',
+      specNote: `이 다이어그램은 v${ota.bundleVersion} 릴리스의 동작을 설명합니다. 아직 실기기에서 검증되지 않은 항목은 완료로 적지 않습니다.`,
       flowLabel: 'OTA 5단계',
     }
   : {
-      eyebrow: 'v2.0.0 OTA full-source update',
+      eyebrow: `OTA full-source update · v${ota.bundleVersion}`,
       title: 'The app stays; only the source is swapped',
       lead: 'The APK and Setup keep the native parts — sockets, haptics, biometrics, file I/O — while the UI, themes, language packs, presets and action catalog arrive as a bundle ZIP. Check the version, ask the user, verify the hash, swap the folder atomically, and roll back on its own if nothing renders within three seconds.',
       live: 'Right now',
@@ -64,7 +64,7 @@ const copy = ko
       statusAvailable: 'Available',
       statusPending: 'Pending upload',
       statusMissing: 'No bundle',
-      pendingNote: 'Shown only when the v2.0.0 bundle is missing from the release. Once it is published, /api/version reports ota.status "available" and the download link appears.',
+      pendingNote: `Shown only when the v${ota.bundleVersion} bundle is missing from the release. Once it is published, /api/version reports ota.status "available" and the download link appears.`,
       availableNote: 'The bundle is published, so /api/version returns a real bundleUrl and sha256.',
       play: 'Play',
       pause: 'Pause',
@@ -73,7 +73,7 @@ const copy = ko
       step: 'Step',
       tree: 'Folders on the device',
       treeNote: 'Only after the staged copy is verified does active-bundle.json point at the new version.',
-      specNote: 'This diagram describes how the v2.0.0 release behaves. Anything not yet checked on a real device is not reported as done.',
+      specNote: `This diagram describes how the v${ota.bundleVersion} release behaves. Anything not yet checked on a real device is not reported as done.`,
       flowLabel: 'The five OTA steps',
     };
 
@@ -104,7 +104,7 @@ const steps: Step[] = ko
         title: '사용자 승인',
         sub: '패치노트 모달',
         body: '새 번들이 있다는 것만 알리고, 내려받기는 사용자가 버튼을 누른 뒤에 시작합니다. 모달에는 바뀌는 것(UI·테마·언어팩·프리셋·동작 카탈로그)과 파일 크기·해시가 함께 나옵니다.',
-        code: 'bundleVersion 2.0.0 · 775 KB\n→ [나중에]   [지금 받기]',
+        code: `bundleVersion ${ota.bundleVersion} · ${ota.size ? formatBytes(ota.size) : '—'}\n→ [나중에]   [지금 받기]`,
         facts: ['자동 다운로드 없음', '크기·해시 먼저 표시', 'Wi-Fi 여부는 기기 설정을 따름'],
       },
       {
@@ -122,7 +122,7 @@ const steps: Step[] = ko
         title: '원자적 폴더 스왑',
         sub: 'bundles/{version}/',
         body: '스테이징 폴더에 풀고, 다 풀린 뒤 active-bundle.json 포인터만 새 버전으로 바꿉니다. 그래서 중간에 전원이 꺼져도 반쯤 풀린 번들이 실행되지 않고, WebView 는 새 번들로 바로 새로고침됩니다.',
-        code: 'bundles/.staging → bundles/2.0.0\nactive-bundle.json: 1.7.0 → 2.0.0',
+        code: `bundles/.staging → bundles/${ota.bundleVersion}\nactive-bundle.json: 2.0.0 → ${ota.bundleVersion}`,
         facts: ['포인터 교체는 한 번', 'WebView 즉시 새로고침', '받는 도중 강제 종료해도 안전'],
       },
       {
@@ -151,7 +151,7 @@ const steps: Step[] = ko
         title: 'User approval',
         sub: 'Patch-notes sheet',
         body: 'The app only announces that a bundle exists; the download starts after the user presses the button. The sheet lists what changes (UI, themes, language packs, presets, action catalog) plus the file size and hash.',
-        code: 'bundleVersion 2.0.0 · 775 KB\n→ [Later]   [Download now]',
+        code: `bundleVersion ${ota.bundleVersion} · ${ota.size ? formatBytes(ota.size) : '—'}\n→ [Later]   [Download now]`,
         facts: ['Never downloads by itself', 'Size and hash first', 'Honours the device network setting'],
       },
       {
@@ -169,7 +169,7 @@ const steps: Step[] = ko
         title: 'Atomic folder swap',
         sub: 'bundles/{version}/',
         body: 'The bundle is unpacked into a staging folder, then only the active-bundle.json pointer moves to the new version. A power cut mid-update cannot leave a half-unpacked bundle running, and the WebView reloads straight into the new one.',
-        code: 'bundles/.staging → bundles/2.0.0\nactive-bundle.json: 1.7.0 → 2.0.0',
+        code: `bundles/.staging → bundles/${ota.bundleVersion}\nactive-bundle.json: 2.0.0 → ${ota.bundleVersion}`,
         facts: ['One pointer change', 'WebView reloads at once', 'Safe to kill mid-download'],
       },
       {
@@ -190,8 +190,8 @@ const treeLines: { text: string; tag?: string; kind?: string }[] = ko
   ? [
       { text: 'files/' },
       { text: '  bundles/', kind: 'root' },
-      { text: '    2.0.0/', tag: '새 번들', kind: 'new' },
-      { text: '    1.5.0/', tag: '직전 번들', kind: 'prev' },
+      { text: `    ${ota.bundleVersion}/`, tag: '새 번들', kind: 'new' },
+      { text: '    2.0.0/', tag: '직전 번들', kind: 'prev' },
       { text: '    .staging/', tag: '검증 전', kind: 'stage' },
       { text: '  builtin/', tag: '내장 기본 번들', kind: 'builtin' },
       { text: '  active-bundle.json', tag: '포인터', kind: 'pointer' },
@@ -199,8 +199,8 @@ const treeLines: { text: string; tag?: string; kind?: string }[] = ko
   : [
       { text: 'files/' },
       { text: '  bundles/', kind: 'root' },
-      { text: '    2.0.0/', tag: 'new', kind: 'new' },
-      { text: '    1.5.0/', tag: 'previous', kind: 'prev' },
+      { text: `    ${ota.bundleVersion}/`, tag: 'new', kind: 'new' },
+      { text: '    2.0.0/', tag: 'previous', kind: 'prev' },
       { text: '    .staging/', tag: 'unverified', kind: 'stage' },
       { text: '  builtin/', tag: 'built into the app', kind: 'builtin' },
       { text: '  active-bundle.json', tag: 'pointer', kind: 'pointer' },
