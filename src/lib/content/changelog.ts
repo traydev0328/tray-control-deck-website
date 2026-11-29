@@ -38,6 +38,35 @@ const ko: ChangelogContent = {
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
     {
+      version: '2.1.1',
+      date: '2026-11-30',
+      title: '보안 패치 5건 — Verba et Acta 제보',
+      status: '배포 완료 · 설치 파일 8종 · OTA 번들 2.1.1 · 전체 소스 ZIP · SHA256SUMS.txt · versionCode 13 · 최소 네이티브 2.1.1',
+      summary:
+        '외부 보안 감사 Verba et Acta의 비공개 제보 5건을 모두 고친 패치 릴리스입니다. 새 기능은 없고, 설치 파일 8종과 OTA 번들은 v2.1.0과 같은 기능에 보안 수정만 더했습니다. ① /deck·/studio 정적 경로의 인증 없는 임의 파일 읽기(루트·UNC·인코딩·심볼릭 링크 우회) ② /api/studio의 인증·CSRF 부재(CSRF·DNS 리바인딩으로 호스트에서 프로그램 실행) ③ 페어링된 기기의 profile.edit로 프로그램 실행 주입 ④ 가져온 덱·백업·프리셋의 실행 동작·자동화가 켜진 채 들어오던 문제 ⑤ smarthome.ha가 저장된 Home Assistant 토큰을 프로필이 지정한 임의 URL로 보내던 문제입니다. 프로토콜 v1은 그대로이고 기존 페어링·덱·설정은 마이그레이션 없이 동작합니다. Android는 versionCode 13 / versionName 2.1.1, OTA 번들은 minNativeVersion 2.1.1입니다.',
+      groups: [
+        {
+          title: '고친 취약점 5건',
+          items: [
+            '**High · /deck·/studio 임의 파일 읽기** — `PathGuard.ResolveUnderRoot`가 상대 경로만 받고(루트·드라이브·UNC·`..`·남은 `%` 인코딩 거부), 정규화한 경로가 서빙 폴더 안에 있어야 하며, 구성 요소마다 심볼릭 링크를 풀어(`RealPath`) 폴더 밖을 가리키면 404로 끝납니다. 404는 요청 경로를 되돌려 주지 않습니다.',
+            '**High · /api/studio 인증 (GHSA-fh2c-vcjp-wrmf)** — 부팅마다 새로 만드는 32바이트 Studio 토큰(디스크에 저장하지 않음)을 `/studio/` 응답의 meta 태그와 `HttpOnly; SameSite=Strict` 쿠키로 내려 주고, 모든 요청이 루프백 피어·Host(이 PC 이름/루프백/LAN IP + 포트)·토큰(상수시간 비교)·Origin/Referer 네 조건을 모두 통과해야 진행합니다. JSON이 아닌 본문은 415로 거절합니다.',
+            '**High · 페어링 기기의 profile.edit (GHSA-8275-4jj2-3g5q)** — PC가 이미 승인한 실행 동작(타입 + 정규화 인자 지문)만 유지하고, 새로 생기거나 인자가 바뀐 `script.run`·`app.launch`·`url.open`·`net.*`·`smarthome.ha` 등은 꺼 둔 채 `requiresReview`로 저장합니다. 기기가 보낸 규칙도 지문이 다르면 꺼지고, 매크로에 직접 박힌 실행 단계는 제거되며, 태블릿에는 `review[]` 사유가 표시됩니다.',
+            '**High · 가져온 덱·백업·프리셋 (GHSA-h4w9-3j3q-g597)** — `.traydeck`, 덱 백업, 커뮤니티 프리셋, 공유 코드·마켓 네 경로가 모두 같은 살균기를 거쳐 모든 실행 동작이 `requiresReview`로 꺼지고 자동화 규칙도 `enabled=false`·`needsReview=true`로 들어옵니다. 사람이 Studio에서 검토하기 전에는 아무것도 실행되지 않습니다.',
+            '**Moderate · smarthome.ha 토큰 전송 (GHSA-g4vg-5m3q-jh2x)** — 저장 토큰은 `ha.token` 키일 때만 읽고, Studio에 설정한 `ha.url`과 scheme·host·port·경로 접두사가 일치할 때만 요청하며, 실제 요청은 항상 설정된 주소로 나갑니다. 리다이렉트를 따르지 않아 3xx가 Authorization 헤더를 다른 곳으로 옮기지 못합니다.',
+          ],
+        },
+        {
+          title: '검증과 패키징',
+          items: [
+            '보안 회귀 시험 16개(`DeckV211SecurityTests`) — 12가지 경로 탈출 형태와 실제 HTTPS 심볼릭 링크 탈출, 토큰/Origin/Host/Referer/Content-Type 강제, 프로그램 주입 편집과 승인 유지, `.traydeck`·백업·프리셋 무력화, Home Assistant 악성 서버(요청 0바이트)와 302 미추적.',
+            '전체 .NET 시험 276/276 통과(기존 260 + 보안 16), i18n 2,639키 × 4개 언어, 웹 번들 `--check`(89개 파일), Studio 토큰 실브라우저 확인(무토큰 호출 0건, JS 오류 0).',
+            '**실기기(Windows PC·태블릿) 시험은 이 환경에서 하지 못했습니다.** Windows 설치 파일은 코드 서명이 없어 SmartScreen 경고가 날 수 있습니다.',
+            '프로토콜 v1은 그대로이고 기존 페어링·덱·설정은 마이그레이션 없이 동작합니다.',
+          ],
+        },
+      ],
+    },
+    {
       version: '2.1.0',
       date: '2026-11-29',
       title: '말과 손짓, 파일, 방송 — 그리고 스스로 빌드하는 PC',
@@ -496,6 +525,35 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '2.1.1',
+      date: '2026-11-29',
+      title: 'Five security fixes — reported by Verba et Acta',
+      status: 'Released · 8 installers · OTA bundle 2.1.1 · full source ZIP · SHA256SUMS.txt · versionCode 13 · minimum native 2.1.1',
+      summary:
+        'A patch release that fixes all five issues from a private security audit by Verba et Acta. There are no new features: the eight installers and the OTA bundle carry the same v2.1.0 surfaces with the security fixes only. ① Unauthenticated arbitrary file read through the `/deck` and `/studio` static routes (root, UNC, encoded and symlink escapes) ② no authentication or CSRF protection on `/api/studio` (a cross-site request or DNS rebinding could run programs on the host) ③ `profile.edit` from a paired device could inject runnable programs ④ imported decks, backups and presets kept their runnable actions and automation switched on ⑤ `smarthome.ha` sent the stored Home Assistant token to any URL the profile named. Protocol v1 is unchanged and existing pairings, decks and settings work without migration. Android is versionCode 13 / versionName 2.1.1 and the OTA bundle requires minimum native 2.1.1.',
+      groups: [
+        {
+          title: 'The five fixes',
+          items: [
+            '**High · arbitrary file read on /deck and /studio** — `PathGuard.ResolveUnderRoot` now accepts a relative path only (rooted, drive, UNC, `..` and any surviving `%` escape are refused), the normalised path must stay inside the served folder, and every component has its symbolic links resolved (`RealPath`) so a link pointing outside ends in a 404. The 404 never echoes the requested path.',
+            '**High · /api/studio authentication (GHSA-fh2c-vcjp-wrmf)** — a 32-byte studio token is created per boot and never written to disk; the `/studio/` response carries it as a meta tag plus an `HttpOnly; SameSite=Strict` cookie, and every request must pass all four checks: loopback peer, `Host` naming this machine and port, the token (constant-time compare) and, when present, an `Origin`/`Referer` from this machine. A non-JSON body gets 415.',
+            '**High · profile.edit from a paired device (GHSA-8275-4jj2-3g5q)** — only the host-execution actions the PC already approved are kept (matched by type plus a canonical argument fingerprint); anything new or altered among `script.run`, `app.launch`, `url.open`, `net.*`, `smarthome.ha` and the like arrives off with `requiresReview`. Rules the device sends that do not match become disabled, inline program steps in macros are removed, and the tablet shows the `review[]` reasons.',
+            '**High · imported decks, backups and presets (GHSA-h4w9-3j3q-g597)** — `.traydeck` imports, deck backups, community presets and the share-code/market path all run the same sanitiser: every host-execution action arrives off with `requiresReview` and every automatic rule arrives `enabled=false` + `needsReview=true`. Nothing runs until a person reviews it in Studio.',
+            '**Moderate · smarthome.ha token (GHSA-g4vg-5m3q-jh2x)** — the stored token is read only from the `ha.token` key, a request is allowed only when its URL matches the `ha.url` configured in Studio on scheme, host, port and path prefix, and the request always goes to the configured address. Redirects are not followed, so a 3xx cannot carry the Authorization header anywhere else.',
+          ],
+        },
+        {
+          title: 'Verification and packaging',
+          items: [
+            'Sixteen security regression tests (`DeckV211SecurityTests`) — twelve path-escape shapes plus a real-HTTPS symlink escape, token/Origin/Host/Referer/Content-Type enforcement, a program-injecting device edit with the approved action untouched, `.traydeck`/backup/preset imports arriving inert, and Home Assistant with a foreign server (zero requests) and an unfollowed 302.',
+            'Full .NET suite 276/276 (260 existing + 16 security), i18n 2,639 keys × 4 languages, web bundle `--check` (89 files), and the Studio token checked in a real browser (zero tokenless calls, zero JS errors).',
+            '**Not tested on real hardware here**: the Windows installers are unsigned, so SmartScreen will warn.',
+            'Protocol v1 is unchanged; existing pairings, decks and settings keep working without migration.',
+          ],
+        },
+      ],
+    },
     {
       version: '2.1.0',
       date: '2026-11-29',

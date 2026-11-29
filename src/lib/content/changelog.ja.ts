@@ -8,6 +8,35 @@ export const ja: ChangelogContent = {
   artifactsLabel: 'SHA-256 チェックサム',
   releases: [
     {
+      version: '2.1.1',
+      date: '2026-11-30',
+      title: 'セキュリティ修正 5 件 — Verba et Acta の報告',
+      status: '公開済み · インストーラー 8 種 · OTA バンドル 2.1.1 · 全ソース ZIP · SHA256SUMS.txt · versionCode 13 · 最小ネイティブ 2.1.1',
+      summary:
+        '外部セキュリティ監査 Verba et Acta の非公開報告 5 件をすべて修正したパッチリリースです。新機能はなく、インストーラー 8 種と OTA バンドルは v2.1.0 と同じ機能にセキュリティ修正だけを加えたものです。① /deck·/studio 静的パスの認証なしの任意ファイル読み取り（ルート・UNC・エンコード・シンボリックリンク回避）② /api/studio の認証・CSRF 不在（クロスサイト送信や DNS リバインディングでホスト上のプログラム実行が可能）③ ペアリング済み端末の profile.edit によるプログラム実行の注入 ④ 取り込んだデッキ・バックアップ・プリセットの実行アクションと自動化が有効なまま入ってしまう問題 ⑤ smarthome.ha が保存済みの Home Assistant トークンをプロファイル指定の任意 URL へ送る問題です。プロトコル v1 はそのままで、既存のペアリング・デッキ・設定は移行なしで動作します。Android は versionCode 13 / versionName 2.1.1、OTA バンドルは最小ネイティブ 2.1.1 です。',
+      groups: [
+        {
+          title: '修正した 5 件',
+          items: [
+            '**High · /deck・/studio の任意ファイル読み取り** — `PathGuard.ResolveUnderRoot` は相対パスのみを受け付け（ルート・ドライブ・UNC・`..`・残った `%` エンコードは拒否）、正規化したパスが配信フォルダ内にあることを要求し、構成要素ごとにシンボリックリンクを解決（`RealPath`）して外を指すなら 404 にします。404 はリクエストのパスを返しません。',
+            '**High · /api/studio の認証（GHSA-fh2c-vcjp-wrmf）** — 起動ごとに新しく作る 32 バイトの Studio トークン（ディスクには書きません）を `/studio/` の応答の meta タグと `HttpOnly; SameSite=Strict` クッキーで渡し、すべてのリクエストがループバック接続・Host（この PC 名/ループバック/LAN IP + ポート）・トークン（定時間比較）・Origin/Referer の四条件をすべて満たす必要があります。JSON でない本文は 415 で拒否します。',
+            '**High · ペアリング端末の profile.edit（GHSA-8275-4jj2-3g5q）** — PC がすでに承認した実行アクション（型 + 引数指紋）だけを残し、新しく増えたものや引数が変わった `script.run`・`app.launch`・`url.open`・`net.*`・`smarthome.ha` などは無効のまま `requiresReview` で保存します。端末が送ったルールも指紋が違えば無効になり、マクロに直接埋め込まれた実行ステップは削除され、タブレットには `review[]` の理由が表示されます。',
+            '**High · 取り込んだデッキ・バックアップ・プリセット（GHSA-h4w9-3j3q-g597）** — `.traydeck`、デッキバックアップ、コミュニティプリセット、共有コード・マーケットの四経路がすべて同じ無害化処理を通り、実行アクションは無効 + `requiresReview`、自動化ルールは `enabled=false`·`needsReview=true` で入ります。Studio で人が確認するまで何も実行されません。',
+            '**Moderate · smarthome.ha のトークン送信（GHSA-g4vg-5m3q-jh2x）** — 保存済みトークンは `ha.token` キーのときだけ読み、Studio で設定した `ha.url` と scheme・host・port・パス接頭辞が一致するときだけ要求し、実際の要求は常に設定したアドレスへ送ります。リダイレクトを追わないため、3xx が Authorization ヘッダーを他の場所に運ぶことはありません。',
+          ],
+        },
+        {
+          title: '検証とパッケージ',
+          items: [
+            'セキュリティ回帰テスト 16 件（`DeckV211SecurityTests`）— 12 通りのパス脱出形と実 HTTPS のシンボリックリンク脱出、トークン/Origin/Host/Referer/Content-Type の強制、プログラム注入編集と承認維持、`.traydeck`・バックアップ・プリセットの無害化、Home Assistant の悪意あるサーバー（リクエスト 0 バイト）と 302 不追跡。',
+            '全 .NET テスト 276/276 通過（既存 260 + セキュリティ 16）、i18n 2,639 キー × 4 言語、ウェブバンドル `--check`（89 ファイル）、Studio トークンの実ブラウザ確認（トークンなし呼び出し 0 件、JS エラー 0）。',
+            '**実機（Windows PC・タブレット）での検証はこの環境では行っていません。** Windows インストーラーはコード署名がないため SmartScreen の警告が出る場合があります。',
+            'プロトコル v1 はそのままで、既存のペアリング・デッキ・設定は移行なしで動作します。',
+          ],
+        },
+      ],
+    },
+    {
       version: '2.1.0',
       date: '2026-11-29',
       title: '声・動き・ファイル・配信 — そして自らビルドする PC',

@@ -68,6 +68,7 @@ import {
   OTA_RELEASE,
   V170_RELEASE,
   V210_RELEASE,
+  V211_RELEASE,
   WEB_RELEASE,
 } from '../_lib/release';
 import { archivePayload, buildArchive, latestStable, otaInfo } from '../_lib/archive';
@@ -516,7 +517,7 @@ async function body(request: Request): Promise<string> {
             downloadUrl: ota.bundleUrl,
             size: ota.size ?? 0,
             // v2.1.0 번들은 89개 파일이다(화면·테마·언어팩·프리셋·동작 카탈로그·플러그인 + v2.1 화면).
-            fileCount: V210_RELEASE.bundle.files,
+            fileCount: V211_RELEASE.bundle.files,
             notesUrl: ota.patchNotes?.url ?? WEB_RELEASE.releaseUrl,
           }
         : null,

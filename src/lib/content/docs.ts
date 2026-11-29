@@ -48,7 +48,7 @@ const ko: DocPage = {
           k: 'note',
           tone: 'warn',
           title: '검증 상태 (2026-11-28)',
-          text: '자동 테스트는 v2.1.0 기준 .NET **260/260**(기존 223 + v2.1 37), Android JVM **10/10**, 상호운용 **1/1**, i18n **2,639키 × 4개 언어**, 웹 번들 89파일 검사를 통과했습니다. 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다.** v2.1.0은 설치 파일 8종(Windows·태블릿·폰 각 2종 + Linux·macOS 호스트)과 OTA 번들·전체 소스 ZIP을 함께 게시하며, PC가 자기 소스를 빌드하는 SelfBuildUpdater와 폰 인앱 APK 업데이터가 들어갔습니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
+          text: '자동 테스트는 v2.1.1 기준 .NET **276/276**(기존 260 + 보안 16), Android JVM **10/10**, 상호운용 **1/1**, i18n **2,639키 × 4개 언어**, 웹 번들 89파일 검사를 통과했습니다. 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다.** v2.1.1은 새 기능 없는 보안 패치입니다 — Verba et Acta가 제보한 5건(임의 파일 읽기·Studio 인증·기기 편집·가져오기·HA 토큰)을 고쳤고, 설치 파일 8종(Windows·태블릿·폰 각 2종 + Linux·macOS 호스트)과 OTA 번들·전체 소스 ZIP을 v2.1.0과 같은 기능으로 함께 게시합니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
         },
         { k: 'h3', text: '문서 지도' },
         {
@@ -740,7 +740,7 @@ const en: DocPage = {
           k: 'note',
           tone: 'warn',
           title: 'Verification status (2026-11-28)',
-          text: 'Automated tests at v2.1.0: .NET **260/260** (223 existing + 37 new), Android JVM **10/10**, interoperability **1/1**, the i18n gate **2,639 keys × 4 languages** and the 89-file web-bundle check all pass. However, **no real Windows PC or tablet test has been performed yet.** v2.1.0 ships all eight installers (Windows, tablet and phone in two editions plus Linux and macOS hosts) together with the OTA bundle and the full source ZIP, and adds SelfBuildUpdater (the PC rebuilds its own source) and the phone’s in-app APK updater. Read [Known limitations](#limitations) first.',
+          text: 'Automated tests at v2.1.1: .NET **276/276** (260 existing + 16 security), Android JVM **10/10**, interoperability **1/1**, the i18n gate **2,639 keys × 4 languages** and the 89-file web-bundle check all pass. However, **no real Windows PC or tablet test has been performed yet.** v2.1.1 adds no features: it closes the five issues reported by Verba et Acta (arbitrary file read, Studio authentication, device edits, imports and the Home Assistant token) and ships the same eight installers (Windows, tablet and phone in two editions plus Linux and macOS hosts) with the OTA bundle and the full source ZIP. Read [Known limitations](#limitations) first.',
         },
         { k: 'h3', text: 'Documentation map' },
         {

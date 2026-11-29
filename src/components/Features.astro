@@ -11,6 +11,12 @@ const { lang } = Astro.props;
 const features = pick(lang, {
   ko:   [
         {
+          icon: 'shield',
+          title: '보안 패치 5건 (v2.1.1)',
+          body: '외부 감사 Verba et Acta의 비공개 제보 5건을 고쳤습니다 — /deck·/studio의 인증 없는 파일 읽기, /api/studio의 인증·CSRF 부재, 페어링 기기의 profile.edit를 통한 프로그램 주입, 가져온 덱·백업·프리셋의 실행 동작 유지, Home Assistant 토큰의 임의 URL 전송. 회귀 시험 16개로 재현·차단을 확인했고 프로토콜 v1과 기존 페어링은 그대로입니다.',
+          tag: 'v2.1.1',
+        },
+        {
           icon: 'mic',
           title: '말과 손짓으로, 파일까지',
           body: '음성 명령(푸시투톡·연속 듣기), 자이로 에어마우스와 발표용 레이저, 원격 파일 탐색기·원탭 PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 시계·포모도로, 게임 스킬 쿨다운, OBS 컨트롤 센터, 2×1·2×2 병합 에디터, 충전·배터리 자동 트리거까지 — v2.1.0이 더한 9가지 화면.',
@@ -80,6 +86,12 @@ const features = pick(lang, {
         },
       ],
   en:   [
+        {
+          icon: 'shield',
+          title: 'Five security fixes (v2.1.1)',
+          body: 'A private audit by Verba et Acta reported five issues and all five are closed — unauthenticated file read on /deck and /studio, missing authentication and CSRF protection on /api/studio, program injection through a paired device’s profile.edit, imported decks, backups and presets keeping runnable actions, and the Home Assistant token going to any URL. Sixteen regression tests reproduce each attack and prove the refusal; protocol v1 and existing pairings are unchanged.',
+          tag: 'v2.1.1',
+        },
         {
           icon: 'mic',
           title: 'Voice, motion — and your files',
@@ -151,6 +163,12 @@ const features = pick(lang, {
       ],
   ja:   [
         {
+          icon: 'shield',
+          title: 'セキュリティ修正 5 件（v2.1.1）',
+          body: '外部監査 Verba et Acta の非公開報告 5 件を修正しました — /deck·/studio の認証なしファイル読み取り、/api/studio の認証·CSRF 不在、ペアリング端末の profile.edit によるプログラム注入、取り込んだデッキ·バックアップ·プリセットの実行アクション維持、Home Assistant トークンの任意 URL 送信。回帰テスト 16 件で再現と遮断を確認し、プロトコル v1 と既存のペアリングはそのままです。',
+          tag: 'v2.1.1',
+        },
+        {
           icon: 'mic',
           title: '声と動き、ファイルまで',
           body: '音声コマンド（プッシュトゥトーク・連続認識）、ジャイロエアマウスと発表用レーザー、リモートファイルエクスプローラーとワンタップ PC ロック、デッキプリセットマーケット、スタンバイ時計・ポモドーロ、ゲームスキルのクールダウン、OBS コントロールセンター、2×1・2×2 結合エディター、充電・バッテリートリガー — v2.1.0 が加えた 9 つの画面。',
@@ -220,6 +238,12 @@ const features = pick(lang, {
         },
       ],
   'zh-cn':   [
+        {
+          icon: 'shield',
+          title: '安全修复五项（v2.1.1）',
+          body: '修复外部审计 Verba et Acta 的五项非公开报告 —— /deck·/studio 未认证文件读取、/api/studio 缺少认证与 CSRF 防护、已配对设备的 profile.edit 注入程序、导入的面板·备份·预设保留执行动作、Home Assistant 令牌发送到任意 URL。16 项回归测试复现并证明拦截，协议 v1 与现有配对保持不变。',
+          tag: 'v2.1.1',
+        },
         {
           icon: 'mic',
           title: '语音、手势，连文件也管',

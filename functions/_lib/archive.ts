@@ -32,6 +32,7 @@ import {
   V161_RELEASE,
   V170_RELEASE,
   V210_RELEASE,
+  V211_RELEASE,
   assetUrl,
   bundleVersionOf,
   tagArchiveUrl,
@@ -112,6 +113,21 @@ const VERSIONS: VersionMeta[] = [
     tag: PUBLISHED_RELEASE.tag,
     publishedAt: PUBLISHED_RELEASE.publishedAt,
     releaseUrl: PUBLISHED_RELEASE.releaseUrl,
+    tagged: true,
+    summary: {
+      ko: '외부 보안 감사 Verba et Acta의 비공개 제보 5건을 모두 고친 보안 패치 릴리스입니다. /deck·/studio의 인증 없는 임의 파일 읽기, /api/studio의 인증·CSRF 부재, 페어링 기기의 profile.edit를 통한 프로그램 실행 주입, 가져온 덱·백업·프리셋의 실행 동작 유지, smarthome.ha 토큰의 임의 URL 전송을 막았습니다. 새 화면은 없고 v2.1.0의 9가지 화면에 보안 수정만 더했습니다. versionCode 13, 번들은 tray-deck-web-bundle-2.1.1.zip(89개 파일 · 최소 네이티브 2.1.1)이며 프로토콜 v1과 기존 페어링은 그대로입니다.',
+      en: 'A security patch release that closes all five issues from a private audit by Verba et Acta: unauthenticated arbitrary file read on /deck and /studio, missing authentication and CSRF protection on /api/studio, program injection through a paired device’s profile.edit, imported decks, backups and presets keeping runnable actions, and smarthome.ha sending its stored token to any URL. There are no new surfaces — the nine v2.1.0 screens are unchanged apart from the fixes. versionCode 13; the bundle is tray-deck-web-bundle-2.1.1.zip (89 files, minimum native 2.1.1), and protocol v1 and existing pairings stay as they were.',
+    },
+    highlights: {
+      ko: ['보안 패치 5건 (High 4 · Moderate 1)', '파일 읽기 · Studio 인증 · 기기 편집 · 가져오기 · HA 토큰', '설치 8종 + OTA 번들 + 소스', 'versionCode 13 · 최소 네이티브 2.1.1'],
+      en: ['Five security fixes (four High, one Moderate)', 'File read · Studio auth · device edit · import · HA token', '8 installers + OTA bundle + source', 'versionCode 13 · minimum native 2.1.1'],
+    },
+  },
+  {
+    version: '2.1.0',
+    tag: 'v2.1.0',
+    publishedAt: '2026-11-29T02:28:32Z',
+    releaseUrl: `${REPO_URL}/releases/tag/v2.1.0`,
     tagged: true,
     summary: {
       ko: '설치 파일 8종·OTA 번들·전체 소스를 함께 낸 릴리스입니다. 말과 손짓, 파일, 방송을 잇는 9가지 화면(음성 명령, 자이로 에어마우스·레이저 포인터, 원격 파일 탐색기·PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 대시보드, 게임 스킬 쿨다운, OBS 컨트롤 센터, 2×1·2×2 병합 에디터, 충전·배터리 자동 트리거)에 더해, PC가 자기 소스를 빌드·교체·재시작하는 SelfBuildUpdater, 빠진 .NET SDK·JDK 17·Android SDK 자동 설치, 폰 인앱 APK 업데이터, OTA 다운로드 파일 잠금 수정이 들어갔습니다. versionCode 12, 번들은 tray-deck-web-bundle-2.1.0.zip(89개 파일 · 878,343 B · 최소 네이티브 2.1.0)입니다.',
@@ -583,8 +599,9 @@ export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined)
   }
 
   const pinned: Record<string, ArchiveAsset[]> = {
-    // v2.1.0 은 PUBLISHED_RELEASE 와 같은 태그다 — 설치 파일·번들·소스를 모두 담은 pinnedLatest() 하나로 만든다.
+    // v2.1.1은 PUBLISHED_RELEASE와 같은 태그다 — 설치 파일·번들·소스를 모두 담은 pinnedLatest() 하나로 만든다.
     [PUBLISHED_RELEASE.tag]: pinnedLatest(),
+    'v2.1.0': pinned210(),
     'v2.0.0': PINNED_200,
     [V170_RELEASE.tag]: pinned170(),
     [V161_RELEASE.tag]: pinned161(),
@@ -668,8 +685,8 @@ export function otaInfo(entries: ArchiveRelease[]): OtaInfo {
   const bundle = entry?.bundle ?? null;
   const mine = bundle?.version === OTA_RELEASE.version ? bundle : null;
   const available = Boolean(mine && mine.url && mine.sha256);
-  // 번들이 아카이브 조회에 없을 때의 대체 값 — v2.1.0 게시본의 실측 크기·SHA-256.
-  const fact = V210_RELEASE.bundle;
+  // 번들이 아카이브 조회에 없을 때의 대체 값 — v2.1.1 게시본의 실측 크기·SHA-256.
+  const fact = V211_RELEASE.bundle;
 
   return {
     bundleVersion: mine?.version || OTA_RELEASE.version,

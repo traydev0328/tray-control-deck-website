@@ -8,6 +8,35 @@ export const zh: ChangelogContent = {
   artifactsLabel: 'SHA-256 校验和',
   releases: [
     {
+      version: '2.1.1',
+      date: '2026-11-30',
+      title: '五项安全修复 —— Verba et Acta 报告',
+      status: '已发布 · 8 个安装程序 · OTA 包 2.1.1 · 完整源码 ZIP · SHA256SUMS.txt · versionCode 13 · 最低原生版本 2.1.1',
+      summary:
+        '这是修复外部安全审计 Verba et Acta 五项非公开报告的补丁版本。没有新功能，8 个安装程序与 OTA 包只加入安全修复。① /deck·/studio 静态路径的未认证任意文件读取（根路径·UNC·编码·符号链接绕过）② /api/studio 缺少认证与 CSRF 防护（跨站请求或 DNS 重绑定可在主机上运行程序）③ 已配对设备的 profile.edit 可注入可执行程序 ④ 导入的面板·备份·预设保留开启状态的执行动作与自动化 ⑤ smarthome.ha 会把保存的 Home Assistant 令牌发送到配置指定的任意 URL。协议 v1 不变，现有配对、面板与设置无需迁移即可使用。Android 为 versionCode 13 / versionName 2.1.1，OTA 包最低原生版本 2.1.1。',
+      groups: [
+        {
+          title: '修复的五项',
+          items: [
+            '**High · /deck 与 /studio 任意文件读取** —— `PathGuard.ResolveUnderRoot` 现在只接受相对路径（根路径、驱动器、UNC、`..` 及残留 `%` 编码一律拒绝），规范化后的路径必须位于服务目录内，并逐段解析符号链接（`RealPath`），指向外部的链接同样返回 404。404 不会回显请求路径。',
+            '**High · /api/studio 认证（GHSA-fh2c-vcjp-wrmf）** —— 每次启动生成新的 32 字节 Studio 令牌（不写入磁盘），随 `/studio/` 响应的 meta 标签与 `HttpOnly; SameSite=Strict` Cookie 下发；每个请求必须同时通过回环对端、Host（本机名/回环/LAN IP + 端口）、令牌（定时间比较）以及 Origin/Referer 四项检查。非 JSON 正文返回 415。',
+            '**High · 已配对设备的 profile.edit（GHSA-8275-4jj2-3g5q）** —— 只保留 PC 已批准的执行动作（类型 + 规范化参数指纹），新增或参数变更的 `script.run`·`app.launch`·`url.open`·`net.*`·`smarthome.ha` 等一律关闭并标记 `requiresReview`。设备发来的规则指纹不符则关闭，宏中内嵌的执行步骤被移除，平板会显示 `review[]` 原因。',
+            '**High · 导入的面板、备份与预设（GHSA-h4w9-3j3q-g597）** —— `.traydeck`、面板备份、社区预设、共享码与市场四条路径统一经过净化：所有执行动作关闭并标记 `requiresReview`，自动化规则以 `enabled=false`·`needsReview=true` 导入。在 Studio 人工审核之前什么都不会运行。',
+            '**Moderate · smarthome.ha 令牌（GHSA-g4vg-5m3q-jh2x）** —— 仅在键名为 `ha.token` 时读取保存的令牌，只有请求 URL 与 Studio 配置的 `ha.url` 在 scheme、host、port 与路径前缀上一致时才允许，实际请求始终发往配置的地址。不跟随重定向，3xx 无法把 Authorization 头带到别处。',
+          ],
+        },
+        {
+          title: '验证与打包',
+          items: [
+            '16 项安全回归测试（`DeckV211SecurityTests`）—— 12 种路径逃逸形态与真实 HTTPS 符号链接逃逸、令牌/Origin/Host/Referer/Content-Type 强制、程序注入编辑与已批准动作保留、`.traydeck`·备份·预设净化、Home Assistant 恶意服务器（请求 0 字节）与 302 不跟随。',
+            '完整 .NET 测试 276/276 通过（原有 260 + 安全 16），i18n 2,639 键 × 4 种语言，网页包 `--check`（89 个文件），Studio 令牌实浏览器验证（无令牌调用 0 次，JS 错误 0）。',
+            '**未在本环境进行真机（Windows PC、平板）验证。** Windows 安装程序没有代码签名，可能出现 SmartScreen 警告。',
+            '协议 v1 不变，现有配对、面板与设置无需迁移即可使用。',
+          ],
+        },
+      ],
+    },
+    {
       version: '2.1.0',
       date: '2026-11-29',
       title: '语音、动作、文件与直播 —— 以及会自行编译的 PC',
