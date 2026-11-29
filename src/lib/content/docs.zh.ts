@@ -44,7 +44,7 @@ export const zh: DocPage = {
           k: 'note',
           tone: 'warn',
           title: '验证状态（2026-11-28）',
-          text: '自动测试已通过：.NET **57/57**、Android JVM **10/10**、互操作 **1/1**、lint 错误 0（以 v1.3.0 为基准）。但是 **尚未在 Windows PC 与平板真机上测试。** v1.4.0 的多语言已通过键检查与渲染检查，v1.5.0 的 8 种安装程序（Windows、平板、手机各 2 种 + Linux、macOS 主机）已在 GitHub Release 发布。详情请先阅读[已知限制](#limitations)。',
+          text: '以 v2.1.0 为基准的自动测试：.NET **260/260**（原有 223 + v2.1 新增 37）、Android JVM **10/10**、互操作 **1/1**、i18n **2,639 个键 × 4 种语言**、网页包 89 个文件检查全部通过。但是 **尚未在 Windows PC 与平板真机上测试。** v2.1.0 同时发布 8 种安装程序（Windows、平板、手机各 2 种 + Linux、macOS 主机）与 OTA 包、完整源码 ZIP，并加入由 PC 自行编译源码的 SelfBuildUpdater 和手机应用内 APK 更新。详情请先阅读[已知限制](#limitations)。',
         },
         { k: 'h3', text: '文档地图' },
         {
@@ -648,7 +648,7 @@ export const zh: DocPage = {
           k: 'table',
           head: ['类别', '结果', '证据'],
           rows: [
-            ['.NET xUnit', '57 / 57', '`evidence/logs/dotnet-tests.txt`'],
+            ['.NET xUnit', '260 / 260', '`evidence/logs/dotnet-tests.txt`'],
             ['Android JVM', '10 / 10', '`evidence/logs/TEST-com.tray.controldeck.ProtocolTest.xml`'],
             ['Android lint(release)', '错误 0 / 警告 28', '`evidence/logs/android-lint-release.xml`'],
             ['互操作', '1 / 1（`INTEROP OK`）', '`evidence/logs/interop-android-vs-dotnet.txt`'],

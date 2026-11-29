@@ -143,14 +143,14 @@ export const EDITIONS: EditionFact[] = [
  */
 export const PRODUCT_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '2.0.0',
-  tag: 'v2.0.0',
-  /** Android versionCode (v1.6.1 = 8, v2.0.0 = 11) */
-  androidVersionCode: 11,
+  version: '2.1.0',
+  tag: 'v2.1.0',
+  /** Android versionCode (v1.6.1 = 8, v2.0.0 = 11, v2.1.0 = 12) */
+  androidVersionCode: 12,
   /** 프로그램이 지원하는 UI 언어 4개 */
   languages: ['ko', 'en', 'ja', 'zh-CN'],
-  releaseUrl: `${REPO_URL}/releases/tag/v2.0.0`,
-  /** v2.0.0 은 8종 설치 파일 + OTA 번들 + 전체 소스 + 체크섬, 11종과 함께 게시되었다. */
+  releaseUrl: `${REPO_URL}/releases/tag/v2.1.0`,
+  /** v2.1.0 은 8종 설치 파일 + OTA 번들 + 전체 소스 + 체크섬, 11종과 함께 게시되었다. */
   status: 'published' as 'pending_upload' | 'partial' | 'published',
   /** 설치 파일 8종의 자산 이름(플랫폼 × 에디션, 그리고 호스트). */
   assets: {
@@ -201,17 +201,17 @@ export interface HostAssetFact {
  */
 export const PUBLISHED_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '2.0.0',
-  tag: 'v2.0.0',
+  version: '2.1.0',
+  tag: 'v2.1.0',
   /** 릴리스 노트에 적힌 출시일(Asia/Seoul). */
   releasedAt: '2026-11-29',
   /** GitHub 가 기록한 게시 시각(UTC). */
-  publishedAt: '2026-11-29T01:06:06Z',
-  releaseUrl: `${REPO_URL}/releases/tag/v2.0.0`,
+  publishedAt: '2026-11-29T02:28:32Z',
+  releaseUrl: `${REPO_URL}/releases/tag/v2.1.0`,
   checksums: {
     name: 'SHA256SUMS.txt',
     size: 876,
-    sha256: '2aedfd4d6e01acd12849f51877d1559e6ab3e024b4d7ca0af128e087916b84d4',
+    sha256: '8c7b6701160273af01959efa6bbe3ccf79c604a0d7c6e4ed3cc7b697b3a5da95',
   },
   assets: {
     windows: {
@@ -220,8 +220,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66343587,
-        sha256: 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7',
+        size: 66422969,
+        sha256: 'b0aec3708328ed1213475c12b60f0d89ada55ba93b55f567b76a2b55d3f095ab',
         updateMode: 'in_place',
       },
       en: {
@@ -229,8 +229,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66373304,
-        sha256: '37365d50c747906fb8450bfda68e54a75a00593f7330be0018752d4afea16468',
+        size: 66427395,
+        sha256: '6a65cb551e953c5b8f2342cc76b90669c293436229df367359cc978b0ad35c22',
         updateMode: 'in_place',
       },
     },
@@ -240,8 +240,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck (Tablet)',
         platform: 'Android',
         packageId: 'com.tray.controldeck',
-        size: 3640490,
-        sha256: '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a',
+        size: 3692859,
+        sha256: '13b6d995e9405134a2fa27b7fa5738c200f9032eb26677c228c29f09f5e95d52',
         updateMode: 'in_place',
       },
       en: {
@@ -249,8 +249,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck (Tablet)',
         platform: 'Android',
         packageId: 'com.tray.controldeck',
-        size: 3640490,
-        sha256: 'a8350a7c7a954eb68ed2ade34e2bc6b6648679d0ec9ccddf0b5808ed34da6414',
+        size: 3692859,
+        sha256: '057326a7e518127adba6aa7e9253dc99bf395655428ef527befac5e54fc82fe7',
         updateMode: 'in_place',
       },
     },
@@ -260,8 +260,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Deck Phone',
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
-        size: 3640534,
-        sha256: 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5',
+        size: 3692891,
+        sha256: 'cff4ac1a97b9f2d2f2fd6d3a125a3bc64a83f645a1fb10ac6e99bef7460cb97e',
         updateMode: 'separate_app',
       },
       en: {
@@ -269,8 +269,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Deck Phone',
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
-        size: 3640534,
-        sha256: 'db9d93ee06636947225fb104a11f6edbad78c7842f71f70240cf691fe2cad1d5',
+        size: 3692891,
+        sha256: '164abda316e04a88ab0f8c59da1e5d79982019b0fcc70a5bf4a5786d9d7f1ed1',
         updateMode: 'separate_app',
       },
     },
@@ -280,29 +280,29 @@ export const PUBLISHED_RELEASE = {
       name: 'TRAY_Control_Deck_Linux_x64.tar.gz',
       appName: 'TRAY Control Deck Host (Linux x64)',
       platform: 'Linux',
-      size: 49737802,
-      sha256: '4d0eef19208a455f072273d7b39611b0163a259b25fb1afed580b80a6141d3de',
+      size: 49867717,
+      sha256: 'a9b8f00667e4e23ea5235e3532c1b9663eb4717b38f84ac6231bc3952c27d804',
     },
     macos: {
       name: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
       appName: 'TRAY Control Deck Host (macOS arm64)',
       platform: 'macOS',
-      size: 46123928,
-      sha256: 'd15ef4b2386f0c9c61e98bb89796a10563cdec620448f22e5394c35bea0e41f3',
+      size: 46253773,
+      sha256: 'fbd5de5c816377d1bab12746fe102a2918a316ff73fc6d0a5c67444f7e0ab3e3',
     },
   } satisfies Record<HostId, HostAssetFact>,
-  /** OTA 웹 번들 — 82개 파일(화면·테마·언어팩·프리셋·동작 카탈로그·플러그인). */
+  /** OTA 웹 번들 — 89개 파일(화면·테마·언어팩·프리셋·동작 카탈로그·플러그인). */
   bundle: {
-    name: 'tray-deck-web-bundle-2.0.0.zip',
-    size: 793384,
-    sha256: '417218caf12534e23c874e3e63eab7fb25a387fd9c1abf53e29e8d666e0c73b0',
-    version: '2.0.0',
+    name: 'tray-deck-web-bundle-2.1.0.zip',
+    size: 878343,
+    sha256: '916498c4fe98c77000f6041d8aa1164f1ba785ccd4b4264f7f21579faab39d42',
+    version: '2.1.0',
   },
   /** 오픈소스 전체 소스 ZIP — 빌드 커밋의 트리 그대로. */
   source: {
-    name: 'TRAY_Control_Deck_Source_v2.0.0.zip',
-    size: 2171957,
-    sha256: 'b01b8c9a46a0f45d30c1013c1577aaf7bf235606f72a4c5b56f833e262881e6d',
+    name: 'TRAY_Control_Deck_Source_v2.1.0.zip',
+    size: 2379065,
+    sha256: 'c19cd163eb9afa8b90b43e83b16b0c765a3f5ff8aa5b84679813dbf0345340ba',
   },
 } as const;
 
@@ -429,13 +429,13 @@ export const V210_RELEASE = {
   tag: 'v2.1.0',
   releasedAt: '2026-11-29',
   publishedAt: '2026-11-29T02:28:32Z',
-  /** v2.1.0 번들을 받아들이는 최소 네이티브(APK·Setup) 버전 — v2.0.0 앱도 그대로 받는다. */
-  minNativeVersion: '2.0.0',
+  /** v2.1.0 번들을 받아들이는 최소 네이티브(APK·Setup) 버전 — 이 빌드부터 2.1.0. */
+  minNativeVersion: '2.1.0',
   releaseUrl: `${REPO_URL}/releases/tag/v2.1.0`,
   bundle: {
     name: 'tray-deck-web-bundle-2.1.0.zip',
-    size: 862514,
-    sha256: '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c',
+    size: 878343,
+    sha256: '916498c4fe98c77000f6041d8aa1164f1ba785ccd4b4264f7f21579faab39d42',
     version: '2.1.0',
     /** bundle.json 이 나열하는 파일 수(매니페스트 자신 bundle.json 은 제외). */
     files: 89,
@@ -453,18 +453,18 @@ export const OTA_RELEASE = {
   tag: V210_RELEASE.tag,
   /** OTA 번들 자산 이름 — v2.1.0 게시본. */
   bundleName: V210_RELEASE.bundle.name,
-  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.1.0 번들은 v2.0.0 부터 받는다. */
+  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.1.0 번들은 2.1.0 부터 받는다. */
   minNativeVersion: V210_RELEASE.minNativeVersion,
-  /** 네이티브는 v2.0.0 그대로 — versionCode 11. */
-  androidVersionCode: 11,
+  /** 네이티브도 v2.1.0 — versionCode 12. */
+  androidVersionCode: 12,
   status: 'published' as const,
   /** 번들이 바꾸는 범위 — 네이티브(소켓·햅틱·지문)는 APK 그대로 둔다. */
   applies: ['ui', 'themes', 'i18n', 'presets', 'actions'] as const,
   /** 롤백 워치독이 새 번들을 지켜보는 시간(지시서: 3~5초, 여기서는 3초). */
   rollbackWatchMs: 3000,
   summary: {
-    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.1.0 번들은 말과 손짓, 파일, 방송까지 잇는 9가지 화면(음성 명령·자이로 에어마우스/레이저·원격 파일 탐색기/PC 잠금·프리셋 마켓플레이스·스탠바이 대시보드·게임 쿨다운 덱·OBS 컨트롤 센터·2×1·2×2 병합 에디터·충전/배터리 자동 트리거)을 담았습니다. 최소 네이티브는 2.0.0이라 v2.0.0 앱도 그대로 받고, 새 네이티브 브리지가 필요한 화면은 앱 업데이트를 안내합니다.',
-    en: 'UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.1.0 bundle carries nine surfaces that connect speech, motion, files and broadcasting (voice commands, gyro air mouse and laser, remote file explorer with PC lock, the deck preset marketplace, the standby dashboard, game cooldown tiles, the OBS control centre, the mergeable 2×1/2×2 grid editor and charger/battery triggers). Its minimum native version is 2.0.0, so a v2.0.0 app takes it as-is; screens that need a newer native bridge say so.',
+    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.1.0 번들은 말과 손짓, 파일, 방송까지 잇는 9가지 화면(음성 명령·자이로 에어마우스/레이저·원격 파일 탐색기/PC 잠금·프리셋 마켓플레이스·스탠바이 대시보드·게임 쿨다운 덱·OBS 컨트롤 센터·2×1·2×2 병합 에디터·충전/배터리 자동 트리거)을 담았습니다. 최소 네이티브는 2.1.0이며, 그보다 낮은 앱에는 번들 대신 새 설치 파일을 안내합니다. v2.1.0은 OTA 내려받기 파일 잠금 오류도 고쳤습니다.',
+    en: 'UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.1.0 bundle carries nine surfaces that connect speech, motion, files and broadcasting (voice commands, gyro air mouse and laser, remote file explorer with PC lock, the deck preset marketplace, the standby dashboard, game cooldown tiles, the OBS control centre, the mergeable 2×1/2×2 grid editor and charger/battery triggers). Its minimum native version is 2.1.0, so an older app is offered the installer instead; v2.1.0 also fixes the OTA download file-lock error.',
   },
   features: {
     ko: [
@@ -664,12 +664,12 @@ export const PRIOR_RELEASE = {
  * 별도 파일이라, 홈페이지·API 는 이 파일의 해시를 따로 표기한다.
  */
 export const SOURCE_ARCHIVE = {
-  name: WEB_RELEASE.source.name,
-  size: WEB_RELEASE.source.size,
-  sha256: WEB_RELEASE.source.sha256,
-  version: WEB_RELEASE.version,
-  tag: WEB_RELEASE.tag,
-  url: assetUrl(WEB_RELEASE.source.name, WEB_RELEASE.tag),
+  name: PUBLISHED_RELEASE.source.name,
+  size: PUBLISHED_RELEASE.source.size,
+  sha256: PUBLISHED_RELEASE.source.sha256,
+  version: PUBLISHED_RELEASE.version,
+  tag: PUBLISHED_RELEASE.tag,
+  url: assetUrl(PUBLISHED_RELEASE.source.name, PUBLISHED_RELEASE.tag),
 } as const;
 
 /**

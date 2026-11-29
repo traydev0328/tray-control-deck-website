@@ -44,7 +44,7 @@ export const ja: DocPage = {
           k: 'note',
           tone: 'warn',
           title: '検証状況（2026-11-28）',
-          text: '自動テストは .NET **57/57**、Android JVM **10/10**、相互運用 **1/1**、lint エラー 0 で通過しました（v1.3.0 基準）。ただし **Windows PC・タブレットの実機試験はまだ行っていません。** v1.4.0 の多言語はキー検査・描画検査まで通過し、v1.5.0 はインストーラー 8 種（Windows・タブレット・スマートフォン各 2 種 + Linux・macOS ホスト）が GitHub Release に公開されました。詳しくは[既知の制限](#limitations)を先にお読みください。',
+          text: '自動テストは v2.1.0 基準で .NET **260/260**（既存 223 + v2.1 の 37）、Android JVM **10/10**、相互運用 **1/1**、i18n **2,639 キー × 4 言語**、ウェブバンドル 89 ファイルの検査を通過しました。ただし **Windows PC・タブレットの実機試験はまだ行っていません。** v2.1.0 はインストーラー 8 種（Windows・タブレット・スマートフォン各 2 種 + Linux・macOS ホスト）と OTA バンドル・全ソース ZIP をまとめて公開し、PC が自分のソースをビルドする SelfBuildUpdater とスマホのアプリ内 APK 更新が入っています。詳しくは[既知の制限](#limitations)を先にお読みください。',
         },
         { k: 'h3', text: 'ドキュメントの地図' },
         {
@@ -648,7 +648,7 @@ export const ja: DocPage = {
           k: 'table',
           head: ['区分', '結果', '証跡'],
           rows: [
-            ['.NET xUnit', '57 / 57', '`evidence/logs/dotnet-tests.txt`'],
+            ['.NET xUnit', '260 / 260', '`evidence/logs/dotnet-tests.txt`'],
             ['Android JVM', '10 / 10', '`evidence/logs/TEST-com.tray.controldeck.ProtocolTest.xml`'],
             ['Android lint(release)', 'エラー 0 / 警告 28', '`evidence/logs/android-lint-release.xml`'],
             ['相互運用', '1 / 1（`INTEROP OK`）', '`evidence/logs/interop-android-vs-dotnet.txt`'],

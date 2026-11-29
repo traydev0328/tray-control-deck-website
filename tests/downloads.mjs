@@ -28,32 +28,32 @@ function check(name, condition, detail = '') {
 const EXPECTED = {
   windows: {
     fileName: 'TRAY_Control_Deck_Setup.exe',
-    size: 66343587,
-    sha256: 'e4dce0032331679d43f6147834309e6914b7179b119422e8991bc2ec82e80aa7',
+    size: 66422969,
+    sha256: 'b0aec3708328ed1213475c12b60f0d89ada55ba93b55f567b76a2b55d3f095ab',
     updateMode: 'in_place',
   },
   tablet: {
     fileName: 'TRAY_Control_Deck_Tablet.apk',
-    size: 3640490,
-    sha256: '00d5019fa51c732af5dd9553dc3d6ae193d03e5684e93d94bf30cc9572246b0a',
+    size: 3692859,
+    sha256: '13b6d995e9405134a2fa27b7fa5738c200f9032eb26677c228c29f09f5e95d52',
     updateMode: 'in_place',
   },
   phone: {
     fileName: 'TRAY_Control_Deck_Phone.apk',
-    size: 3640534,
-    sha256: 'b74c3c93738bb1f7d9431800ad437c19def1a07cd94639cc893f29d57e6a57e5',
+    size: 3692891,
+    sha256: 'cff4ac1a97b9f2d2f2fd6d3a125a3bc64a83f645a1fb10ac6e99bef7460cb97e',
     updateMode: 'separate_app',
   },
   linux: {
     fileName: 'TRAY_Control_Deck_Linux_x64.tar.gz',
-    size: 49737802,
-    sha256: '4d0eef19208a455f072273d7b39611b0163a259b25fb1afed580b80a6141d3de',
+    size: 49867717,
+    sha256: 'a9b8f00667e4e23ea5235e3532c1b9663eb4717b38f84ac6231bc3952c27d804',
     updateMode: 'in_place',
   },
   macos: {
     fileName: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
-    size: 46123928,
-    sha256: 'd15ef4b2386f0c9c61e98bb89796a10563cdec620448f22e5394c35bea0e41f3',
+    size: 46253773,
+    sha256: 'fbd5de5c816377d1bab12746fe102a2918a316ff73fc6d0a5c67444f7e0ab3e3',
     updateMode: 'in_place',
   },
 };
@@ -67,7 +67,7 @@ const targets = Array.isArray(version.targets) ? version.targets : [];
 const byId = Object.fromEntries(targets.map((entry) => [entry.id, entry]));
 
 check('GET /api/version 200', versionResponse.status === 200, `status ${versionResponse.status}`);
-check('제품 버전 2.0.0', version.productVersion?.version === '2.0.0', String(version.productVersion?.version));
+check('제품 버전 2.1.0', version.productVersion?.version === '2.1.0', String(version.productVersion?.version));
 check(
   '내려받을 수 있는 배포본',
   /^\d+\.\d+\.\d+$/.test(version.version ?? '') && version.tag === `v${version.version}`,
@@ -91,7 +91,7 @@ for (const id of Object.keys(EXPECTED)) {
     entry.size === expected.size &&
       entry.sha256 === expected.sha256 &&
       entry.updateMode === expected.updateMode &&
-      String(entry.downloadUrl).endsWith(`/v2.0.0/${expected.fileName}`),
+      String(entry.downloadUrl).endsWith(`/v2.1.0/${expected.fileName}`),
     `${entry.size} ${String(entry.sha256).slice(0, 12)} ${entry.updateMode}`,
   );
 }
@@ -107,7 +107,7 @@ const rel130 = relByVersion['1.3.0'] ?? {};
 
 check('스키마 4', version.schemaVersion === 4, String(version.schemaVersion));
 check('releases 배열', releases.length >= 4, releases.map((entry) => `${entry.version}:${entry.status}`).join(','));
-check('latestStable v2.0.0', version.latestStable?.version === '2.0.0', String(version.latestStable?.version));
+check('latestStable v2.1.0', version.latestStable?.version === '2.1.0', String(version.latestStable?.version));
 check('v1.5.0 아카이브 8종', rel150.installerCount === 8, String(rel150.installerCount));
 check(
   'v1.5.0 소스 ZIP 메타',
@@ -168,43 +168,45 @@ check(
   `${rel160.status} / ${rel160.installerCount} / ${(rel160.files ?? []).length}`,
 );
 check(
-  'ota 블록(v2.1.0 번들 게시 · 최소 네이티브 2.0.0)',
+  'ota 블록(v2.1.0 번들 게시 · 최소 네이티브 2.1.0)',
   version.ota?.bundleVersion === '2.1.0' &&
-    version.ota?.minNativeVersion === '2.0.0' &&
+    version.ota?.minNativeVersion === '2.1.0' &&
     version.ota?.fileName === 'tray-deck-web-bundle-2.1.0.zip' &&
     version.ota?.status === 'available' &&
-    version.ota?.size === 862514 &&
-    version.ota?.sha256 === '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' &&
+    version.ota?.size === 878343 &&
+    version.ota?.sha256 === '916498c4fe98c77000f6041d8aa1164f1ba785ccd4b4264f7f21579faab39d42' &&
     String(version.ota?.bundleUrl ?? '').endsWith('/v2.1.0/tray-deck-web-bundle-2.1.0.zip') &&
     version.ota?.rollback?.watchMs === 3000,
   `${version.ota?.status} ${version.ota?.size} ${version.ota?.rollback?.watchMs}ms`,
 );
 check(
-  'bundle 블록(v2.1.0 · 89 files · 최소 네이티브 2.0.0)',
+  'bundle 블록(v2.1.0 · 89 files · 최소 네이티브 2.1.0)',
   version.bundle?.version === '2.1.0' &&
-    version.bundle?.minNativeVersion === '2.0.0' &&
-    version.bundle?.sha256 === '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' &&
-    version.bundle?.size === 862514 &&
+    version.bundle?.minNativeVersion === '2.1.0' &&
+    version.bundle?.sha256 === '916498c4fe98c77000f6041d8aa1164f1ba785ccd4b4264f7f21579faab39d42' &&
+    version.bundle?.size === 878343 &&
     version.bundle?.fileCount === 89 &&
     String(version.bundle?.downloadUrl ?? '').endsWith('/v2.1.0/tray-deck-web-bundle-2.1.0.zip'),
   `${version.bundle?.version} / ${version.bundle?.fileCount} files / ${version.bundle?.size}`,
 );
 check(
-  'latestWebVersion 2.1.0 / 설치 파일은 2.0.0',
-  version.latestWebVersion === '2.1.0' && version.minNativeVersion === '2.0.0' && version.productVersion?.version === '2.0.0',
+  'latestWebVersion 2.1.0 / 설치 파일도 2.1.0',
+  version.latestWebVersion === '2.1.0' && version.minNativeVersion === '2.1.0' && version.productVersion?.version === '2.1.0',
   `${version.latestWebVersion} / ${version.productVersion?.version}`,
 );
 const rel210 = relByVersion['2.1.0'] ?? {};
 check(
-  'v2.1.0 아카이브(웹 번들·체크섬만, 설치 파일 없음)',
+  'v2.1.0 아카이브(설치 8 + 번들 + 소스 + 체크섬)',
   rel210.tag === 'v2.1.0' &&
-    rel210.status === 'bundle_only' &&
-    rel210.installerCount === 0 &&
+    rel210.status === 'published' &&
+    rel210.installerCount === 8 &&
     rel210.bundle?.fileName === 'tray-deck-web-bundle-2.1.0.zip' &&
-    rel210.bundle?.size === 862514 &&
-    rel210.bundle?.sha256 === '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' &&
+    rel210.bundle?.size === 878343 &&
+    rel210.bundle?.sha256 === '916498c4fe98c77000f6041d8aa1164f1ba785ccd4b4264f7f21579faab39d42' &&
+    rel210.source?.fileName === 'TRAY_Control_Deck_Source_v2.1.0.zip' &&
+    rel210.source?.sha256 === 'c19cd163eb9afa8b90b43e83b16b0c765a3f5ff8aa5b84679813dbf0345340ba' &&
     rel210.checksums?.fileName === 'SHA256SUMS.txt' &&
-    rel210.checksums?.size === 97,
+    rel210.checksums?.size === 876,
   `${rel210.status} / ${rel210.bundle?.fileName ?? 'no bundle'} / ${rel210.checksums?.fileName ?? 'no checksum'}`,
 );
 
@@ -212,7 +214,7 @@ check(
 for (const path of ['/downloads/', '/en/downloads/', '/downloads', '/en/downloads']) {
   const page = await fetch(`${BASE}${path}`);
   const html = await page.text();
-  const codes = ['e4dce0032331', '00d5019fa51c', 'b74c3c93738b', '4d0eef19208a', 'd15ef4b2386f'];
+  const codes = ['b0aec3708328', '13b6d995e940', 'cff4ac1a97b9', 'a9b8f00667e4', 'fbd5de5c8163'];
   const links = [
     'TRAY_Control_Deck_Setup.exe',
     'TRAY_Control_Deck_Setup_EN.exe',

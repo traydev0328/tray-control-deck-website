@@ -104,11 +104,59 @@ const otherLocales = LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]);
       import { prefersReducedMotion } from '../scripts/env.js';
       import '../scripts/motion-fx.ts';
 
-      // 스크롤 등장 — 화면에 들어올 때만 클래스를 붙이고, 끝나면 will-change 를 해제한다.
+      const reduce = prefersReducedMotion();
       const targets = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
 
-      if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      // 스태거 — [data-stagger] 안의 .reveal 에 순서대로 지연을 준다(최대 420ms, 뒤로 갈수록 흐려지지 않게 캡).
+      const staggerGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-stagger]'));
+      const step = (group: HTMLElement) => Number(group.dataset.stagger) || 70;
+      for (const group of staggerGroups) {
+        const items = Array.from(group.querySelectorAll<HTMLElement>('.reveal')).filter(
+          (el) => el.closest('[data-stagger]') === group,
+        );
+        items.forEach((el, index) => {
+          const delay = Math.min(index * step(group), Number(group.dataset.staggerMax) || 420);
+          el.style.setProperty('--reveal-delay', `${delay}ms`);
+        });
+      }
+
+      // 숫자 카운트업 — 최종 값은 마크업에 그대로 두고, 화면에 들어올 때 0부터 센다.
+      const counters = Array.from(document.querySelectorAll<HTMLElement>('[data-count]'));
+      const finalText = new Map<HTMLElement, string>();
+      const format = (el: HTMLElement, value: number) => {
+        const decimals = Number(el.dataset.countDecimals) || 0;
+        const text = value.toFixed(decimals);
+        return el.dataset.countFormat === 'comma' ? Number(text).toLocaleString('en-US') : text;
+      };
+      const settle = (el: HTMLElement) => {
+        el.textContent = finalText.get(el) ?? el.textContent;
+        el.classList.add('is-counted');
+      };
+      const run = (el: HTMLElement) => {
+        const to = Number(el.dataset.count);
+        const from = Number(el.dataset.countFrom ?? 0);
+        if (!Number.isFinite(to)) return settle(el);
+        const duration = Number(el.dataset.countDuration) || 900;
+        const start = performance.now();
+        const tick = (now: number) => {
+          const progress = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = format(el, from + (to - from) * eased);
+          if (progress < 1) window.requestAnimationFrame(tick);
+          else settle(el);
+        };
+        window.requestAnimationFrame(tick);
+      };
+
+      for (const el of counters) {
+        finalText.set(el, el.textContent ?? '');
+        if (reduce) continue;
+        el.textContent = format(el, Number(el.dataset.countFrom ?? 0));
+      }
+
+      if (reduce || !('IntersectionObserver' in window)) {
         targets.forEach((el) => el.classList.add('is-in', 'is-done'));
+        counters.forEach(settle);
       } else {
         const observer = new IntersectionObserver(
           (entries) => {
@@ -123,6 +171,18 @@ const otherLocales = LANGS.filter((l) => l !== lang).map((l) => OG_LOCALE[l]);
           { rootMargin: '0px 0px -6% 0px', threshold: 0.08 },
         );
         targets.forEach((el) => observer.observe(el));
+
+        const countObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              run(entry.target as HTMLElement);
+              countObserver.unobserve(entry.target);
+            }
+          },
+          { threshold: 0.35 },
+        );
+        counters.forEach((el) => countObserver.observe(el));
       }
     </script>
   </body>

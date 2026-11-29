@@ -14,10 +14,10 @@ const copy = pick(lang, {
         title: '서버가 없으니까,\n새지 않습니다.',
         lead: '제어 신호는 두 기기 사이에서만 오갑니다. 계정도, 클라우드도, 추적도 없습니다.',
         facts: [
-          { value: '0', label: '외부 서버' },
-          { value: '1회', label: 'QR 페어링' },
-          { value: '4', label: '기본 테마' },
-          { value: '52', label: '액션 종류' },
+          { value: '0', count: 0, label: '외부 서버' },
+          { value: '1', count: 1, suffix: '회', label: 'QR 페어링' },
+          { value: '36', count: 36, label: '내장 테마' },
+          { value: '52', count: 52, label: '액션 종류' },
         ],
       },
   en:   {
@@ -25,10 +25,10 @@ const copy = pick(lang, {
         title: 'No server.\nNothing to leak.',
         lead: 'Control signals travel only between your two devices. No account, no cloud, no tracking.',
         facts: [
-          { value: '0', label: 'external servers' },
-          { value: 'Once', label: 'QR pairing' },
-          { value: '4', label: 'built-in themes' },
-          { value: '52', label: 'action types' },
+          { value: '0', count: 0, label: 'external servers' },
+          { value: '1', count: 1, label: 'QR pairing' },
+          { value: '36', count: 36, label: 'built-in themes' },
+          { value: '52', count: 52, label: 'action types' },
         ],
       },
   ja:   {
@@ -36,10 +36,10 @@ const copy = pick(lang, {
         title: 'サーバーがないから、\n漏れません。',
         lead: '制御信号は 2 台の端末の間だけを行き来します。アカウントも、クラウドも、追跡もありません。',
         facts: [
-          { value: '0', label: '外部サーバー' },
-          { value: '1 回', label: 'QR ペアリング' },
-          { value: '4', label: '基本テーマ' },
-          { value: '52', label: 'アクション種別' },
+          { value: '0', count: 0, label: '外部サーバー' },
+          { value: '1', count: 1, suffix: ' 回', label: 'QR ペアリング' },
+          { value: '36', count: 36, label: '内蔵テーマ' },
+          { value: '52', count: 52, label: 'アクション種別' },
         ],
       },
   'zh-cn':   {
@@ -47,13 +47,16 @@ const copy = pick(lang, {
         title: '没有服务器，\n就不会泄露。',
         lead: '控制信号只在两台设备之间往来。没有账号、没有云端、没有跟踪。',
         facts: [
-          { value: '0', label: '外部服务器' },
-          { value: '1 次', label: '扫码配对' },
-          { value: '4', label: '内置主题' },
-          { value: '52', label: '动作类型' },
+          { value: '0', count: 0, label: '外部服务器' },
+          { value: '1', count: 1, suffix: ' 次', label: '扫码配对' },
+          { value: '36', count: 36, label: '内置主题' },
+          { value: '52', count: 52, label: '动作类型' },
         ],
       },
 });
+
+/** 카운트업에 쓰는 숫자와 단위 — 네 언어 모두 같은 모양으로 읽는다. */
+const facts = copy.facts as { value: string; count: number; suffix?: string; label: string }[];
 ---
 
 <section class="section statement">
@@ -64,10 +67,12 @@ const copy = pick(lang, {
       <p class="lead">{copy.lead}</p>
     </div>
 
-    <dl class="facts reveal">
-      {copy.facts.map((fact) => (
-        <div class="fact">
-          <dt>{fact.value}</dt>
+    <dl class="facts reveal" data-stagger="90">
+      {facts.map((fact) => (
+        <div class="fact reveal" data-reveal="up">
+          <dt>
+            <span data-count={fact.count}>{fact.value}</span>{fact.suffix ?? ''}
+          </dt>
           <dd>{fact.label}</dd>
         </div>
       ))}

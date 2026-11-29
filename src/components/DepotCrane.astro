@@ -586,6 +586,21 @@ const copy = {
     pointer-events: none;
   }
 
+  /* 제목·설명이 거대 스텐실 워드와 3D 카드 위에서도 읽히도록 왼쪽 아래에 옅은 스크림을 깐다. */
+  .deck-hero__copy::before {
+    content: '';
+    position: absolute;
+    inset: -54px -40px -26px -70px;
+    z-index: -1;
+    border-radius: 28px;
+    background: radial-gradient(120% 110% at 18% 100%, rgba(4, 5, 9, 0.82) 0%, rgba(4, 5, 9, 0.5) 46%, rgba(4, 5, 9, 0) 76%);
+    pointer-events: none;
+  }
+
+  html[data-theme='light'] .deck-hero__copy::before {
+    background: radial-gradient(120% 110% at 18% 100%, rgba(255, 249, 240, 0.9) 0%, rgba(255, 249, 240, 0.55) 46%, rgba(255, 249, 240, 0) 76%);
+  }
+
   .deck-hero__title {
     display: flex;
     flex-direction: column;

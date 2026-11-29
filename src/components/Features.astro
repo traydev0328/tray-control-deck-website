@@ -11,6 +11,24 @@ const { lang } = Astro.props;
 const features = pick(lang, {
   ko:   [
         {
+          icon: 'mic',
+          title: '말과 손짓으로, 파일까지',
+          body: '음성 명령(푸시투톡·연속 듣기), 자이로 에어마우스와 발표용 레이저, 원격 파일 탐색기·원탭 PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 시계·포모도로, 게임 스킬 쿨다운, OBS 컨트롤 센터, 2×1·2×2 병합 에디터, 충전·배터리 자동 트리거까지 — v2.1.0이 더한 9가지 화면.',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'terminal',
+          title: 'PC가 자기 소스를 빌드한다',
+          body: '소스 ZIP을 내려받아 안전하게 풀고, 빠진 .NET SDK·JDK 17·Android SDK만 골라 설치한 뒤 dotnet publish로 엔진·Studio를 다시 빌드해 교체하고 스스로 재시작합니다. 진행률과 로그는 Studio 카드에 실시간으로 흐릅니다.',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'download',
+          title: '폰 앱도 앱 안에서 업데이트',
+          body: 'PC가 만든 APK나 릴리스 APK를 폰이 스트리밍으로 받아 SHA-256을 확인한 뒤 설치합니다. “알 수 없는 앱 설치” 권한을 먼저 확인해 그 설정 화면을 열고, 설치가 끝나면 앱이 스스로 다시 열립니다.',
+          tag: 'v2.1.0',
+        },
+        {
           icon: 'lock',
           title: '서버 없는 연결',
           body: 'QR 한 번으로 페어링하고 인증서 지문을 고정합니다. 중계 서버 없이 같은 네트워크 안에서만.',
@@ -18,7 +36,7 @@ const features = pick(lang, {
         {
           icon: 'zap',
           title: '앱은 그대로, 화면만 새로',
-          body: 'APK·Setup은 네이티브 엔진만 맡고 화면·테마·언어팩·프리셋·동작 카탈로그는 OTA 번들 ZIP으로 갱신합니다. SHA-256 검증 뒤 폴더를 바꾸고, 3초 안에 뜨지 않으면 스스로 되돌립니다.',
+          body: 'APK·Setup은 네이티브 엔진만 맡고 화면·테마·언어팩·프리셋·동작 카탈로그는 OTA 번들 ZIP으로 갱신합니다. SHA-256 검증 뒤 폴더를 바꾸고, 3초 안에 뜨지 않으면 스스로 되돌립니다. v2.1.0은 내려받은 파일 핸들을 닫은 뒤 이름을 바꾸도록 순서를 고쳐 “다른 프로세스가 파일을 사용 중” 오류를 없앴습니다.',
           tag: 'v1.6.0',
         },
         {
@@ -35,7 +53,7 @@ const features = pick(lang, {
         {
           icon: 'globe',
           title: '4개 언어, 첫 실행에서 선택',
-          body: '한국어·English·日本語·中文. 설치와 첫 실행에서 언어를 고르고, Studio와 태블릿 설정에서 언제든 바꿉니다. 문구 2,246개를 4개 언어로 맞췄습니다.',
+          body: '한국어·English·日本語·中文. 설치와 첫 실행에서 언어를 고르고, Studio와 태블릿 설정에서 언제든 바꿉니다. 문구 2,639개를 4개 언어로 맞췄습니다.',
           tag: 'v1.4.0',
         },
         {
@@ -63,6 +81,24 @@ const features = pick(lang, {
       ],
   en:   [
         {
+          icon: 'mic',
+          title: 'Voice, motion — and your files',
+          body: 'Voice commands (push-to-talk or continuous), gyro air mouse with a presenter laser, a remote file explorer with one-tap PC lock, the deck preset marketplace, a standby clock and pomodoro, game skill cooldowns, an OBS control centre, a mergeable 2×1/2×2 grid editor and charger/battery triggers — the nine surfaces v2.1.0 adds.',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'terminal',
+          title: 'The PC builds its own source',
+          body: 'It downloads a source ZIP, unpacks it safely, installs only the missing .NET SDK, JDK 17 and Android SDK, then runs dotnet publish to rebuild the engine and Studio, swaps them in and restarts itself. Progress and logs stream live into the Studio card.',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'download',
+          title: 'The phone updates inside the app',
+          body: 'The phone streams an APK from the PC or the release, verifies its SHA-256 and installs it. If “install unknown apps” is off it opens that settings screen first, and the app reopens itself once Android finishes installing.',
+          tag: 'v2.1.0',
+        },
+        {
           icon: 'lock',
           title: 'No-server connection',
           body: 'Pair once with a QR code and pin the certificate fingerprint. Direct on your network, with no relay.',
@@ -70,7 +106,7 @@ const features = pick(lang, {
         {
           icon: 'zap',
           title: 'The app stays, the UI swaps',
-          body: 'The APK and Setup keep only the native engine; UI, themes, language packs, presets and the action catalog update as an OTA bundle ZIP — SHA-256 verified, and rolled back on its own if nothing renders within three seconds.',
+          body: 'The APK and Setup keep only the native engine; UI, themes, language packs, presets and the action catalog update as an OTA bundle ZIP — SHA-256 verified, and rolled back on its own if nothing renders within three seconds. v2.1.0 closes the download handle before renaming, which removes the “file is in use by another process” error.',
           tag: 'v1.6.0',
         },
         {
@@ -87,7 +123,7 @@ const features = pick(lang, {
         {
           icon: 'globe',
           title: 'Four languages, chosen at first run',
-          body: 'Korean, English, Japanese and Chinese. Pick the language in the installer and on first run, then change it any time in Studio or the tablet settings. 2,246 strings in four languages.',
+          body: 'Korean, English, Japanese and Chinese. Pick the language in the installer and on first run, then change it any time in Studio or the tablet settings. 2,639 strings in four languages.',
           tag: 'v1.4.0',
         },
         {
@@ -115,6 +151,24 @@ const features = pick(lang, {
       ],
   ja:   [
         {
+          icon: 'mic',
+          title: '声と動き、ファイルまで',
+          body: '音声コマンド（プッシュトゥトーク・連続認識）、ジャイロエアマウスと発表用レーザー、リモートファイルエクスプローラーとワンタップ PC ロック、デッキプリセットマーケット、スタンバイ時計・ポモドーロ、ゲームスキルのクールダウン、OBS コントロールセンター、2×1・2×2 結合エディター、充電・バッテリートリガー — v2.1.0 が加えた 9 つの画面。',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'terminal',
+          title: 'PC が自分のソースをビルドする',
+          body: 'ソース ZIP を取得して安全に展開し、不足している .NET SDK・JDK 17・Android SDK だけを入れてから dotnet publish でエンジンと Studio を再ビルドし、差し替えて自動で再起動します。進行状況とログは Studio のカードに流れます。',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'download',
+          title: 'スマホアプリもアプリ内で更新',
+          body: 'PC が作った APK やリリースの APK をストリーミングで受け取り、SHA-256 を確認してからインストールします。「提供元不明のアプリ」の権限を先に確認してその設定画面を開き、インストールが終わるとアプリが自ら再起動します。',
+          tag: 'v2.1.0',
+        },
+        {
           icon: 'lock',
           title: 'サーバーなしの接続',
           body: 'QR を一度読むだけでペアリングし、証明書の指紋を固定します。中継サーバーなしで、同じネットワークの中だけ。',
@@ -139,7 +193,7 @@ const features = pick(lang, {
         {
           icon: 'globe',
           title: '4 言語、初回起動で選択',
-          body: '韓国語・English・日本語・中文。インストールと初回起動で言語を選び、Studio とタブレットの設定でいつでも変えられます。2,246 の文言を 4 言語に合わせました。',
+          body: '韓国語・English・日本語・中文。インストールと初回起動で言語を選び、Studio とタブレットの設定でいつでも変えられます。2,639 の文言を 4 言語に合わせました。',
           tag: 'v1.4.0',
         },
         {
@@ -167,6 +221,24 @@ const features = pick(lang, {
       ],
   'zh-cn':   [
         {
+          icon: 'mic',
+          title: '语音、手势，连文件也管',
+          body: '语音命令（按住说话或连续识别）、陀螺仪空中鼠标与演示激光、远程文件浏览器与一键锁定 PC、面板预设市场、待机时钟与番茄钟、游戏技能冷却、OBS 控制中心、2×1/2×2 合并编辑器、充电与电池自动触发——v2.1.0 新增的九种界面。',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'terminal',
+          title: 'PC 自己编译自己的源码',
+          body: '下载源码 ZIP 并安全解压，只安装缺少的 .NET SDK、JDK 17 和 Android SDK，再用 dotnet publish 重新编译引擎与 Studio，替换后自动重启。进度和日志实时显示在 Studio 卡片里。',
+          tag: 'v2.1.0',
+        },
+        {
+          icon: 'download',
+          title: '手机应用也在应用内更新',
+          body: '手机以流式接收 PC 生成的 APK 或发布版 APK，校验 SHA-256 后安装。先检查“安装未知应用”权限并打开该设置页，安装完成后应用会自己重新打开。',
+          tag: 'v2.1.0',
+        },
+        {
           icon: 'lock',
           title: '无需服务器的连接',
           body: '扫一次二维码完成配对，并固定证书指纹。没有中继服务器，只在同一网络内直连。',
@@ -191,7 +263,7 @@ const features = pick(lang, {
         {
           icon: 'globe',
           title: '四种语言，首次启动选择',
-          body: '韩语、English、日本語、中文。在安装与首次启动时选择语言，之后可随时在 Studio 与平板设置中更改。2,246 条文案已对齐四种语言。',
+          body: '韩语、English、日本語、中文。在安装与首次启动时选择语言，之后可随时在 Studio 与平板设置中更改。2,639 条文案已对齐四种语言。',
           tag: 'v1.4.0',
         },
         {

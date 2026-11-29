@@ -40,19 +40,29 @@ const ko: ChangelogContent = {
     {
       version: '2.1.0',
       date: '2026-11-29',
-      title: '말과 손짓, 파일, 방송까지 — 웹 번들 OTA · 9가지 화면',
-      status: '웹 번들 OTA · 자산 2종(tray-deck-web-bundle-2.1.0.zip · SHA256SUMS.txt) · 설치 파일 없음(네이티브 v2.0.0 유지) · 최소 네이티브 2.0.0',
+      title: '말과 손짓, 파일, 방송 — 그리고 스스로 빌드하는 PC',
+      status: '배포 완료 · 자산 11종(설치 파일 8 · OTA 번들 2.1.0 · 전체 소스 ZIP · SHA256SUMS.txt) · versionCode 12 · 최소 네이티브 2.1.0',
       summary:
-        'APK·Setup 재설치 없이 화면 번들만 올린 릴리스입니다. 음성 명령, 자이로 에어마우스·레이저 포인터, 원격 파일 탐색기·PC 잠금, 덱 프리셋 마켓플레이스, 스탠바이 데스크 대시보드, 게임 스킬 쿨다운 덱, OBS 컨트롤 센터, 1×1·2×1·1×2·2×2 버튼 병합 에디터, 충전·배터리 자동 트리거 9가지를 더했습니다. 번들은 tray-deck-web-bundle-2.1.0.zip(89개 파일 · 862,514 바이트 · 최소 네이티브 2.0.0)이라 v2.0.0 앱도 그대로 받고, 네이티브 설치 파일은 v2.0.0 그대로입니다.',
+        'v2.1.0은 v2.0.0 이후 처음으로 설치 파일 8종(Setup EXE 2·APK 4·Linux/macOS 호스트 2)까지 함께 나간 릴리스입니다. 음성 명령, 자이로 에어마우스·레이저, 원격 파일 탐색기·PC 잠금, 프리셋 마켓플레이스, 스탠바이 대시보드, 게임 쿨다운, OBS 컨트롤 센터, 2×1·2×2 병합 에디터, 충전·배터리 트리거 9가지 화면에 더해, PC가 자기 소스를 받아 직접 빌드·교체·재시작하는 SelfBuildUpdater, 빠진 .NET SDK·JDK 17·Android SDK 자동 설치, 폰의 인앱 APK 업데이터, OTA 다운로드 파일 잠금 수정이 들어갔습니다. OTA 번들은 tray-deck-web-bundle-2.1.0.zip(89개 파일 · 878,343 바이트 · 최소 네이티브 2.1.0)이고 Android는 versionCode 12 / versionName 2.1.0입니다.',
       groups: [
         {
           title: '새 화면 9가지',
           items: [
             '**음성 명령** — 푸시투톡·연속 듣기로 "녹화 시작"·"음소거"·"다음 슬라이드"를 말하면 연결된 버튼·매크로가 실행됩니다. 문장은 프로필에 저장되고 마이크는 기기 안에서만 씁니다.',
             '**자이로 에어마우스 · 레이저** — 폰을 기울여 PC 포인터를 옮기고(감도·데드존·영점 리셋), 발표용 빨간 레이저 점을 PC 화면 위에 띄웁니다(클릭 통과).',
-            '**원격 파일 탐색기 · PC 잠금** — PC의 홈·문서·다운로드·드라이브를 폴더째 둘러보고 PC에서 열거나 폰으로 저장(24MB 청크 전송), 원탭 잠금. `..` 경로 탈출은 거부합니다.',
+            '**원격 파일 탐색기 · PC 잠금** — PC의 홈·문서·다운로드·드라이브를 폴더째 둘러보고 PC에서 열거나 폰으로 저장(512KB 청크, 최대 512MB), 원탭 잠금. `..`·장치 경로·형제 폴더 접두사는 거부합니다.',
             '**덱 프리셋 마켓플레이스** — 게임·방송·영상 편집·코딩·발표·공부·음악·스마트홈 8종을 검색·미리보기 후 병합 또는 덮어쓰기로 적용하고, 내 덱은 `TRD1.` 공유 코드·QR로 내보냅니다.',
             '**스탠바이 대시보드 · 게임 쿨다운 · OBS · 병합 에디터 · 충전 트리거** — 플립/모던 시계와 포모도로, 스킬 쿨다운 링(끝나기 5초 전 진동·소리), OBS 28+ WebSocket 방송·녹화·장면·음소거, 1×1·2×1·1×2·2×2 병합·드래그 배치, 충전기·배터리·화면 상태 규칙.',
+          ],
+        },
+        {
+          title: '이 빌드에 새로 들어간 것',
+          items: [
+            '**PC 소스 자체 빌드 (SelfBuildUpdater)** — 소스 ZIP(또는 `/api/version`의 `sourceArchiveUrl`)을 `downloads/`에 저장하고 경로 탈출·심볼릭 링크·크기를 검사하며 풀어, `dotnet publish`로 엔진·Studio·센서 도우미를 다시 빌드합니다. `%TEMP%` 스크립트가 실행 중인 프로세스가 끝나기를 기다렸다가 robocopy `/E`로 설치 폴더를 덮어쓰고 Studio를 다시 열며, 도구·문서는 보존됩니다.',
+            '**빠진 빌드 도구 자동 설치** — 없는 것만 골라 .NET SDK 10(없으면 9), EclipseAdoptium.Temurin.17.JDK, Android command-line tools·platform-tools·platforms;android-35·build-tools;35.0.0을 설치하고 라이선스를 자동 동의합니다. 모든 줄이 Studio 카드 로그에 실시간으로 흐르고, 관리자 권한이 필요하면 UAC 확인이 한 번 뜹니다.',
+            '**폰 인앱 APK 업데이터** — PC가 만든 APK나 릴리스 APK를 기기로 스트리밍하며 SHA-256을 확인하고, “알 수 없는 앱 설치” 권한이 꺼져 있으면 그 설정 화면을 먼저 엽니다. 설치가 끝나면 MY_PACKAGE_REPLACED가 앱을 다시 열고(Android 10+ 제한 시 알림), 실제 설치는 OS가 한 번 확인합니다.',
+            '**OTA 파일 잠금 버그 수정** — 내려받은 .part 파일의 핸들을 닫기 전에 이름을 바꿔 “다른 프로세스가 파일을 사용 중”으로 실패하던 문제를 고쳤습니다. 쓰기를 분리해 핸들을 닫은 뒤에만 이동하고, 백신·인덱서가 잠깐 잡는 경우까지 6회 재시도합니다. 회귀 테스트 BundleDownloadLockTests.',
+            '**Studio·설치기 수정** — .ghost 클래스가 OTA “복원”·업데이트 “릴리스 페이지” 버튼을 흐름에서 빼 다른 버튼 위에 겹치던 문제, 8px 막대에 갇혀 안 보이던 진행률 캡션, WPF 라벨 넘침을 고쳤고, NSIS는 흰 배경에 흰 글자가 되던 색 지정을 제거하고 4개 언어 문자열을 installer-lint.py로 검사합니다.',
           ],
         },
         {
@@ -60,7 +70,7 @@ const ko: ChangelogContent = {
           items: [
             'PC와 통신하는 5개 화면(음성 실행·에어마우스/레이저·파일 탐색기/PC 잠금·프리셋 가져오기/내보내기·OBS)은 v2.1 네이티브 `live` 브리지를 씁니다. 앱·엔진이 v2.0.0이면 화면은 열리되 "앱 v2.1 이상 필요"를 안내합니다.',
             '기기 안에서 도는 화면 — 스탠바이 시계·포모도로, 게임 쿨다운 로컬 타이머, 2×1·2×2 병합 에디터, 충전·배터리 규칙, 기기 내 음성 매칭 — 은 v2.0.0 앱에서도 지금 동작합니다.',
-            '번들 `build-web-bundle.py --check`가 v2.1.0 소스와 일치(89개 파일)하고 `bundle.json`은 version 2.1.0 · minNativeVersion 2.0.0입니다. GitHub 자산 digest가 로컬 SHA-256과 같고, 공개 URL에서 다시 내려받아 `sha256sum`으로 재확인했습니다.',
+            '번들 `build-web-bundle.py --check`가 v2.1.0 소스와 일치(89개 파일)하고 `bundle.json`은 version 2.1.0 · minNativeVersion 2.1.0입니다. GitHub 자산 digest가 로컬 SHA-256과 같고, 공개 URL에서 다시 내려받아 `sha256sum`으로 재확인했습니다.',
             '**실기기(Windows PC·태블릿) 검증은 하지 않았습니다** — 음성 인식 품질, 자이로 감도, 레이저 오버레이, OBS 실연결, 파일 저장은 실제 기기에서 확인이 필요합니다.',
           ],
         },
@@ -489,19 +499,29 @@ const en: ChangelogContent = {
     {
       version: '2.1.0',
       date: '2026-11-29',
-      title: 'Speech, motion, files and broadcasting — web-bundle OTA with nine surfaces',
-      status: 'Web-bundle OTA · 2 assets (tray-deck-web-bundle-2.1.0.zip, SHA256SUMS.txt) · no installers (native stays v2.0.0) · minimum native 2.0.0',
+      title: 'Speech, motion, files, broadcasting — and a PC that builds itself',
+      status: 'Released · 11 assets (8 installers · OTA bundle 2.1.0 · full source ZIP · SHA256SUMS.txt) · versionCode 12 · minimum native 2.1.0',
       summary:
-        'A screen-bundle-only release — no APK or Setup to reinstall. It adds nine features: voice commands, a gyro air mouse with a laser pointer, a remote file explorer with PC lock, the deck preset marketplace, a standby desk dashboard, game-skill cooldown tiles, an OBS control centre, a 1×1/2×1/1×2/2×2 tile merge editor and charger/battery auto triggers. The bundle is tray-deck-web-bundle-2.1.0.zip (89 files · 862,514 bytes · minimum native 2.0.0), so a v2.0.0 app takes it as-is and the native installers stay at v2.0.0.',
+        'v2.1.0 is the first release since v2.0.0 that also ships the eight installers (two Setup EXEs, four APKs, Linux and macOS hosts). Alongside the nine new surfaces — voice commands, gyro air mouse and laser, remote file explorer with PC lock, preset marketplace, standby dashboard, game cooldowns, OBS control centre, 2×1/2×2 merge editor and charger/battery triggers — it adds SelfBuildUpdater (the PC downloads its own source, rebuilds, swaps and restarts), automatic install of the missing .NET SDK, JDK 17 and Android SDK, an in-app APK updater on the phone, and the OTA download file-lock fix. The bundle is tray-deck-web-bundle-2.1.0.zip (89 files · 878,343 bytes · minimum native 2.1.0); Android is versionCode 12 / versionName 2.1.0.',
       groups: [
         {
           title: 'The nine new surfaces',
           items: [
             '**Voice commands** — push-to-talk or continuous listening; say "start recording", "mute" or "next slide" and the mapped button or macro runs. Phrases live in the profile and the microphone stays on the device.',
             '**Gyro air mouse and laser** — tilt the phone to move the PC pointer (sensitivity, dead-zone, re-centre) and drop a click-through red laser dot on the PC screen for slides.',
-            '**Remote file explorer with PC lock** — browse the PC\'s home, documents, downloads and drives, open a file on the PC or save it to the phone (24 MB chunked), and lock the PC in one tap. `..` path escapes are refused.',
+            '**Remote file explorer with PC lock** — browse the PC\'s home, documents, downloads and drives, open a file on the PC or save it to the phone (512 KB chunks, up to 512 MB), and lock the PC in one tap. `..` path escapes are refused.',
             '**Deck preset marketplace** — eight presets (gaming, streaming, video editing, coding, presentation, study, music, smart home) with search and preview, applied as merge or overwrite, and your own deck exported as a `TRD1.` share code or QR.',
             '**Standby dashboard · game cooldowns · OBS · merge editor · charger triggers** — flip or modern clock with pomodoro, skill cooldown rings (vibration and beep five seconds before ready), OBS 28+ WebSocket stream/record/scene/mute control, 1×1/2×1/1×2/2×2 merge-and-drag layout, and charger/battery/screen-state rules.',
+          ],
+        },
+        {
+          title: 'New in this build',
+          items: [
+            '**PC source self-build (SelfBuildUpdater)** — a source ZIP (or the `sourceArchiveUrl` from `/api/version`) is streamed into `downloads/`, unpacked with traversal, symlink and size checks, and `dotnet publish` rebuilds the engine, Studio and sensor helper. A `%TEMP%` script waits for the running process to exit, overwrites the install folder with `robocopy /E` (tools and documents kept) and reopens Studio.',
+            '**Missing build tools install themselves** — only what is absent: .NET SDK 10 (or 9), EclipseAdoptium.Temurin.17.JDK, and for Android the command-line tools, platform-tools, platforms;android-35 and build-tools;35.0.0 with licences accepted. Every line streams into the Studio card; a UAC prompt appears once when elevation is needed.',
+            '**Phone in-app APK updater** — an APK built by the PC or taken from the release is streamed to the device, its SHA-256 verified, and when “install unknown apps” is off the app opens that settings screen first. `MY_PACKAGE_REPLACED` reopens the app after the install (or posts a notification on Android 10+), and Android still asks once before installing.',
+            '**OTA file-lock fix** — the downloaded `.part` file was renamed before its handle closed, so Windows refused with “being used by another process”. Writes are now separate and the move happens only after the handle closes, with six retries for antivirus and indexer locks. Regression test: `BundleDownloadLockTests`.',
+            '**Studio and installer fixes** — the `.ghost` class no longer pulls the OTA “Restore” and update “Release page” buttons out of flow on top of other buttons, the progress caption squeezed into an 8px bar now has a two-row grid, WPF labels ellipsize, and NSIS drops the white-on-white colour overrides while `installer-lint.py` checks four languages.',
           ],
         },
         {
@@ -509,7 +529,7 @@ const en: ChangelogContent = {
           items: [
             'The five surfaces that talk to the PC (voice execution, air pointer and laser, file explorer with PC lock, preset import/export, OBS) use the v2.1 native `live` bridge. On an app or engine at v2.0.0 they open and say "this feature needs app v2.1 or newer".',
             'The surfaces that run on the device — the standby clock and pomodoro, local cooldown timers, the merge editor, charger/battery rules and on-device voice matching — work on a v2.0.0 app today.',
-            '`build-web-bundle.py --check` matches the v2.1.0 source (89 files) and `bundle.json` reports version 2.1.0 with minNativeVersion 2.0.0. The GitHub asset digest equals the local SHA-256, and the file was downloaded again from the public URL and re-checked with `sha256sum`.',
+            '`build-web-bundle.py --check` matches the v2.1.0 source (89 files) and `bundle.json` reports version 2.1.0 with minNativeVersion 2.1.0. The GitHub asset digest equals the local SHA-256, and the file was downloaded again from the public URL and re-checked with `sha256sum`.',
             '**No verification on real hardware (Windows PC, tablet)** — speech recognition quality, gyro sensitivity, the laser overlay, a live OBS connection and file saving still need a real device.',
           ],
         },

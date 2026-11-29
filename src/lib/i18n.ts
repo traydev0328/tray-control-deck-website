@@ -403,8 +403,10 @@ export function t(lang: Lang): UiStrings {
 }
 
 /** 언어별 4종 문구 선택 — 컴포넌트에서 `pick(lang, {ko:'',en:'',ja:'',['zh-cn']:''})` 로 쓴다. */
-export function pick<T>(lang: Lang, byLang: Record<Lang, T>): T {
-  return byLang[lang] ?? byLang.ko;
+export function pick<T>(lang: Lang, byLang: Partial<Record<Lang, T>>): T {
+  // 번역이 없는 언어는 한국어로 떨어뜨리지 않는다 — ja/zh-cn 화면에 한국어가 섞이던 문제를 막고,
+  // 영어가 있으면 영어로, 그것도 없으면 한국어(원문)로 간다.
+  return (byLang[lang] ?? (lang === 'ko' ? undefined : byLang.en) ?? byLang.ko)!;
 }
 
 /**

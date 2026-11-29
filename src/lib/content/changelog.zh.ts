@@ -10,10 +10,10 @@ export const zh: ChangelogContent = {
     {
       version: '2.1.0',
       date: '2026-11-29',
-      title: '语音、动作、文件与直播 —— 网页包 OTA 的九个界面',
-      status: '网页包 OTA · 2 个资源（tray-deck-web-bundle-2.1.0.zip、SHA256SUMS.txt）· 无安装程序（原生仍为 v2.0.0）· 最低原生 2.0.0',
+      title: '语音、动作、文件与直播 —— 以及会自行编译的 PC',
+      status: '已发布 · 11 个资源（8 个安装程序 · OTA 包 2.1.0 · 完整源码 ZIP · SHA256SUMS.txt）· versionCode 12 · 最低原生版本 2.1.0',
       summary:
-        '只发布画面包、无需重装 APK 或 Setup 的版本。新增九项功能：语音命令、陀螺仪空中鼠标与激光笔、远程文件浏览器与 PC 锁定、面板预设市场、待机桌面仪表盘、游戏技能冷却、OBS 控制中心、1×1·2×1·1×2·2×2 按钮合并编辑器、充电/电池自动触发。包为 tray-deck-web-bundle-2.1.0.zip（89 个文件·862,514 字节·最低原生 2.0.0），v2.0.0 应用可直接接收，原生安装程序仍为 v2.0.0。',
+        '自 v2.0.0 以来首次同时发布 8 种安装程序（Setup 2 个、APK 4 个、Linux/macOS 主机 2 个）。新增九项功能：语音命令、陀螺仪空中鼠标与激光笔、远程文件浏览器与 PC 锁定、面板预设市场、待机桌面仪表盘、游戏技能冷却、OBS 控制中心、1×1·2×1·1×2·2×2 按钮合并编辑器、充电/电池自动触发。此外还有 PC 自行获取源码并编译、替换、重启的 SelfBuildUpdater，缺失的 .NET SDK、JDK 17、Android SDK 自动安装，手机应用内 APK 更新，以及 OTA 下载文件锁修复。包为 tray-deck-web-bundle-2.1.0.zip（89 个文件·878,343 字节·最低原生 2.1.0），Android 为 versionCode 12 / versionName 2.1.0。',
       groups: [
         {
           title: '九个新界面',
@@ -30,13 +30,13 @@ export const zh: ChangelogContent = {
           items: [
             '与 PC 通信的五个界面（语音执行、空中鼠标/激光、文件浏览器/PC 锁定、预设导入导出、OBS）使用 v2.1 原生 `live` 桥。应用或引擎为 v2.0.0 时界面会打开并提示“需要应用 v2.1 以上”。',
             '在设备内运行的界面 —— 待机时钟与番茄钟、本地冷却计时、合并编辑器、充电/电池规则、设备内语音匹配 —— 在 v2.0.0 应用上现在即可使用。',
-            '`build-web-bundle.py --check` 与 v2.1.0 源码一致（89 个文件），`bundle.json` 为 version 2.1.0、minNativeVersion 2.0.0。GitHub 资源 digest 与本地 SHA-256 相同，并从公开地址重新下载用 `sha256sum` 复核。',
+            '`build-web-bundle.py --check` 与 v2.1.0 源码一致（89 个文件），`bundle.json` 为 version 2.1.0、minNativeVersion 2.1.0。GitHub 资源 digest 与本地 SHA-256 相同，并从公开地址重新下载用 `sha256sum` 复核。',
             '**未在真机（Windows PC、平板）上验证** —— 语音识别质量、陀螺仪灵敏度、激光覆盖层、OBS 实际连接与文件保存仍需真机确认。',
           ],
         },
       ],
       artifacts: [
-        { name: 'tray-deck-web-bundle-2.1.0.zip', sha: '7177dd567f7174718a84600e735609fcdbb58de89eda2b98ce7e0d2f3ced3c7c' },
+        { name: 'tray-deck-web-bundle-2.1.0.zip', sha: '916498c4fe98c77000f6041d8aa1164f1ba785ccd4b4264f7f21579faab39d42' },
         { name: 'SHA256SUMS.txt', sha: 'fa2c0763897b3ee20e4b650f691f134d0ed5d7e6b545b1d6a695a8534793d788' },
       ],
     },
@@ -61,7 +61,7 @@ export const zh: ChangelogContent = {
           title: '配对前的 OTA 检查',
           items: [
             '配对界面显示应用与画面版本、检查按钮、可获取包的版本与大小、带进度的立即应用，以及网站与发行说明链接 —— 全新安装在没有 PC 的情况下也能先取得最新画面。',
-            '包只在 SHA-256 一致时才会应用，新画面若 3 秒内未显示则自动回滚到上一画面；低于 `minNativeVersion 2.0.0` 的应用会改为收到新安装程序提示。',
+            '包只在 SHA-256 一致时才会应用，新画面若 3 秒内未显示则自动回滚到上一画面；低于 `minNativeVersion 2.1.0` 的应用会改为收到新安装程序提示。',
           ],
         },
         {

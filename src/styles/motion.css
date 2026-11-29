@@ -29,6 +29,118 @@
   animation: soft-in 1000ms var(--ease) both;
 }
 
+/* ------------------------------------------------------------
+   등장 방향 — .reveal 의 기본(아래에서 26px)에 방향만 더한다.
+   값은 transform 뿐이라 GPU 컴포지터에서 돈다.
+   ------------------------------------------------------------ */
+.reveal[data-reveal='left'] {
+  transform: translate3d(-30px, 0, 0);
+}
+
+.reveal[data-reveal='right'] {
+  transform: translate3d(30px, 0, 0);
+}
+
+.reveal[data-reveal='zoom'] {
+  transform: scale(0.965);
+}
+
+.reveal[data-reveal='fade'] {
+  transform: none;
+}
+
+/* 스태거 — 부모 [data-stagger] 안의 .reveal 은 Base.astro 가 --reveal-delay 를 계산해 넣는다. */
+[data-stagger] > .reveal {
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* ------------------------------------------------------------
+   카드 리프트 · 광택 — 마우스가 있는 정밀 포인터에서만.
+   ------------------------------------------------------------ */
+@media (hover: hover) and (pointer: fine) {
+  .lift {
+    transition:
+      transform 420ms var(--ease),
+      box-shadow 420ms var(--ease),
+      border-color 420ms var(--ease);
+    will-change: transform;
+  }
+
+  .lift:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 18px 44px -28px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sheen::before {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    104deg,
+    transparent 38%,
+    color-mix(in srgb, var(--accent) 14%, transparent) 48%,
+    rgba(255, 255, 255, 0.16) 52%,
+    transparent 62%
+  );
+  transform: translate3d(-62%, 0, 0) rotate(0.001deg);
+  opacity: 0;
+  transition:
+    transform 900ms var(--ease),
+    opacity 320ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sheen:hover::before,
+  .sheen:focus-visible::before {
+    transform: translate3d(62%, 0, 0) rotate(0.001deg);
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------
+   숫자 카운트업 — [data-count] 는 Base.astro 가 채운다.
+   최종 값은 마크업에 이미 있으므로 JS·모션 없이도 읽힌다.
+   ------------------------------------------------------------ */
+[data-count] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ------------------------------------------------------------
+   3D 씬 · 히어로 위 얇은 빛의 흐름 — transform 만 사용.
+   ------------------------------------------------------------ */
+@keyframes beam-drift {
+  0%,
+  100% {
+    transform: translate3d(-3%, 0, 0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(3%, 0, 0);
+    opacity: 0.8;
+  }
+}
+
+.beam-drift {
+  animation: beam-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* 섹션 경계의 아주 옅은 마스크 — 스크롤 리빌과 함께 쓰면 층이 생긴다. */
+.edge-fade {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -39,7 +151,17 @@
     scroll-behavior: auto !important;
   }
 
-  .media-zoom:hover img {
+  .media-zoom:hover img,
+  .lift:hover,
+  .sheen:hover::before {
+    transform: none;
+  }
+
+  .beam-drift {
+    animation: none;
+  }
+
+  .reveal[data-reveal] {
     transform: none;
   }
 }

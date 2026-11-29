@@ -32,7 +32,6 @@ import {
   V161_RELEASE,
   V170_RELEASE,
   V210_RELEASE,
-  WEB_RELEASE,
   assetUrl,
   bundleVersionOf,
   tagArchiveUrl,
@@ -566,7 +565,7 @@ export function buildArchive(sources: ArchiveSourceRelease[] | null | undefined)
   }
 
   const pinned: Record<string, ArchiveAsset[]> = {
-    [V210_RELEASE.tag]: pinned210(),
+    // v2.1.0 은 PUBLISHED_RELEASE 와 같은 태그다 — 설치 파일·번들·소스를 모두 담은 pinnedLatest() 하나로 만든다.
     [PUBLISHED_RELEASE.tag]: pinnedLatest(),
     [V170_RELEASE.tag]: pinned170(),
     [V161_RELEASE.tag]: pinned161(),
@@ -650,7 +649,8 @@ export function otaInfo(entries: ArchiveRelease[]): OtaInfo {
   const bundle = entry?.bundle ?? null;
   const mine = bundle?.version === OTA_RELEASE.version ? bundle : null;
   const available = Boolean(mine && mine.url && mine.sha256);
-  const fact = WEB_RELEASE.bundle;
+  // 번들이 아카이브 조회에 없을 때의 대체 값 — v2.1.0 게시본의 실측 크기·SHA-256.
+  const fact = V210_RELEASE.bundle;
 
   return {
     bundleVersion: mine?.version || OTA_RELEASE.version,

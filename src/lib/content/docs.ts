@@ -48,7 +48,7 @@ const ko: DocPage = {
           k: 'note',
           tone: 'warn',
           title: '검증 상태 (2026-11-28)',
-          text: '자동 테스트는 .NET **57/57**, Android JVM **10/10**, 상호운용 **1/1**, lint 오류 0으로 통과했습니다(v1.3.0 기준). 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다.** v1.4.0 다국어는 키 검사·렌더링 검사까지 통과했고, v1.5.0은 설치 파일 8종(Windows·태블릿·폰 각 2종 + Linux·macOS 호스트)이 GitHub Release에 게시되었습니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
+          text: '자동 테스트는 v2.1.0 기준 .NET **260/260**(기존 223 + v2.1 37), Android JVM **10/10**, 상호운용 **1/1**, i18n **2,639키 × 4개 언어**, 웹 번들 89파일 검사를 통과했습니다. 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다.** v2.1.0은 설치 파일 8종(Windows·태블릿·폰 각 2종 + Linux·macOS 호스트)과 OTA 번들·전체 소스 ZIP을 함께 게시하며, PC가 자기 소스를 빌드하는 SelfBuildUpdater와 폰 인앱 APK 업데이터가 들어갔습니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
         },
         { k: 'h3', text: '문서 지도' },
         {
@@ -681,7 +681,7 @@ const ko: DocPage = {
           k: 'table',
           head: ['구분', '결과', '증거'],
           rows: [
-            ['.NET xUnit', '57 / 57', '`evidence/logs/dotnet-tests.txt`'],
+            ['.NET xUnit', '260 / 260', '`windows/tests/TrayDeck.Tests` · release-build'],
             ['Android JVM', '10 / 10', '`evidence/logs/TEST-com.tray.controldeck.ProtocolTest.xml`'],
             ['Android lint(release)', '오류 0 / 경고 28', '`evidence/logs/android-lint-release.xml`'],
             ['상호운용', '1 / 1 (`INTEROP OK`)', '`evidence/logs/interop-android-vs-dotnet.txt`'],
@@ -740,7 +740,7 @@ const en: DocPage = {
           k: 'note',
           tone: 'warn',
           title: 'Verification status (2026-11-28)',
-          text: 'Automated tests pass: .NET **57/57**, Android JVM **10/10**, interoperability **1/1**, lint errors 0 (v1.3.0). However, **no real Windows PC or tablet test has been performed yet.** The v1.4.0 languages pass key and rendering checks, and v1.5.0 shipped all eight installers (Windows, tablet and phone in two editions plus Linux and macOS hosts) on GitHub Releases. Read [Known limitations](#limitations) first.',
+          text: 'Automated tests at v2.1.0: .NET **260/260** (223 existing + 37 new), Android JVM **10/10**, interoperability **1/1**, the i18n gate **2,639 keys × 4 languages** and the 89-file web-bundle check all pass. However, **no real Windows PC or tablet test has been performed yet.** v2.1.0 ships all eight installers (Windows, tablet and phone in two editions plus Linux and macOS hosts) together with the OTA bundle and the full source ZIP, and adds SelfBuildUpdater (the PC rebuilds its own source) and the phone’s in-app APK updater. Read [Known limitations](#limitations) first.',
         },
         { k: 'h3', text: 'Documentation map' },
         {
@@ -1364,7 +1364,7 @@ const en: DocPage = {
           k: 'table',
           head: ['Suite', 'Result', 'Evidence'],
           rows: [
-            ['.NET xUnit', '57 / 57', '`evidence/logs/dotnet-tests.txt`'],
+            ['.NET xUnit', '260 / 260', '`windows/tests/TrayDeck.Tests` · release-build'],
             ['Android JVM', '10 / 10', '`evidence/logs/TEST-com.tray.controldeck.ProtocolTest.xml`'],
             ['Android lint (release)', '0 errors / 28 warnings', '`evidence/logs/android-lint-release.xml`'],
             ['Interoperability', '1 / 1 (`INTEROP OK`)', '`evidence/logs/interop-android-vs-dotnet.txt`'],
