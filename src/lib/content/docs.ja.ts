@@ -9,7 +9,7 @@ import { DOC_LINKS } from '../site';
 export const ja: DocPage = {
   title: 'ドキュメント',
   lead: 'インストールからペアリング、エディター、映像、アーキテクチャ、プロトコル、セキュリティモデル、既知の制限まで — 製品を使い、検証するために必要なドキュメントを一か所にまとめました。',
-  updated: '2026-11-28',
+  updated: '2026-12-02',
   sections: [
     {
       id: 'overview',
@@ -18,7 +18,7 @@ export const ja: DocPage = {
       blocks: [
         {
           k: 'p',
-          text: 'TRAY Control Deck は、Windows PC を Android タブレットから Stream Deck のように操作し、PC の CPU・GPU・メモリ・ネットワークの状態を同じ画面で見るプログラムです。**外部サーバー・会員登録・インターネットは不要です。** PC とタブレットは同じ LAN で TLS により直接接続します。',
+          text: 'TRAY Control Deck は、Windows PC を Android タブレットから Stream Deck のように操作し、PC の CPU・GPU・メモリ・ネットワークの状態を同じ画面で見るプログラムです。**基本は同じ LAN での直接接続で、アカウントも中央サーバーもありません。** v2.2.0 のリモートアクセスは Studio で自分でオンにしたときだけ動作し、その場合もログインアカウントや運用サーバーなしで P2P またはアカウント不要のトンネルで接続します。',
         },
         {
           k: 'table',
@@ -43,8 +43,8 @@ export const ja: DocPage = {
         {
           k: 'note',
           tone: 'warn',
-          title: '検証状況（2026-11-28）',
-          text: '自動テストは v2.1.1 基準で .NET **276/276**（既存 260 + セキュリティ 16）、Android JVM **10/10**、相互運用 **1/1**、i18n **2,639 キー × 4 言語**、ウェブバンドル 89 ファイルの検査を通過しました。ただし **Windows PC・タブレットの実機試験はまだ行っていません。** v2.1.1 は新機能のないセキュリティ修正版で、Verba et Acta の報告 5 件（任意ファイル読み取り・Studio 認証・端末編集・取り込み・HA トークン）を修正し、v2.1.0 と同じ機能のインストーラー 8 種と OTA バンドル・全ソース ZIP を公開しています。詳しくは[既知の制限](#limitations)を先にお読みください。',
+          title: '検証状況（2026-12-02）',
+          text: '自動テストは v2.2.0 基準で .NET **315/315**（Windows 11 ランナー・Ubuntu ランナーとも）、Android 単体テスト・lint・APK 4 種ビルド、i18n ゲート 6 検査、ウェブバンドル 89 ファイル検査、Playwright UI 点検が通過しました — CI Run #28 の 8 ジョブ（i18n・ウェブバンドル・UI 点検・Windows・Linux・macOS・Android・リリース）がすべて成功しました。ただし **Windows PC・タブレットの実機試験はまだ行っていません** — 実機でのリモート接続（NAT 通過・トンネル遅延）はネットワーク条件によって変わります。v2.2.0 はリモート接続リリースで、インストーラー 8 種（Windows・タブレット・フォン各 2 種 + Linux・macOS ホスト）と OTA バンドル・全ソース ZIP・SHA256SUMS.txt を公開しています。詳しくは[既知の制限](#limitations)を先にお読みください。',
         },
         { k: 'h3', text: 'ドキュメントの地図' },
         {
@@ -58,6 +58,41 @@ export const ja: DocPage = {
             { label: '既知の制限', href: DOC_LINKS.limitations, note: '未検証・条件付き' },
             { label: 'テストレポート', href: DOC_LINKS.testReport, note: 'T001–T095' },
           ],
+        },
+      ],
+    },
+    {
+      id: 'remote',
+      title: 'リモートアクセス（v2.2.0）',
+      summary: 'LAN → P2P → トンネル、すべてエンドツーエンド暗号化',
+      blocks: [
+        {
+          k: 'p',
+          text: '基本の接続は同じ LAN です。v2.2.0 は **Studio で自分でオンにしたときだけ** PC を外に開きます。順序は LAN 直接 → P2P → トンネルで、どの経路でも PC とデッキの間の命令は X25519 → HKDF-SHA256 → AES-256-GCM で暗号化され、中継者もトンネル提供者も内容を見られません。',
+        },
+        {
+          k: 'table',
+          head: ['経路', 'アカウント', '中央サーバー', '内容の露出'],
+          rows: [
+            ['LAN 直接', 'なし', 'なし', '端末間で暗号化'],
+            ['P2P（公開 STUN + QR 招待）', 'なし', 'なし（STUN は公開アドレスの確認のみ）', 'E2EE'],
+            ['トンネル（Cloudflare Quick Tunnel）', 'なし', 'Cloudflare トンネル', 'E2EE — 提供者も内容不可'],
+          ],
+          caption: '三つの経路すべてにログインアカウントはありません',
+        },
+        {
+          k: 'ol',
+          items: [
+            'Studio → **接続・端末** でリモートアクセスをオンにします。',
+            'トンネルでは状態・公開アドレス・QR が表示されます。`cloudflared` がない場合は `missing` と表示し、入手先を案内します。',
+            'デッキで QR からアドレスを開き、**両画面の 8 桁確認コードが一致したときだけ**接続します。違う場合はすぐ切断してください。',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: '実機未検証（正直な境界）',
+          text: 'このリリースのリモート経路は、偽の `cloudflared` 子プロセスとループバック + 15% 損失シミュレーションで検証しました。実際の Windows `cloudflared.exe`、実際の Android 端末、対称型 NAT の通過、リモートの RTT・フレームレートはまだ確認していません。Android は LAN 直接とトンネル（E2EE）でリモート操作し、P2P は PC（Windows）側で動作します。',
         },
       ],
     },

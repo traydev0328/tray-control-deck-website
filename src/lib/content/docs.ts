@@ -13,7 +13,7 @@ import { zh } from './docs.zh';
 const ko: DocPage = {
   title: '문서',
   lead: '설치부터 페어링, 편집기, 영상, 아키텍처, 프로토콜, 보안 모델, 알려진 제한까지 — 제품을 이해하고 검증하는 데 필요한 문서를 한곳에 모았습니다.',
-  updated: '2026-11-28',
+  updated: '2026-12-02',
   sections: [
     {
       id: 'overview',
@@ -22,7 +22,7 @@ const ko: DocPage = {
       blocks: [
         {
           k: 'p',
-          text: 'TRAY Control Deck은 Windows PC를 Android 태블릿에서 스트림덱처럼 조작하고, PC의 CPU·GPU·메모리·네트워크 상태를 같은 화면에서 보는 프로그램입니다. **외부 서버·회원가입·인터넷이 필요 없습니다.** PC와 태블릿은 같은 LAN에서 TLS로 직접 연결됩니다.',
+          text: 'TRAY Control Deck은 Windows PC를 Android 태블릿에서 스트림덱처럼 조작하고, PC의 CPU·GPU·메모리·네트워크 상태를 같은 화면에서 보는 프로그램입니다. **기본은 같은 LAN 직결이며 계정·중앙 서버가 없습니다.** v2.2.0의 원격 접속은 사용자가 Studio에서 직접 켜야 동작하고, 그때도 로그인 계정과 운영 서버 없이 P2P 또는 계정 없는 터널로 연결합니다.',
         },
         {
           k: 'table',
@@ -47,8 +47,8 @@ const ko: DocPage = {
         {
           k: 'note',
           tone: 'warn',
-          title: '검증 상태 (2026-11-28)',
-          text: '자동 테스트는 v2.1.1 기준 .NET **276/276**(기존 260 + 보안 16), Android JVM **10/10**, 상호운용 **1/1**, i18n **2,639키 × 4개 언어**, 웹 번들 89파일 검사를 통과했습니다. 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다.** v2.1.1은 새 기능 없는 보안 패치입니다 — Verba et Acta가 제보한 5건(임의 파일 읽기·Studio 인증·기기 편집·가져오기·HA 토큰)을 고쳤고, 설치 파일 8종(Windows·태블릿·폰 각 2종 + Linux·macOS 호스트)과 OTA 번들·전체 소스 ZIP을 v2.1.0과 같은 기능으로 함께 게시합니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
+          title: '검증 상태 (2026-12-02)',
+          text: '자동 테스트는 v2.2.0 기준 .NET **315/315**(Windows 11 러너·Ubuntu 러너 모두), Android 단위 테스트·lint·APK 4종 빌드, i18n 게이트 6개 검사, 웹 번들 89파일 검사, Playwright UI 점검이 통과했습니다 — CI Run #28의 8개 잡(i18n·웹 번들·UI 점검·Windows·Linux·macOS·Android·릴리스)이 모두 성공했습니다. 그러나 **Windows PC·태블릿 실기기 시험은 아직 수행되지 않았습니다** — 실기기에서의 원격 접속(NAT 통과·터널 지연)은 네트워크 조건에 따라 달라질 수 있습니다. v2.2.0은 원격 접속 릴리스로, 설치 파일 8종(Windows·태블릿·폰 각 2종 + Linux·macOS 호스트)과 OTA 번들·전체 소스 ZIP·SHA256SUMS.txt를 함께 게시합니다. 자세한 내용은 [알려진 제한](#limitations)을 먼저 읽어 주세요.',
         },
         { k: 'h3', text: '문서 지도' },
         {
@@ -62,6 +62,45 @@ const ko: DocPage = {
             { label: '알려진 제한', href: DOC_LINKS.limitations, note: '미검증·조건부' },
             { label: '테스트 보고서', href: DOC_LINKS.testReport, note: 'T001–T095' },
           ],
+        },
+      ],
+    },
+    {
+      id: 'remote',
+      title: '원격 접속 (v2.2.0)',
+      summary: 'LAN → P2P → 터널, 모두 종단간 암호화',
+      blocks: [
+        {
+          k: 'p',
+          text: '기본 연결은 같은 LAN입니다. v2.2.0은 **사용자가 Studio에서 직접 켜야만** PC를 밖에서 열어 줍니다. 순서는 LAN 직접 → P2P → 터널이고, 어느 경로든 PC와 덱 사이의 명령은 X25519 → HKDF-SHA256 → AES-256-GCM으로 암호화되어 중계자·터널 제공자가 내용을 볼 수 없습니다.',
+        },
+        {
+          k: 'table',
+          head: ['경로', '계정', '중앙 서버', '내용 노출'],
+          rows: [
+            ['LAN 직접', '없음', '없음', '기기 사이 암호화'],
+            ['P2P (공용 STUN + QR 초대)', '없음', '없음 (STUN은 공인 주소 확인용)', 'E2EE'],
+            ['터널 (Cloudflare Quick Tunnel)', '없음', 'Cloudflare 터널', 'E2EE — 제공자도 내용 불가'],
+          ],
+          caption: '세 경로 모두 로그인 계정이 없습니다',
+        },
+        {
+          k: 'h3',
+          text: '켜고 확인하는 순서',
+        },
+        {
+          k: 'ol',
+          items: [
+            'Studio → **연결·기기**에서 원격 접속을 켭니다.',
+            '터널을 쓰면 상태와 공개 주소·QR이 표시됩니다. PC에 `cloudflared`가 없으면 상태가 `missing`으로 나오고 내려받기 주소를 안내합니다.',
+            '덱에서 QR로 주소를 열고, **양쪽 화면의 8자리 확인 코드가 같을 때만** 연결합니다. 다르면 즉시 끊으세요 — 중간자가 끼어들었다는 뜻입니다.',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: '실기기 미검증 (정직한 경계)',
+          text: '이 릴리스의 원격 경로는 가짜 `cloudflared` 자식 프로세스와 루프백 + 15% 손실 시뮬레이션으로 검증했습니다. 실제 Windows `cloudflared.exe`, 실제 Android 기기, 대칭형 NAT 통과, 원격 RTT·프레임률은 아직 확인하지 않았습니다. Android는 LAN 직접과 터널(E2EE)로 원격 조작하고, P2P는 PC(Windows) 쪽에서 동작합니다.',
         },
       ],
     },
@@ -705,7 +744,7 @@ const ko: DocPage = {
 const en: DocPage = {
   title: 'Docs',
   lead: 'Install, pair, edit, play media, and understand the architecture, protocol, security model and known limitations — the documentation you need to use and verify the product in one place.',
-  updated: '2026-11-28',
+  updated: '2026-12-02',
   sections: [
     {
       id: 'overview',
@@ -714,7 +753,7 @@ const en: DocPage = {
       blocks: [
         {
           k: 'p',
-          text: 'TRAY Control Deck turns a Windows PC into a Stream Deck and a live system monitor on an Android tablet. **No external server, account or internet connection is required.** The PC and tablet connect directly over the same LAN with TLS.',
+          text: 'TRAY Control Deck turns a Windows PC into a Stream Deck and a live system monitor on an Android tablet. **By default the two devices connect directly over the same LAN, with no account and no central server.** Remote access in v2.2.0 runs only when you switch it on in Studio, and even then connects over P2P or an account-free tunnel.',
         },
         {
           k: 'table',
@@ -739,8 +778,8 @@ const en: DocPage = {
         {
           k: 'note',
           tone: 'warn',
-          title: 'Verification status (2026-11-28)',
-          text: 'Automated tests at v2.1.1: .NET **276/276** (260 existing + 16 security), Android JVM **10/10**, interoperability **1/1**, the i18n gate **2,639 keys × 4 languages** and the 89-file web-bundle check all pass. However, **no real Windows PC or tablet test has been performed yet.** v2.1.1 adds no features: it closes the five issues reported by Verba et Acta (arbitrary file read, Studio authentication, device edits, imports and the Home Assistant token) and ships the same eight installers (Windows, tablet and phone in two editions plus Linux and macOS hosts) with the OTA bundle and the full source ZIP. Read [Known limitations](#limitations) first.',
+          title: 'Verification status (2026-12-02)',
+          text: 'Automated tests at v2.2.0: .NET **315/315** on both the Windows 11 and Ubuntu runners, the Android unit tests, lint and the four APK builds, the i18n gate, the 89-file web-bundle check and the Playwright UI check pass — all eight jobs of CI run #28 succeeded. However, **no real Windows PC or tablet test has been performed yet**, so remote access on real devices (NAT traversal, tunnel latency) may vary by network. v2.2.0 is the remote-access release: it ships the eight installers (Windows, tablet and phone in two editions plus Linux and macOS hosts) together with the OTA bundle, the full source ZIP and SHA256SUMS.txt. Read [Known limitations](#limitations) first.',
         },
         { k: 'h3', text: 'Documentation map' },
         {
@@ -754,6 +793,45 @@ const en: DocPage = {
             { label: 'Known limitations', href: DOC_LINKS.limitations, note: 'unverified · conditional' },
             { label: 'Test report', href: DOC_LINKS.testReport, note: 'T001–T095' },
           ],
+        },
+      ],
+    },
+    {
+      id: 'remote',
+      title: 'Remote access (v2.2.0)',
+      summary: 'LAN → P2P → tunnel, end-to-end encrypted',
+      blocks: [
+        {
+          k: 'p',
+          text: 'The default connection stays on the same LAN. v2.2.0 opens the PC to the outside **only when you switch it on in Studio**. The order is LAN direct → P2P → tunnel, and on every path the commands between the PC and the deck are encrypted with X25519 → HKDF-SHA256 → AES-256-GCM, so neither a relay nor the tunnel provider can read them.',
+        },
+        {
+          k: 'table',
+          head: ['Path', 'Account', 'Central server', 'Content visible to others'],
+          rows: [
+            ['LAN direct', 'none', 'none', 'encrypted between the devices'],
+            ['P2P (public STUN + QR invite)', 'none', 'none (STUN only reports your public address)', 'E2EE'],
+            ['Tunnel (Cloudflare Quick Tunnel)', 'none', 'Cloudflare tunnel', 'E2EE — not even the provider'],
+          ],
+          caption: 'No sign-in account on any of the three paths',
+        },
+        {
+          k: 'h3',
+          text: 'Turning it on and checking it',
+        },
+        {
+          k: 'ol',
+          items: [
+            'In Studio → **Connect · Devices**, switch remote access on.',
+            'With the tunnel, the state, public address and QR appear. If `cloudflared` is missing the state says `missing` and shows where to download it.',
+            'Open the address from the QR on the deck and connect **only when the 8-digit confirmation code matches on both screens**. If it does not, disconnect immediately: something sits in the middle.',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: 'Not verified on real devices',
+          text: 'The remote paths in this release were verified with a fake `cloudflared` child process and P2P over loopback with a 15% loss simulation. A real Windows `cloudflared.exe`, a real Android device, traversal of a symmetric NAT and remote RTT or frame rate have not been checked yet. On Android, remote control runs over LAN direct and the tunnel (E2EE); P2P runs on the PC (Windows) side.',
         },
       ],
     },

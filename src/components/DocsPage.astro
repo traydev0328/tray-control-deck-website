@@ -1,7 +1,7 @@
 ---
 import Blocks from './Blocks.astro';
 import Icon from './Icon.astro';
-import { pathFor, t, type Lang } from '../lib/i18n';
+import { DATE_LOCALE, pathFor, t, type Lang } from '../lib/i18n';
 import type { DocPage } from '../lib/content/types';
 
 interface Props {
@@ -14,7 +14,7 @@ const { lang, doc, source } = Astro.props;
 const ko = lang === 'ko';
 const ui = t(lang);
 
-const updated = new Intl.DateTimeFormat(ko ? 'ko-KR' : 'en-US', {
+const updated = new Intl.DateTimeFormat(DATE_LOCALE[lang], {
   year: 'numeric',
   month: 'long',
   day: 'numeric',

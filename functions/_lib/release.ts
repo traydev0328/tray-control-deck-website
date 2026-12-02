@@ -143,14 +143,14 @@ export const EDITIONS: EditionFact[] = [
  */
 export const PRODUCT_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '2.1.1',
-  tag: 'v2.1.1',
-  /** Android versionCode (v1.6.1 = 8, v2.0.0 = 11, v2.1.0 = 12, v2.1.1 = 13) */
-  androidVersionCode: 13,
+  version: '2.2.0',
+  tag: 'v2.2.0',
+  /** Android versionCode (v1.6.1 = 8, v2.0.0 = 11, v2.1.0 = 12, v2.1.1 = 13, v2.2.0 = 14) */
+  androidVersionCode: 14,
   /** 프로그램이 지원하는 UI 언어 4개 */
   languages: ['ko', 'en', 'ja', 'zh-CN'],
-  releaseUrl: `${REPO_URL}/releases/tag/v2.1.1`,
-  /** v2.1.1 은 보안 패치 릴리스 — 8종 설치 파일 + OTA 번들 + 전체 소스 + 체크섬을 함께 게시한다. */
+  releaseUrl: `${REPO_URL}/releases/tag/v2.2.0`,
+  /** v2.2.0 은 외부 원격 제어 릴리스 — 8종 설치 파일 + OTA 번들 + 전체 소스 + 체크섬을 함께 게시한다. */
   status: 'published' as 'pending_upload' | 'partial' | 'published',
   /** 설치 파일 8종의 자산 이름(플랫폼 × 에디션, 그리고 호스트). */
   assets: {
@@ -196,22 +196,23 @@ export interface HostAssetFact {
 }
 
 /**
- * 실제로 게시된 최신 릴리스 — GitHub Release v1.6.1 의 확인된 자산 사실(8종 + 번들 + 소스 + 체크섬).
- * GitHub API 가 없거나 digest 를 주지 않아도 이 값으로 카드를 채운다.
+ * 실제로 게시된 최신 릴리스 — GitHub Release v2.2.0 의 확인된 자산 사실(8종 + 번들 + 소스 + 체크섬).
+ * 값은 2026-12-02 11:45 KST 공개 URL 에서 내려받아 `sha256sum -c SHA256SUMS.txt`(10/10 OK)로 확인했고,
+ * GitHub 자산 digest 와도 일치한다. 빌드: GitHub Actions Run #28(포크 TRAY0328/tray-control-deck, 커밋 29b32ea).
  */
 export const PUBLISHED_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '2.1.1',
-  tag: 'v2.1.1',
+  version: '2.2.0',
+  tag: 'v2.2.0',
   /** 릴리스 노트에 적힌 출시일(Asia/Seoul). */
-  releasedAt: '2026-11-30',
+  releasedAt: '2026-12-02',
   /** GitHub 가 기록한 게시 시각(UTC). */
-  publishedAt: '2026-11-29T23:06:50Z',
-  releaseUrl: `${REPO_URL}/releases/tag/v2.1.1`,
+  publishedAt: '2026-12-02T02:45:33Z',
+  releaseUrl: `${REPO_URL}/releases/tag/v2.2.0`,
   checksums: {
     name: 'SHA256SUMS.txt',
-    size: 876,
-    sha256: '81228f0c8b22faac30f40fbc39b8f956ce1433843fb05e43eb89fa056eca9a69',
+    size: 978,
+    sha256: 'f34105be508ab1b42677f2563a7f790cd23424ab64c7851bc453a84ca43d9eb9',
   },
   assets: {
     windows: {
@@ -220,8 +221,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66427667,
-        sha256: '000c0d2e1d803e50beaa71c30f66001c51e015c312a9fe4bdb623937b0418ce4',
+        size: 66475015,
+        sha256: '267ab0f458f20489441155ff1596ff18db3ed35e9c2aa59b88187b3bdb09fbe4',
         updateMode: 'in_place',
       },
       en: {
@@ -229,8 +230,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66412560,
-        sha256: 'c4f9dc677c64466679a5173a6fb847db5d62890770113204e78c5d0e0091d251',
+        size: 66452264,
+        sha256: '5a9072ef884a6603c30a46397c06acb7147a3f987ec460dac421f7082d1a10d6',
         updateMode: 'in_place',
       },
     },
@@ -240,8 +241,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck (Tablet)',
         platform: 'Android',
         packageId: 'com.tray.controldeck',
-        size: 3693155,
-        sha256: 'ff5bb3b8d00bb517a757b5d3612be25e348646a9d3b198e382d00d41280129c5',
+        size: 3710531,
+        sha256: '1f6437520e5a1549bbd49d802debee9bc0c767c5db1541f13f756b98d0565c99',
         updateMode: 'in_place',
       },
       en: {
@@ -249,8 +250,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck (Tablet)',
         platform: 'Android',
         packageId: 'com.tray.controldeck',
-        size: 3693155,
-        sha256: '0af10fd4192e18f752f9e93ccfb4e6f06911d3fec9acdbb2c7e1d54d020effc1',
+        size: 3710531,
+        sha256: 'c9744978e3a735c68e654254e59aae60bf46a035950e23be8a75d4cbf078af10',
         updateMode: 'in_place',
       },
     },
@@ -260,8 +261,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Deck Phone',
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
-        size: 3693191,
-        sha256: '890a0a4a5788af6ffc0244c57118cdc319614bb773b2fe06803ce11b255044bb',
+        size: 3710567,
+        sha256: '2100f4fb449461717b82b7774fd190b71151ba1eaf0dd73650eac257fa163cd7',
         updateMode: 'separate_app',
       },
       en: {
@@ -269,8 +270,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Deck Phone',
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
-        size: 3693191,
-        sha256: '5ff654921a2aabdfbc87b98966a7fba6009fbf085bc3deb733254d3863fe81ef',
+        size: 3710567,
+        sha256: '5abd3bb8a662b6a79a305a890cd06183b608d66cc44a2d5e344d9ee777a1f202',
         updateMode: 'separate_app',
       },
     },
@@ -280,29 +281,29 @@ export const PUBLISHED_RELEASE = {
       name: 'TRAY_Control_Deck_Linux_x64.tar.gz',
       appName: 'TRAY Control Deck Host (Linux x64)',
       platform: 'Linux',
-      size: 49875083,
-      sha256: 'facecabf2d757c96803bce3da4d8180642099f542a1e7787ad1475a5bd83d131',
+      size: 49934672,
+      sha256: '9370ef7bc303099495504e55899dd185bf872d4ca02c6759047727a55a104910',
     },
     macos: {
       name: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
       appName: 'TRAY Control Deck Host (macOS arm64)',
       platform: 'macOS',
-      size: 46258058,
-      sha256: 'e614222c974dde824f21ada73a81a2e6a33ca422e8f021f5f1c53264d281f4a4',
+      size: 46319361,
+      sha256: 'af04635f055b474177542eacb83ea07f2a4d415834f129a953d515bf832e34f4',
     },
   } satisfies Record<HostId, HostAssetFact>,
-  /** OTA 웹 번들 — 89개 파일(화면·테마·언어팩·프리셋·동작 카탈로그·플러그인). */
+  /** OTA 웹 번들 — 화면·테마·언어팩·프리셋·동작 카탈로그·플러그인. */
   bundle: {
-    name: 'tray-deck-web-bundle-2.1.1.zip',
-    size: 879265,
-    sha256: 'bb08b6d6b5dfda9af0232aa7b462779b4b84841d25dc4416c964fd533c3efe2b',
-    version: '2.1.1',
+    name: 'tray-deck-web-bundle-2.2.0.zip',
+    size: 890871,
+    sha256: 'dc8b306ae89ed206f5e2cfd86c9aa2735dc76a74128a644c7f389a5c11d3503b',
+    version: '2.2.0',
   },
-  /** 오픈소스 전체 소스 ZIP — 빌드 커밋의 트리 그대로. */
+  /** 오픈소스 전체 소스 ZIP — 빌드 커밋(29b32ea)의 트리 그대로. */
   source: {
-    name: 'TRAY_Control_Deck_Source_v2.1.1.zip',
-    size: 2408485,
-    sha256: 'c4cd09e3c3498fbdb8ff350e9bee7ef623ecd341a35e220f6b758434c4e5a0ae',
+    name: 'TRAY_Control_Deck_Source_v2.2.0.zip',
+    size: 2776121,
+    sha256: '2846237d658ff031ffcab2a4559ba45a88abdf4ff30c86d9ab46c4bd4aedc4c1',
   },
 } as const;
 
@@ -425,6 +426,38 @@ export const V161_RELEASE = {
  * 공개 URL 에서 다시 내려받아 `sha256sum` 으로 재검증했다.
  */
 /**
+ * v2.2.0 — 외부 원격 제어 릴리스(P2P · 무계정 터널 · 종단간 암호화). 설치 파일 8종·OTA 번들·전체 소스·체크섬.
+ * 값은 2026-12-02 11:45 KST 공개 URL 에서 내려받아 `sha256sum -c` 로 확인한 실측 크기·SHA-256 이다.
+ */
+export const V220_RELEASE = {
+  version: '2.2.0',
+  tag: 'v2.2.0',
+  releasedAt: '2026-12-02',
+  publishedAt: '2026-12-02T02:45:33Z',
+  /** v2.2.0 번들을 받아들이는 최소 네이티브(APK·Setup) 버전 — versionCode 14 이상. */
+  minNativeVersion: '2.2.0',
+  releaseUrl: `${REPO_URL}/releases/tag/v2.2.0`,
+  bundle: {
+    name: 'tray-deck-web-bundle-2.2.0.zip',
+    size: 890871,
+    sha256: 'dc8b306ae89ed206f5e2cfd86c9aa2735dc76a74128a644c7f389a5c11d3503b',
+    version: '2.2.0',
+    /** bundle.json 이 나열하는 파일 수(매니페스트 자신 bundle.json 은 제외). */
+    files: 89,
+  },
+  source: {
+    name: 'TRAY_Control_Deck_Source_v2.2.0.zip',
+    size: 2776121,
+    sha256: '2846237d658ff031ffcab2a4559ba45a88abdf4ff30c86d9ab46c4bd4aedc4c1',
+  },
+  checksums: {
+    name: 'SHA256SUMS.txt',
+    size: 978,
+    sha256: 'f34105be508ab1b42677f2563a7f790cd23424ab64c7851bc453a84ca43d9eb9',
+  },
+} as const;
+
+/**
  * v2.1.1 — 보안 패치 릴리스(Verba et Acta 제보 5건). 설치 파일 8종·OTA 번들·전체 소스·체크섬을 함께 냈다.
  * 값은 2026-11-30 08:06 KST GitHub Release `v2.1.1` 자산의 실측 크기·SHA-256 이고,
  * 공개 URL 에서 다시 내려받아 `sha256sum -c SHA256SUMS.txt`(9/9 OK)로 재검증했다.
@@ -482,39 +515,39 @@ export const V210_RELEASE = {
 
 export const OTA_RELEASE = {
   product: 'TRAY Control Deck',
-  version: V211_RELEASE.version,
-  tag: V211_RELEASE.tag,
-  /** OTA 번들 자산 이름 — v2.1.1 게시본. */
-  bundleName: V211_RELEASE.bundle.name,
-  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.1.1 번들은 2.1.1 부터 받는다. */
-  minNativeVersion: V211_RELEASE.minNativeVersion,
-  /** 네이티브도 v2.1.1 — versionCode 13. */
-  androidVersionCode: 13,
+  version: V220_RELEASE.version,
+  tag: V220_RELEASE.tag,
+  /** OTA 번들 자산 이름 — v2.2.0 게시본. */
+  bundleName: V220_RELEASE.bundle.name,
+  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.2.0 번들은 2.2.0 부터 받는다. */
+  minNativeVersion: V220_RELEASE.minNativeVersion,
+  /** 네이티브도 v2.2.0 — versionCode 14. */
+  androidVersionCode: 14,
   status: 'published' as const,
-  /** 번들이 바꾸는 범위 — 네이티브(소켓·햅틱·지문)는 APK 그대로 둔다. */
+  /** 번들이 바꾸는 범위 — 네이티브(소켓·터널·암호화)는 APK 그대로 둔다. */
   applies: ['ui', 'themes', 'i18n', 'presets', 'actions'] as const,
   /** 롤백 워치독이 새 번들을 지켜보는 시간(지시서: 3~5초, 여기서는 3초). */
   rollbackWatchMs: 3000,
   summary: {
-    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.1.1 번들은 새 화면 없이 보안 수정만 담았습니다 — /deck·/studio 임의 파일 읽기 차단, /api/studio 토큰 인증(CSRF·DNS 리바인딩 차단), 기기 편집과 가져오기에서 실행 동작을 꺼 둔 채 검토 대기, Home Assistant 토큰을 설정한 서버로만 전송. 최소 네이티브는 2.1.1(versionCode 13)이며, 그보다 낮은 앱에는 번들 대신 새 설치 파일을 안내합니다. 설치 파일이 필요한 보안 수정도 함께 들어 있습니다.',
-    en: 'UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.1.1 bundle adds no surfaces: it carries the security fixes only — no arbitrary file read on /deck or /studio, a studio token that stops CSRF and DNS rebinding on /api/studio, device edits and imports that arrive with their runnable actions off until reviewed, and the Home Assistant token sent only to the configured server. Its minimum native version is 2.1.1 (versionCode 13), so an older app is offered the installer instead.',
+    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.2.0 번들은 Studio의 원격 접속 카드(터널 QR·P2P 초대 QR·NAT 판정·E2EE 확인 코드)와 덱의 🔒 링크 배지·확인 코드 시트를 담았습니다. 터널과 종단간 암호화는 네이티브에 있으므로 최소 네이티브는 2.2.0(versionCode 14)이고, 2.1.x 앱에는 번들 대신 새 설치 파일을 안내합니다.',
+    en: 'UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.2.0 bundle adds the Studio remote-access card (tunnel QR, P2P invite QR, NAT verdict, E2EE confirmation code) and the deck\'s 🔒 link badge and confirmation-code sheet. The tunnel and the end-to-end encryption live in the native layer, so the minimum native version is 2.2.0 (versionCode 14) and a 2.1.x app is offered the installer instead.',
   },
   features: {
     ko: [
-      '/deck·/studio 정적 경로가 상대 경로만 받고(루트·드라이브·UNC·인코딩·심볼릭 링크 거부) 404에 경로를 되돌려 주지 않습니다',
-      '/api/studio가 부팅마다 새 토큰을 요구하고 Host·Origin/Referer·루프백을 함께 확인해 CSRF와 DNS 리바인딩을 막습니다',
-      '페어링 기기의 덱 편집은 PC가 승인한 실행 동작만 유지하고, 새 프로그램·자동화는 꺼 둔 채 검토 목록으로 돌려줍니다',
-      '가져온 덱·백업·프리셋·공유 코드는 실행 동작과 자동화를 모두 끈 채 들어옵니다',
-      'Home Assistant 토큰은 Studio에 설정한 주소로만 나가고 리다이렉트를 따르지 않습니다',
-      'v2.1.0의 9가지 화면(음성 명령·에어마우스·파일 탐색기·OBS 등)은 그대로입니다',
+      'Studio → 연결·기기에서 원격 접속을 켜고 터널 상태·공개 주소·QR을 봅니다',
+      'P2P는 공용 STUN + 1회용 QR 초대로 연결하고, 터널은 계정 없는 Cloudflare Quick Tunnel을 씁니다',
+      '모든 명령은 X25519 → HKDF-SHA256 → AES-256-GCM으로 암호화되고, 양쪽 8자리 확인 코드로 중간자를 눈으로 대조합니다',
+      '원격 세션은 자동으로 절약 모드(미니뷰 5fps·45%·640px)로 내려갑니다',
+      'NAT 판정(콘형·대칭형·차단)과 세션별 링크 배지(LAN 직접 · P2P 암호화 · 터널 암호화)를 표시합니다',
+      'v2.1.1의 보안 패치 5건과 v2.1.0·v2.0.0의 화면은 그대로입니다',
     ],
     en: [
-      'The /deck and /studio static routes accept a relative path only (rooted, drive, UNC, encoded and symlink escapes are refused) and the 404 never echoes the path',
-      '/api/studio requires a per-boot token and also checks Host, Origin/Referer and the loopback peer, which stops CSRF and DNS rebinding',
-      'Deck edits from a paired device keep only the runnable actions the PC approved; new programs and automation arrive off with a review list',
-      'Imported decks, backups, presets and share codes arrive with their runnable actions and automation switched off',
-      'The Home Assistant token goes only to the address configured in Studio and redirects are not followed',
-      'The nine v2.1.0 surfaces (voice commands, air mouse, file explorer, OBS and more) are unchanged',
+      'Switch remote access on in Studio → Connect · Devices and read the tunnel state, public address and QR',
+      'P2P connects over public STUN with a one-time QR invite; the tunnel uses an account-free Cloudflare Quick Tunnel',
+      'Every command is encrypted with X25519 → HKDF-SHA256 → AES-256-GCM, and an 8-digit code on both screens catches a man in the middle',
+      'A remote session drops into saver mode automatically (mini-view 5 fps, 45%, 640 px)',
+      'The NAT verdict (cone, symmetric, blocked) and a per-session link badge (LAN direct · P2P encrypted · tunnel encrypted) are shown',
+      'The five v2.1.1 security fixes and the v2.1.0/v2.0.0 surfaces are unchanged',
     ],
   },
 } as const;

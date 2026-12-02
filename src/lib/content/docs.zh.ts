@@ -9,7 +9,7 @@ import { DOC_LINKS } from '../site';
 export const zh: DocPage = {
   title: '文档',
   lead: '从安装、配对、编辑器、影像、架构、协议、安全模型到已知限制 —— 使用与验证产品所需的文档都集中在这里。',
-  updated: '2026-11-28',
+  updated: '2026-12-02',
   sections: [
     {
       id: 'overview',
@@ -18,7 +18,7 @@ export const zh: DocPage = {
       blocks: [
         {
           k: 'p',
-          text: 'TRAY Control Deck 让你在 Android 平板上像 Stream Deck 一样操作 Windows PC，并在同一画面查看 PC 的 CPU、GPU、内存和网络状态。**不需要外部服务器、注册账号或互联网。** PC 与平板在同一局域网内通过 TLS 直接连接。',
+          text: 'TRAY Control Deck 让你在 Android 平板上像 Stream Deck 一样操作 Windows PC，并在同一画面查看 PC 的 CPU、GPU、内存和网络状态。**默认在同一局域网内直接连接，没有账号也没有中央服务器。** v2.2.0 的远程访问只在你在 Studio 中手动打开时运行，且同样不需要登录账号或运营服务器，通过 P2P 或免账号隧道连接。',
         },
         {
           k: 'table',
@@ -43,8 +43,8 @@ export const zh: DocPage = {
         {
           k: 'note',
           tone: 'warn',
-          title: '验证状态（2026-11-28）',
-          text: '以 v2.1.1 为基准的自动测试：.NET **276/276**（原有 260 + 安全 16）、Android JVM **10/10**、互操作 **1/1**、i18n **2,639 个键 × 4 种语言**、网页包 89 个文件检查全部通过。但是 **尚未在 Windows PC 与平板真机上测试。** v2.1.1 是没有新功能的安全补丁，修复 Verba et Acta 报告的五项（任意文件读取、Studio 认证、设备编辑、导入、HA 令牌），并以 v2.1.0 相同功能发布 8 种安装程序、OTA 包与完整源码 ZIP。详情请先阅读[已知限制](#limitations)。',
+          title: '验证状态（2026-12-02）',
+          text: '以 v2.2.0 为基准的自动测试：.NET **315/315**（Windows 11 与 Ubuntu 运行器均通过）、Android 单元测试·lint·4 种 APK 构建、i18n 门 6 项检查、网页包 89 个文件检查、Playwright UI 检查全部通过 —— CI Run #28 的 8 个作业（i18n·网页包·UI 检查·Windows·Linux·macOS·Android·发布）全部成功。但是 **尚未在 Windows PC 与平板真机上测试** —— 真机上的远程连接（NAT 穿透·隧道延迟）会随网络条件变化。v2.2.0 是远程连接版本，发布 8 种安装程序（Windows·平板·手机各 2 种 + Linux·macOS 主机）以及 OTA 包·完整源码 ZIP·SHA256SUMS.txt。详情请先阅读[已知限制](#limitations)。',
         },
         { k: 'h3', text: '文档地图' },
         {
@@ -58,6 +58,41 @@ export const zh: DocPage = {
             { label: '已知限制', href: DOC_LINKS.limitations, note: '未验证与条件性' },
             { label: '测试报告', href: DOC_LINKS.testReport, note: 'T001–T095' },
           ],
+        },
+      ],
+    },
+    {
+      id: 'remote',
+      title: '远程访问（v2.2.0）',
+      summary: 'LAN → P2P → 隧道，全部端到端加密',
+      blocks: [
+        {
+          k: 'p',
+          text: '默认连接仍在同一局域网。v2.2.0 只有在 **你在 Studio 里手动打开时** 才把 PC 对外开放。顺序为 LAN 直连 → P2P → 隧道，无论哪条路径，PC 与面板之间的命令都以 X25519 → HKDF-SHA256 → AES-256-GCM 加密，中继与隧道提供方都无法读取内容。',
+        },
+        {
+          k: 'table',
+          head: ['路径', '账号', '中央服务器', '内容暴露'],
+          rows: [
+            ['LAN 直连', '无', '无', '设备之间加密'],
+            ['P2P（公共 STUN + QR 邀请）', '无', '无（STUN 仅用于确认公网地址）', 'E2EE'],
+            ['隧道（Cloudflare Quick Tunnel）', '无', 'Cloudflare 隧道', 'E2EE —— 提供方也无法读取'],
+          ],
+          caption: '三条路径都不需要登录账号',
+        },
+        {
+          k: 'ol',
+          items: [
+            '在 Studio → **连接·设备** 中打开远程访问。',
+            '使用隧道时会显示状态、公开地址与 QR。若没有 `cloudflared`，状态显示 `missing` 并给出下载地址。',
+            '在面板用 QR 打开地址，**只有两端 8 位确认码一致时** 才连接；不一致请立即断开。',
+          ],
+        },
+        {
+          k: 'note',
+          tone: 'warn',
+          title: '未在真机验证（诚实边界）',
+          text: '本次发布的远程路径用假的 `cloudflared` 子进程与回环 + 15% 丢包模拟验证。真实的 Windows `cloudflared.exe`、真实 Android 设备、对称型 NAT 穿透、远程 RTT 与帧率尚未确认。Android 通过 LAN 直连与隧道（E2EE）远程操控，P2P 在 PC（Windows）侧工作。',
         },
       ],
     },

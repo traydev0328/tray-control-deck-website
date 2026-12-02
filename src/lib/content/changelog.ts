@@ -38,6 +38,44 @@ const ko: ChangelogContent = {
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
     {
+      version: '2.2.0',
+      date: '2026-12-02',
+      title: '외부 원격 제어 — P2P · 무계정 터널 · 종단간 암호화',
+      status: '배포 완료 · 설치 파일 8종 · OTA 번들 2.2.0 · 전체 소스 ZIP · SHA256SUMS.txt · versionCode 14 · 최소 네이티브 2.2.0',
+      summary:
+        '집에 켜 둔 PC를 밖에서 조작합니다. 중앙 서버는 없습니다 — 개발자·운영자가 운영하는 중계 서버도, 로그인 서버도 없습니다. P2P는 공용 STUN과 QR 초대로, 터널은 계정 없는 Cloudflare Quick Tunnel로 연결하고, 모든 명령은 PC와 덱 사이에서 종단간 암호화됩니다(터널 제공자도 내용을 볼 수 없음). 암호화는 X25519(직접 구현, P-256 대체 스위트) → HKDF-SHA256 → AES-256-GCM이고, 핸드셰이크는 페어링 비밀로 서명한 양방향 증명이라 중간자·다운그레이드가 끼어들 수 없으며 양쪽 화면의 8자리 확인 코드와 26자 키 지문으로 눈으로 대조할 수 있습니다. Android는 versionCode 14 / versionName 2.2.0이고 OTA 번들은 minNativeVersion 2.2.0입니다 — 터널·E2EE가 네이티브에 있으므로 2.1.x 앱은 새 설치 파일로 한 번 교체해야 합니다.',
+      groups: [
+        {
+          title: '새 기능 — 원격 접속',
+          items: [
+            '**원격 접속 카드 (Studio → 연결·기기)** — 켜고 끄기, 터널 상태·공개 주소·QR, P2P 초대 QR(1회용·만료형), NAT 판정(콘형·대칭형·차단), 세션별 링크 배지(LAN 직접 · P2P 암호화 · 터널 암호화), E2EE 확인 코드.',
+            '**종단간 암호화** — 방향별 키와 4바이트 접두 + 8바이트 카운터 nonce, 128프레임 재전송 창. 재전송·변조·다운그레이드 시도를 거부하고, 확인 코드가 양쪽 화면에서 일치하지 않으면 연결을 끊습니다.',
+            '**터널** — `cloudflared` Quick Tunnel을 엔진이 자식 프로세스로 관리합니다: 바이너리 탐색·기동·공개 주소 파싱·준비 확인·30초 감시·지수 백오프 재시작(최대 5회)·종료 시 자식 정리. 없으면 상태를 `missing`으로 정직하게 표시하고 내려받기 주소를 안내합니다.',
+            '**P2P** — 공용 STUN으로 공인 매핑을 얻어 QR 초대를 만들고, 덱이 UDP 홀펀칭 후 자체 신뢰 계층(분할·순번·누적 ACK·재전송, HMAC 인증 제어 패킷) 위에 E2EE 프레임을 싣습니다. 초대는 1회용이고 만료됩니다.',
+            '**원격 절약 모드** — 원격 세션은 자동으로 미니뷰 5fps·45%·640px로 내려가고, 덱에는 🔒 링크 배지와 확인 코드 시트가 표시됩니다.',
+          ],
+        },
+        {
+          title: '검증',
+          items: [
+            '전체 .NET 시험 **315/315** 통과(기존 276 + 신규 39) — E2EE 왕복·재전송 창·변조 거부, 터널 불투명성(주소·인자에 비밀 누출 없음), P2P 세션 협상, LAN→P2P→터널 전환과 절약 모드.',
+            'C#↔JS E2EE 상호운용 18/18 — 브라우저(웹 데크)가 C#과 같은 키·nonce로 암복호화합니다.',
+            'Studio 연결 화면과 웹 데크를 실제 Chromium으로 렌더해 24화면·JS 오류 0건을 확인했고, i18n 키 61개를 4개 언어에 추가했습니다.',
+            'v2.1.1의 보안 패치 5건(경로 탈출·`/api/studio` 토큰+CSRF·profile.edit 주입·import 정화·smarthome 토큰)은 그대로 유지되며 회귀 시험이 포함됩니다.',
+          ],
+        },
+        {
+          title: '동작 범위 (정직한 구분)',
+          items: [
+            'Windows 엔진·Studio·Linux/macOS 호스트·Android 앱은 이 릴리스의 코드로 빌드됩니다. Android P2P 클라이언트는 이번 릴리스에 포함되지 않았습니다 — Android는 **LAN 직접 연결 + 터널(E2EE)** 로 원격 조작하고, P2P는 PC(Windows) 쪽에서 동작합니다.',
+            '이 개발 환경에서는 실제 Windows `cloudflared.exe`, 실제 Android 기기, 대칭형 NAT 통과를 시험하지 못했습니다. 터널 매니저는 가짜 자식 프로세스로, P2P는 루프백 + 15% 손실 시뮬레이션으로 검증했습니다.',
+            '원격 경로의 성능(RTT·프레임률)은 측정하지 않았습니다 — 실제 회선에서 확인이 필요합니다.',
+            'Windows 설치 파일과 APK는 서명이 없어 SmartScreen 경고가 날 수 있습니다.',
+          ],
+        },
+      ],
+    },
+    {
       version: '2.1.1',
       date: '2026-11-30',
       title: '보안 패치 5건 — Verba et Acta 제보',
@@ -525,6 +563,44 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '2.2.0',
+      date: '2026-12-02',
+      title: 'Remote access — P2P, account-free tunnel and end-to-end encryption',
+      status: 'Released · 8 installers · OTA bundle 2.2.0 · full source ZIP · SHA256SUMS.txt · versionCode 14 · minimum native 2.2.0',
+      summary:
+        'Operate the PC you left running at home from anywhere. There is no central server — no relay and no login server run by the developer. P2P uses public STUN with a QR invite, the tunnel uses an account-free Cloudflare Quick Tunnel, and every command is end-to-end encrypted between the PC and the deck, so even the tunnel provider cannot read it. Encryption is X25519 (implemented directly, with a P-256 fallback suite) → HKDF-SHA256 → AES-256-GCM; the handshake is a two-way proof signed with the pairing secret, so a man in the middle or a downgrade cannot slip in, and an 8-digit confirmation code plus a 26-character key fingerprint let both screens check each other by eye. Android is versionCode 14 / versionName 2.2.0 and the OTA bundle requires minimum native 2.2.0 — the tunnel and E2EE live in the native layer, so a 2.1.x app has to be replaced once with the new installer.',
+      groups: [
+        {
+          title: 'New — remote access',
+          items: [
+            '**Remote access card (Studio → Connect · Devices)** — switch it on and off, tunnel state with public address and QR, a one-time expiring P2P invite QR, NAT verdict (cone, symmetric, blocked), a link badge per session (LAN direct · P2P encrypted · tunnel encrypted) and the E2EE confirmation code.',
+            '**End-to-end encryption** — a key per direction, a 4-byte prefix plus an 8-byte counter nonce and a 128-frame replay window. Replays, tampering and downgrade attempts are refused, and the session drops when the two confirmation codes do not match.',
+            '**Tunnel** — the engine supervises a `cloudflared` Quick Tunnel as a child process: locate the binary, start it, parse the public address, wait for readiness, watch it every 30 seconds, restart with exponential backoff (up to five times) and clean it up on exit. When it is missing the state says `missing` honestly and shows where to get it.',
+            '**P2P** — public STUN yields the public mapping that the QR invite carries; the deck punches UDP and rides its own trust layer (fragmentation, sequence numbers, cumulative ACKs, retransmission, HMAC-authenticated control packets) under the E2EE frames. Invites are single use and expire.',
+            '**Remote saver mode** — a remote session drops the mini-view to 5 fps, 45% and 640 px automatically, and the deck shows a 🔒 link badge and the confirmation-code sheet.',
+          ],
+        },
+        {
+          title: 'Verification',
+          items: [
+            'Full .NET suite **315/315** (276 existing + 39 new): E2EE round trips, the replay window, tamper rejection, tunnel opacity (no secret in addresses or arguments), P2P session negotiation, LAN→P2P→tunnel switching and saver mode.',
+            'C#↔JS E2EE interop 18/18 — the browser web deck encrypts and decrypts with the same keys and nonces as the C# engine.',
+            'The Studio connect view and the web deck were rendered in real Chromium: 24 screens, zero JavaScript errors. 61 new i18n keys in four languages.',
+            'The five v2.1.1 security fixes (path escape, `/api/studio` token and CSRF, profile.edit injection, import sanitising, smarthome token) stay in place with their regression tests.',
+          ],
+        },
+        {
+          title: 'Scope, stated plainly',
+          items: [
+            'The Windows engine and Studio, the Linux/macOS hosts and the Android app are built from this release. An Android P2P client is not part of this release: Android does remote control over **LAN direct and the tunnel (E2EE)**, while P2P runs on the PC (Windows) side.',
+            'This development environment could not test a real Windows `cloudflared.exe`, a real Android device or traversal of a symmetric NAT. The tunnel manager was verified against a fake child process and P2P over loopback with a 15% loss simulation.',
+            'Remote-path performance (RTT, frame rate) was not measured; it needs a real connection.',
+            'The Windows installers and the APKs are unsigned, so SmartScreen may warn.',
+          ],
+        },
+      ],
+    },
     {
       version: '2.1.1',
       date: '2026-11-29',

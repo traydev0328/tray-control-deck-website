@@ -11,6 +11,12 @@ const { lang } = Astro.props;
 const features = pick(lang, {
   ko:   [
         {
+          icon: 'globe',
+          title: '집 PC를 밖에서, 서버 없이 (v2.2.0)',
+          body: 'P2P(공용 STUN + QR 초대)를 먼저 시도하고 막히면 계정 없는 Cloudflare Quick Tunnel로 이어집니다. 모든 명령은 X25519 → HKDF-SHA256 → AES-256-GCM으로 종단간 암호화되어 중계자도 내용을 볼 수 없고, 양쪽 화면의 8자리 확인 코드로 중간자 여부를 눈으로 대조합니다. 원격 세션은 자동으로 절약 모드로 내려갑니다.',
+          tag: 'v2.2.0',
+        },
+        {
           icon: 'shield',
           title: '보안 패치 5건 (v2.1.1)',
           body: '외부 감사 Verba et Acta의 비공개 제보 5건을 고쳤습니다 — /deck·/studio의 인증 없는 파일 읽기, /api/studio의 인증·CSRF 부재, 페어링 기기의 profile.edit를 통한 프로그램 주입, 가져온 덱·백업·프리셋의 실행 동작 유지, Home Assistant 토큰의 임의 URL 전송. 회귀 시험 16개로 재현·차단을 확인했고 프로토콜 v1과 기존 페어링은 그대로입니다.',
@@ -86,6 +92,12 @@ const features = pick(lang, {
         },
       ],
   en:   [
+        {
+          icon: 'globe',
+          title: 'Your home PC from anywhere, without a server (v2.2.0)',
+          body: 'P2P first (public STUN with a QR invite), then an account-free Cloudflare Quick Tunnel when that is blocked. Every command is end-to-end encrypted with X25519 → HKDF-SHA256 → AES-256-GCM, so even the relay cannot read it, and an 8-digit confirmation code on both screens catches a man in the middle. Remote sessions drop into saver mode on their own.',
+          tag: 'v2.2.0',
+        },
         {
           icon: 'shield',
           title: 'Five security fixes (v2.1.1)',
@@ -163,6 +175,12 @@ const features = pick(lang, {
       ],
   ja:   [
         {
+          icon: 'globe',
+          title: '自宅 PC を外から、サーバーなしで（v2.2.0）',
+          body: 'まず P2P（公開 STUN + QR 招待）を試し、ふさがれていればアカウント不要の Cloudflare Quick Tunnel へつなぎます。すべての命令は X25519 → HKDF-SHA256 → AES-256-GCM でエンドツーエンド暗号化され、中継者も内容を見られません。両画面の 8 桁確認コードで中間者の有無を目視できます。リモートセッションは自動で節約モードになります。',
+          tag: 'v2.2.0',
+        },
+        {
           icon: 'shield',
           title: 'セキュリティ修正 5 件（v2.1.1）',
           body: '外部監査 Verba et Acta の非公開報告 5 件を修正しました — /deck·/studio の認証なしファイル読み取り、/api/studio の認証·CSRF 不在、ペアリング端末の profile.edit によるプログラム注入、取り込んだデッキ·バックアップ·プリセットの実行アクション維持、Home Assistant トークンの任意 URL 送信。回帰テスト 16 件で再現と遮断を確認し、プロトコル v1 と既存のペアリングはそのままです。',
@@ -238,6 +256,12 @@ const features = pick(lang, {
         },
       ],
   'zh-cn':   [
+        {
+          icon: 'globe',
+          title: '在家 PC，从外面操控，无需服务器（v2.2.0）',
+          body: '先尝试 P2P（公共 STUN + QR 邀请），被阻断时转到免账号的 Cloudflare Quick Tunnel。所有命令以 X25519 → HKDF-SHA256 → AES-256-GCM 端到端加密，中继也无法看到内容；两端屏幕的 8 位确认码可肉眼识别中间人。远程会话会自动进入节省模式。',
+          tag: 'v2.2.0',
+        },
         {
           icon: 'shield',
           title: '安全修复五项（v2.1.1）',
