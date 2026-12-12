@@ -143,14 +143,14 @@ export const EDITIONS: EditionFact[] = [
  */
 export const PRODUCT_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '2.2.0',
-  tag: 'v2.2.0',
-  /** Android versionCode (v1.6.1 = 8, v2.0.0 = 11, v2.1.0 = 12, v2.1.1 = 13, v2.2.0 = 14) */
-  androidVersionCode: 14,
+  version: '2.2.1',
+  tag: 'v2.2.1',
+  /** Android versionCode (v1.6.1 = 8, v2.0.0 = 11, v2.1.0 = 12, v2.1.1 = 13, v2.2.0 = 14, v2.2.1 = 15) */
+  androidVersionCode: 15,
   /** 프로그램이 지원하는 UI 언어 4개 */
   languages: ['ko', 'en', 'ja', 'zh-CN'],
-  releaseUrl: `${REPO_URL}/releases/tag/v2.2.0`,
-  /** v2.2.0 은 외부 원격 제어 릴리스 — 8종 설치 파일 + OTA 번들 + 전체 소스 + 체크섬을 함께 게시한다. */
+  releaseUrl: `${REPO_URL}/releases/tag/v2.2.1`,
+  /** v2.2.1 은 v2.2.0 원격 접속의 QR·E2EE 연결 결함을 고친 패치 릴리스 — 8종 설치 파일 + OTA 번들 + 전체 소스 + 체크섬을 함께 게시한다. */
   status: 'published' as 'pending_upload' | 'partial' | 'published',
   /** 설치 파일 8종의 자산 이름(플랫폼 × 에디션, 그리고 호스트). */
   assets: {
@@ -522,7 +522,7 @@ export const OTA_RELEASE = {
   /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.2.0 번들은 2.2.0 부터 받는다. */
   minNativeVersion: V220_RELEASE.minNativeVersion,
   /** 네이티브도 v2.2.0 — versionCode 14. */
-  androidVersionCode: 14,
+  androidVersionCode: 15,
   status: 'published' as const,
   /** 번들이 바꾸는 범위 — 네이티브(소켓·터널·암호화)는 APK 그대로 둔다. */
   applies: ['ui', 'themes', 'i18n', 'presets', 'actions'] as const,

@@ -38,6 +38,31 @@ const ko: ChangelogContent = {
   artifactsLabel: 'SHA-256 체크섬',
   releases: [
     {
+      version: '2.2.1',
+      date: '2026-12-12',
+      title: 'QR 연결·무한 오류 루프 수정 — E2EE 스위트 협상',
+      status: '배포 완료 · 설치 파일 8종 · OTA 번들 2.2.1 · 전체 소스 ZIP · SHA256SUMS.txt · versionCode 15 · 최소 네이티브 2.2.1',
+      summary:
+        'v2.2.0에서 QR로 연결하면 안드로이드 앱이 붙지 않고 화면에 "종단간 암호화 협상에 실패했습니다"와 "원격 접속이 꺼져 있습니다"가 무한히 쌓이던 문제를 고쳤습니다. 엔진이 자기 기본 스위트(X25519) 이름만 보고 암호화 여부를 판정해, P-256만 가능한 안드로이드 앱을 평문 기기로 오인한 것이 원인이었습니다. PC는 세션을 온라인 처리하면서 E2EE 솔트를 그대로 내려줬고, 앱이 시작한 핸드셰이크를 서버가 E2EE_FAILED로 거부해 연결이 한 번도 서지 않았습니다. 여기에 재연결마다 백오프를 초기화하고 같은 토스트를 무조건 다시 띄우는 구조가 겹쳐 오류가 무한 반복됐습니다.',
+      groups: [
+        {
+          title: '고친 결함',
+          items: [
+            '**스위트 협상** — hello의 제안 목록에서 지원 스위트(X25519·P-256)를 협상하고, E2EE 솔트는 지원 스위트를 실제로 제안한 기기에만 전달합니다. `e2ee.ready`와 원격 상태 JSON도 실제 협상된 스위트를 보고합니다.',
+            '**재연결·토스트** — E2EE 거부는 재시도 불가 오류로 처리해 루프를 멈추고, 20초 이상 유지된 세션만 백오프를 초기화합니다. 같은 토스트는 10초에 한 번만, `remote.state`는 값이 실제로 바뀔 때만 표시합니다.',
+            '**앱 방어** — PC가 솔트와 지원 스위트를 함께 알려 줄 때만 핸드셰이크를 시작하므로 구버전 PC·평문 LAN 세션에서 헛된 핸드셰이크가 없습니다.',
+          ],
+        },
+        {
+          title: '검증과 경계',
+          items: [
+            '회귀 테스트 4개 추가 — P-256만 제안하는 기기가 실제 TLS에서 핸드셰이크를 끝내고 암호화 ping/pong까지 통과, 평문 LAN 기기는 솔트 없이 정상, 모르는 스위트만 제안하면 E2EE로 치지 않음.',
+            '전체 .NET 스위트 306 통과 / 13 실패(수정 전 v2.2.0 기준선과 실패 목록 동일 — Windows 전용 플랫폼 테스트·리포지토리 fixtures 경로). 실기기 안드로이드로 QR 재시험은 아직입니다.',
+          ],
+        },
+      ],
+    },
+    {
       version: '2.2.0',
       date: '2026-12-02',
       title: '외부 원격 제어 — P2P · 무계정 터널 · 종단간 암호화',
@@ -563,6 +588,31 @@ const en: ChangelogContent = {
   adrLabel: 'Architecture decision records (ADR)',
   artifactsLabel: 'SHA-256 checksums',
   releases: [
+    {
+      version: '2.2.1',
+      date: '2026-12-12',
+      title: 'QR connection and endless-error fix — E2EE suite negotiation',
+      status: 'Released · 8 installers · OTA bundle 2.2.1 · full source ZIP · SHA256SUMS.txt · versionCode 15 · minimum native 2.2.1',
+      summary:
+        'Fixes the v2.2.0 defect where a QR-paired Android app never connected and two messages — "End-to-end encryption could not be negotiated" and "Remote access is turned off on the PC" — stacked on the screen forever. The engine judged encryption by its own preferred suite name (X25519) alone, so a phone that can only do P-256 was treated as a plaintext deck: the PC marked the session online, still sent the E2EE salt, and then refused the handshake the app started (E2EE_FAILED). Resetting the backoff on every disconnect and toasting every error frame turned that into an endless loop.',
+      groups: [
+        {
+          title: 'Fixed',
+          items: [
+            '**Suite negotiation** — the engine negotiates a supported suite (X25519 or P-256) from the hello offer, and the E2EE salt only goes to a deck that offered one. `e2ee.ready` and the remote status report the suite actually negotiated.',
+            '**Reconnects and toasts** — an E2EE refusal is non-retryable and stops the loop; only a session that stayed up for 20 seconds resets the backoff. Identical toasts appear once per 10 seconds and `remote.state` speaks only when the value changes.',
+            '**Deck side guard** — the handshake starts only when the PC hands out both a salt and a suite the app can run, so an older PC or a plaintext LAN session is never dragged into a handshake that cannot finish.',
+          ],
+        },
+        {
+          title: 'Verification and limits',
+          items: [
+            'Four regression tests: a P-256-only deck finishes the handshake over real TLS and exchanges an encrypted ping/pong, a plaintext LAN deck works with no salt, and an unknown-suite-only offer is not treated as encrypted.',
+            'Full .NET suite: 306 pass / 13 fail, an identical failing set to the untouched v2.2.0 tree (Windows-platform tests and repository fixture paths). Re-testing the QR flow on a real Android device is still open.',
+          ],
+        },
+      ],
+    },
     {
       version: '2.2.0',
       date: '2026-12-02',
