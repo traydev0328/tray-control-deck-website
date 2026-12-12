@@ -515,13 +515,13 @@ export const V210_RELEASE = {
 
 export const OTA_RELEASE = {
   product: 'TRAY Control Deck',
-  version: V220_RELEASE.version,
-  tag: V220_RELEASE.tag,
-  /** OTA 번들 자산 이름 — v2.2.0 게시본. */
-  bundleName: V220_RELEASE.bundle.name,
-  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.2.0 번들은 2.2.0 부터 받는다. */
-  minNativeVersion: V220_RELEASE.minNativeVersion,
-  /** 네이티브도 v2.2.0 — versionCode 14. */
+  version: PUBLISHED_RELEASE.version,
+  tag: PUBLISHED_RELEASE.tag,
+  /** OTA 번들 자산 이름 — 최신 게시본(v2.2.1). */
+  bundleName: PUBLISHED_RELEASE.bundle.name,
+  /** 이 번들을 받아들이는 최소 네이티브(APK·Setup) 버전. v2.2.1 번들은 2.2.1 부터 받는다. */
+  minNativeVersion: '2.2.1',
+  /** 네이티브도 v2.2.1 — versionCode 15. */
   androidVersionCode: 15,
   status: 'published' as const,
   /** 번들이 바꾸는 범위 — 네이티브(소켓·터널·암호화)는 APK 그대로 둔다. */
@@ -529,8 +529,8 @@ export const OTA_RELEASE = {
   /** 롤백 워치독이 새 번들을 지켜보는 시간(지시서: 3~5초, 여기서는 3초). */
   rollbackWatchMs: 3000,
   summary: {
-    ko: 'UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.2.0 번들은 Studio의 원격 접속 카드(터널 QR·P2P 초대 QR·NAT 판정·E2EE 확인 코드)와 덱의 🔒 링크 배지·확인 코드 시트를 담았습니다. 터널과 종단간 암호화는 네이티브에 있으므로 최소 네이티브는 2.2.0(versionCode 14)이고, 2.1.x 앱에는 번들 대신 새 설치 파일을 안내합니다.',
-    en: 'UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.2.0 bundle adds the Studio remote-access card (tunnel QR, P2P invite QR, NAT verdict, E2EE confirmation code) and the deck\'s 🔒 link badge and confirmation-code sheet. The tunnel and the end-to-end encryption live in the native layer, so the minimum native version is 2.2.0 (versionCode 14) and a 2.1.x app is offered the installer instead.',
+    ko: 'v2.2.1 번들은 화면·테마·언어팩만 담습니다(QR/E2EE 연결 수정은 네이티브 APK 15에 있음). UI·테마·언어팩·프리셋·동작 카탈로그·플러그인을 APK 재설치 없이 번들 ZIP으로 교체합니다. SHA-256 검증 뒤 폴더 스왑, 3초 안에 뜨지 않으면 자동 롤백. v2.2.0 번들은 Studio의 원격 접속 카드(터널 QR·P2P 초대 QR·NAT 판정·E2EE 확인 코드)와 덱의 🔒 링크 배지·확인 코드 시트를 담았습니다. 터널과 종단간 암호화는 네이티브에 있으므로 최소 네이티브는 2.2.0(versionCode 14)이고, 2.1.x 앱에는 번들 대신 새 설치 파일을 안내합니다.',
+    en: 'The v2.2.1 bundle carries only the UI, themes and language packs (the QR/E2EE connection fix lives in native APK 15). UI, themes, language packs, presets, the action catalog and plugins arrive as a bundle ZIP instead of a new APK. Verify SHA-256, swap the folder, and roll back automatically if it does not render within three seconds. The v2.2.0 bundle adds the Studio remote-access card (tunnel QR, P2P invite QR, NAT verdict, E2EE confirmation code) and the deck\'s 🔒 link badge and confirmation-code sheet. The tunnel and the end-to-end encryption live in the native layer, so the minimum native version is 2.2.0 (versionCode 14) and a 2.1.x app is offered the installer instead.',
   },
   features: {
     ko: [
