@@ -202,17 +202,17 @@ export interface HostAssetFact {
  */
 export const PUBLISHED_RELEASE = {
   product: 'TRAY Control Deck',
-  version: '2.2.0',
-  tag: 'v2.2.0',
+  version: '2.2.1',
+  tag: 'v2.2.1',
   /** 릴리스 노트에 적힌 출시일(Asia/Seoul). */
-  releasedAt: '2026-12-02',
+  releasedAt: '2026-12-12',
   /** GitHub 가 기록한 게시 시각(UTC). */
-  publishedAt: '2026-12-02T02:45:33Z',
-  releaseUrl: `${REPO_URL}/releases/tag/v2.2.0`,
+  publishedAt: '2026-12-12T06:46:11Z',
+  releaseUrl: `${REPO_URL}/releases/tag/v2.2.1`,
   checksums: {
     name: 'SHA256SUMS.txt',
     size: 978,
-    sha256: 'f34105be508ab1b42677f2563a7f790cd23424ab64c7851bc453a84ca43d9eb9',
+    sha256: '541481b719318dee376e0dcf854140b0a0048f6cb07fc4b22bfabac9fd936ed9',
   },
   assets: {
     windows: {
@@ -221,8 +221,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66475015,
-        sha256: '267ab0f458f20489441155ff1596ff18db3ed35e9c2aa59b88187b3bdb09fbe4',
+        size: 66461855,
+        sha256: 'b0e68eced6b2c75b5072d3ed45fbfb66f16948500dd1a1d594e4e28f521edab7',
         updateMode: 'in_place',
       },
       en: {
@@ -230,8 +230,8 @@ export const PUBLISHED_RELEASE = {
         appName: 'TRAY Control Deck Engine + Studio',
         platform: 'Windows',
         packageId: null,
-        size: 66452264,
-        sha256: '5a9072ef884a6603c30a46397c06acb7147a3f987ec460dac421f7082d1a10d6',
+        size: 66467516,
+        sha256: '9d141a0981ae417366ee16bc7c2be12a589bd82a4c6129b3bdd220d78dd82f8b',
         updateMode: 'in_place',
       },
     },
@@ -242,7 +242,7 @@ export const PUBLISHED_RELEASE = {
         platform: 'Android',
         packageId: 'com.tray.controldeck',
         size: 3710531,
-        sha256: '1f6437520e5a1549bbd49d802debee9bc0c767c5db1541f13f756b98d0565c99',
+        sha256: '689b9269b83d00e91927aa968a7bdb65fd9a303b272d9275897a5ea0f9d6e4b4',
         updateMode: 'in_place',
       },
       en: {
@@ -251,7 +251,7 @@ export const PUBLISHED_RELEASE = {
         platform: 'Android',
         packageId: 'com.tray.controldeck',
         size: 3710531,
-        sha256: 'c9744978e3a735c68e654254e59aae60bf46a035950e23be8a75d4cbf078af10',
+        sha256: 'b69bcd955afdfd811842c265455ea4e95b5b0a0879d62cbcbbf49449a5865ac0',
         updateMode: 'in_place',
       },
     },
@@ -262,7 +262,7 @@ export const PUBLISHED_RELEASE = {
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
         size: 3710567,
-        sha256: '2100f4fb449461717b82b7774fd190b71151ba1eaf0dd73650eac257fa163cd7',
+        sha256: 'd498fce5c400ce1da7f90f2bc35b85c983d4baac0add7220b667c41c5f6dd19a',
         updateMode: 'separate_app',
       },
       en: {
@@ -271,7 +271,7 @@ export const PUBLISHED_RELEASE = {
         platform: 'Android',
         packageId: 'com.tray.controldeck.phone',
         size: 3710567,
-        sha256: '5abd3bb8a662b6a79a305a890cd06183b608d66cc44a2d5e344d9ee777a1f202',
+        sha256: '69494a92a4ae5c0dc30c53555836df92e3e40d06a5dddb25358f1924479869e4',
         updateMode: 'separate_app',
       },
     },
@@ -281,29 +281,29 @@ export const PUBLISHED_RELEASE = {
       name: 'TRAY_Control_Deck_Linux_x64.tar.gz',
       appName: 'TRAY Control Deck Host (Linux x64)',
       platform: 'Linux',
-      size: 49934672,
-      sha256: '9370ef7bc303099495504e55899dd185bf872d4ca02c6759047727a55a104910',
+      size: 49935780,
+      sha256: 'eb9ffe04462f2c15e96d7b48cd1754482c9af7bcf4abf3c9610f8d9ad39298c7',
     },
     macos: {
       name: 'TRAY_Control_Deck_macOS_arm64.tar.gz',
       appName: 'TRAY Control Deck Host (macOS arm64)',
       platform: 'macOS',
-      size: 46319361,
-      sha256: 'af04635f055b474177542eacb83ea07f2a4d415834f129a953d515bf832e34f4',
+      size: 46319594,
+      sha256: 'd5e4438ec01e5a47eccb49e47a40903e45866770b54bd2646e4abeee13ac7cb3',
     },
   } satisfies Record<HostId, HostAssetFact>,
   /** OTA 웹 번들 — 화면·테마·언어팩·프리셋·동작 카탈로그·플러그인. */
   bundle: {
-    name: 'tray-deck-web-bundle-2.2.0.zip',
+    name: 'tray-deck-web-bundle-2.2.1.zip',
     size: 890871,
-    sha256: 'dc8b306ae89ed206f5e2cfd86c9aa2735dc76a74128a644c7f389a5c11d3503b',
-    version: '2.2.0',
+    sha256: '784781423e3177482b0d9709c944b08143abd6c696798638fa9c99006eb98edc',
+    version: '2.2.1',
   },
-  /** 오픈소스 전체 소스 ZIP — 빌드 커밋(29b32ea)의 트리 그대로. */
+  /** 오픈소스 전체 소스 ZIP — 빌드 커밋(d3eddb7)의 트리 그대로. */
   source: {
-    name: 'TRAY_Control_Deck_Source_v2.2.0.zip',
-    size: 2776121,
-    sha256: '2846237d658ff031ffcab2a4559ba45a88abdf4ff30c86d9ab46c4bd4aedc4c1',
+    name: 'TRAY_Control_Deck_Source_v2.2.1.zip',
+    size: 2836612,
+    sha256: '8dde0873e90a589645f984bfa4c8f361a6cccb7611433520323740bb4f07a91f',
   },
 } as const;
 
